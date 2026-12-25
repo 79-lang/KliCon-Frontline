@@ -1,6 +1,6 @@
 > **Nightly v0.2 — experimental Android branch.** The stable v0.1.5 README below is retained for comparison; its descriptions of reset, class rail, and upgrade layout are superseded in this branch.
 >
-> **Last verified gameplay build (26 Dec 2026, 01:05 Yerevan):** [download NIGHTLY APK ZIP](https://github.com/79-lang/KliCon-Frontline/actions/runs/51847738717/artifacts/17873055624), commit `27ff619b9a3f96a0bcd6a1fe72774136d6bd61d0`. Eight regression suites passed and APK signature verified. A physical Android test is still needed.
+> **Last verified gameplay build (26 Dec 2026, 01:33 Yerevan):** [download NIGHTLY APK ZIP](https://github.com/79-lang/KliCon-Frontline/actions/runs/51851027722/artifacts/17873587261), commit `96aa4d2ddbea85a985a7d848724ece8d69eb0c1e`. Nine regression suites passed (960 seeded campaign battles in the independent validation sample) and APK signature verified. A physical Android test is still needed.
 >
 > - Upgrades now shows six horizontal class rows, icons, level segments, coin total and locked states on a single screen. Prices continue to be preliminary.
 > - Frontline uses a bottom-up two-column layout and only shows playable classes; the reset button has been removed; existing placement and drag-to-remove still work.
@@ -8,9 +8,11 @@
 > - The nightly APK has a separate application ID `com.klicon.frontline.nightly` and temporary debug signature; it does not replace the usual app or the baseline debug APK. A new nightly APK signed by a different key may not install as an update to an older nightly.
 >
 > - Fresh nightly profile starts with 10 coins and three level-I infantry squads; the first victory earns 11, buying level II costs 21, and repeat wins currently give no coins. Actual purchase preserves existing deployment and saves atomically. Old schema-1 profiles keep level II; previously saved valid levels/coins are preserved. Subsequent first-win rewards are 12 and 13. Debug controls are not active on Android.
-> - Development is a separate screen (HQ icon, capacity and visible locked future base facilities). Experimental HQ I→II costs 49 coins and increases capacity from 3 to 4, without deleting units. It is not yet reachable through the current three-wave campaign following the recommended purchase; validation used a seeded test profile. Do not interpret this as a balanced complete economy.
+> - Development is a separate screen (HQ icon, capacity and visible locked future base facilities). Experimental HQ I→II costs 49 coins and increases capacity from 3 to 4, without deleting units. It becomes affordable after wave 8 using the suggested purchase order. Do not interpret this as a balanced complete economy.
 >
-> **Next:** expand and test a short early-wave campaign and the next infantry upgrade using researched provisional prices, with a scroll/windowed wave navigator; retain existing battle calculation, six-figure art test and stable branches. Measure actual success rates with Godot rather than claim prior research proves the new implementation. All balance parameters remain experimental, and no new classes are playable yet.
+> - Twelve experimental campaign waves, with accessible three-tab sliding navigation. Infantry III costs 39 coins, contains three soldiers, and is affordable after wave 4 if Infantry II was purchased after wave 1. HQ II is affordable after wave 8; add the fourth squad by dragging to an empty cell. First-wave victory rate was 76/80 in the independent seeded Godot test. Default formation, the recommended purchase path and no replay rewards were tested. Wave-by-wave victory counts out of 80: 76, 80, 78, 58, 76, 76, 72, 69, 79, 79, 74, 72. These are sample outcomes, not a guarantee of player wins. The initial three enemy compositions remain as before; provisional per-wave enemy HP values use the existing squad body override rather than changing combat equations. Waves 2–3 are easier and wave 4 notably harder; balance remains experimental. The underlying combat simulation and player base stats are unchanged.
+>
+> **Next:** clarify the player's next upgrade in the result screen and verify the art preview/screens on a rendered desktop capture; physical phone acceptance remains outstanding. Do not interpret these prototypes as finished game content.
 
 # KliCon Frontline · 0.1.5 · Animated Combat & Army Management
 
