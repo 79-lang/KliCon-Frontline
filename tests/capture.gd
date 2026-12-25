@@ -4,12 +4,14 @@ func _initialize():
 	run.call_deferred()
 
 func snap(name):
+	ui.queue_redraw()
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var img=root.get_texture().get_image()
 	assert(img!=null and not img.is_empty())
 	assert(img.save_png("user://captures/"+name+".png")==OK)
+	print("CAPTURE %s %dx%d"%[name,img.get_width(),img.get_height()])
 
 func run():
 	if DisplayServer.get_name()=="headless":
@@ -18,29 +20,49 @@ func run():
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://captures"))
 	ui=load("res://Main.tscn").instantiate()
-	ui.progress.path="user://capture-sandbox.json"
+	ui.progress.sandbox=true
 	root.add_child(ui)
-	ui.progress.cleared=2
 	ui.set_physics_process(false)
 	ui.seed_rng.seed=175
 	await snap("01_Base")
-	ui.deploy(2)
+	ui.deploy(0)
 	await snap("02_Deployment")
-	for i in 2:
-		ui.deploy(0 if i==0 else 2)
-		if i:
-			assert(ui.set_level("infantry",1))
-			ui.team=ui.Form.line([1],0)
+	for retry in 10:
+		ui.deploy(0)
 		ui.begin()
-		while ui.screen=="battle":
-			ui._physics_process(1.0/60)
-			if i==0 and ui.sim.tick==32:
-				await snap("03_Battle")
-				ui._physics_process(0.05)
-			await process_frame
-		assert(ui.sim.result.winner_side==i)
+		assert(ui.screen=="battle")
+		for step in 42:
+			ui._physics_process(0.05)
+		if ui.screen=="battle":
+			await snap("03_Battle")
+		if ui.screen=="battle":
+			ui.sim.update(61)
 		ui._physics_process(1)
-		await snap("05_Defeat" if i else "04_Victory")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(ui.progress.path))
-	print(ProjectSettings.globalize_path("user://captures"))
+		if ui.sim.result.winner_side==0:
+			break
+	assert(ui.sim.result.winner_side==0)
+	await snap("04_Victory")
+	assert(ui.recommended_investment().screen=="upgrades")
+	ui.click(ui.INVEST.get_center())
+	assert(ui.screen=="upgrades")
+	await snap("05_Upgrades")
+	ui.click(ui.Upgrades.card(0).get_center())
+	await snap("06_Art_Preview")
+	ui.click(ui.BACK.get_center())
+	ui.click(ui.Upgrades.ACTION.get_center())
+	assert(ui.progress.levels.infantry==2)
+	ui.click(Vector2(324,1820))
+	await snap("07_Development")
+	ui.progress.coins=49
+	await snap("08_HQ_Affordable")
+	ui.click(ui.Development.ACTION.get_center())
+	ui.deploy(2)
+	ui.team=ui.Form.line([1],0)
+	assert(ui.set_level("infantry",1))
+	ui.begin()
+	ui.sim.update(61)
+	assert(ui.sim.result.winner_side==1)
+	ui._physics_process(1)
+	await snap("09_Defeat")
+	print("PASS graphical captures")
 	quit()

@@ -34,6 +34,7 @@ const FIGHT=Rect2(48,1760,984,132)
 const AGAIN=Rect2(180,1120,720,120)
 const NEXT=Rect2(180,970,720,120)
 const HOME=Rect2(180,1270,720,110)
+const INVEST=Rect2(180,1400,720,105)
 var r=preload("../data/rules.json").data
 var progress=Progress.new()
 var screen="base"
@@ -329,13 +330,30 @@ func click(p):
 				if tab(i).has_point(p) and i<=progress.cleared:
 					deploy(i)
 		"result":
-			if AGAIN.has_point(p):
+			var invest=recommended_investment()
+			if INVEST.has_point(p) and not invest.is_empty():
+				clear_view()
+				screen=invest.screen
+				hint=""
+				queue_redraw()
+			elif AGAIN.has_point(p):
 				deploy(wave)
 			elif HOME.has_point(p):
 				clear_view()
 				screen="base"
 			elif NEXT.has_point(p) and can_next():
 				deploy(wave+1)
+
+func recommended_investment():
+	if screen!="result" or celebration>0 or sim.result.winner_side!=0:
+		return {}
+	var infantry=Service.quote(progress,r,"infantry")
+	if not infantry.is_empty() and infantry.eligible and infantry.affordable:
+		return {"screen":"upgrades","label":"ПЕХОТА %d • %d ●"%[infantry.level,infantry.cost]}
+	var base=Service.hq_quote(progress)
+	if not base.is_empty() and base.affordable:
+		return {"screen":"development","label":"ШТАБ %d • %d ●"%[base.level,base.cost]}
+	return {}
 
 func can_next():
 	return wave+1<r.waves.size() and progress.cleared>wave
@@ -415,10 +433,11 @@ func tile(box,text,selected,enabled=true,size=38):
 
 func draw_setup():
 	strip(0,156)
-	panel(Rect2(20,220,210,162),INK,Color("485d72"))
+	panel(Rect2(20,220,210,228),INK,Color("485d72"))
 	label(20,275,210,"ПРОЙДЕНО",29,GOLD)
 	label(20,326,210,"%d / %d"%[progress.cleared,r.waves.size()],42)
 	label(20,367,210,"ШТАБ %d"%progress.hq,29,BLUE)
+	label(20,425,210,"%d ●"%progress.coins,38,GOLD)
 	label(0,114,200,"‹",108,GOLD)
 	for i in visible_waves():
 		tile(tab(i),"Волна %02d"%(i+1),wave==i,i<=progress.cleared,39)
@@ -505,7 +524,7 @@ func draw_battle():
 
 func draw_result():
 	draw_rect(Rect2(0,0,1080,1920),Color("020811d9"))
-	panel(Rect2(92,220,896,1360),Color("09182b"))
+	panel(Rect2(92,220,896,1410),Color("09182b"))
 	var winner=sim.result.winner_side
 	label(92,332,896,"ВОЛНА  %02d     /     "%(wave+1)+clock_text(),43)
 	label(92,470,896,{0:"ПОБЕДА",1:"ПОРАЖЕНИЕ",null:"НИЧЬЯ"}[winner],83,RED if winner==1 else GOLD)
@@ -522,4 +541,7 @@ func draw_result():
 		tile(NEXT,"СЛЕДУЮЩАЯ ВОЛНА",true)
 	tile(AGAIN,"ПОВТОРИТЬ",not can_next())
 	tile(HOME,"НА БАЗУ",false)
-	label(92,1495,896,hint if hint!="" else "Перед повтором можно изменить строй",33,RED if hint!="" else BLUE)
+	var invest=recommended_investment()
+	if not invest.is_empty():
+		tile(INVEST,invest.label,true,true,39)
+	label(92,1555,896,hint if hint!="" else "Баланс: %d ●   •   Армия восстановлена"%progress.coins,33,RED if hint!="" else BLUE)

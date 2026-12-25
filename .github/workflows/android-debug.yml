@@ -50,6 +50,25 @@ jobs:
             timeout 60 godot --headless -s tests/$test.gd | tee "$RUNNER_TEMP/$test.log"
             grep -q '^PASS' "$RUNNER_TEMP/$test.log"
           done
+      - name: Capture actual rendered portrait screens
+        shell: bash
+        run: |
+          set -euo pipefail
+          # A graphical Godot run, not headless mockups.
+          command -v xvfb-run
+          export XDG_DATA_HOME="$RUNNER_TEMP/visual-data"
+          export LIBGL_ALWAYS_SOFTWARE=1
+          timeout 90 xvfb-run -a -s '-screen 0 1280x2048x24' godot --resolution 405x720 -s tests/capture.gd | tee "$RUNNER_TEMP/capture.log"
+          grep -q '^PASS graphical captures' "$RUNNER_TEMP/capture.log"
+          mkdir -p $RUNNER_TEMP/screenshots
+          cp "$XDG_DATA_HOME/godot/app_userdata/KliCon Frontline/captures/"*.png $RUNNER_TEMP/screenshots/
+          test "$(find $RUNNER_TEMP/screenshots -name '*.png' | wc -l)" -eq 9
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Frontline-nightly-screenshots
+          path: ${{ runner.temp }}/screenshots/*.png
+          if-no-files-found: error
+          retention-days: 14
       - name: Configure Android SDK and isolated test package
         shell: bash
         run: |
