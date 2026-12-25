@@ -1,6 +1,6 @@
 > **Nightly v0.2 — experimental Android branch.** The stable v0.1.5 README below is retained for comparison; its descriptions of reset, class rail, and upgrade layout are superseded in this branch.
 >
-> **Last verified gameplay build (26 Dec 2026, 02:03 Yerevan):** [download NIGHTLY APK ZIP](https://github.com/79-lang/KliCon-Frontline/actions/runs/51854514686/artifacts/17875106777), commit `509701bdedc2f6725d317fd26ce9744e723fadfe`. Nine regression suites passed (including 960 seeded campaign battles), nine actual rendered 405×720 screen captures succeeded, and APK signature verified. A physical Android test is still needed.
+> **Last verified gameplay build (26 Dec 2026, 02:32 Yerevan):** [download NIGHTLY APK ZIP](https://github.com/79-lang/KliCon-Frontline/actions/runs/51857838507/artifacts/17876443670), commit `3eaf2337ce3051608a66b9e9b7cbd4e687a11331`. Nine regression suites passed (including 960 seeded campaign battles), ten actual rendered 405×720 screen captures succeeded, and APK signature verified. A physical Android test is still needed.
 >
 > - Upgrades now shows six horizontal class rows, icons, level segments, coin total and locked states on a single screen. Prices continue to be preliminary.
 > - Frontline uses a bottom-up two-column layout and only shows playable classes; the reset button has been removed; existing placement and drag-to-remove still work.
@@ -15,7 +15,9 @@
 > - The result screen now offers a shortcut to the next affordable infantry or HQ upgrade, and shows the current coin balance. Deployment displays coins. No extra reward is given for a loss or repeat, and the shortcut doesn't purchase anything automatically.
 > - [Nine actual Godot-rendered portrait screenshots](https://github.com/79-lang/KliCon-Frontline/actions/runs/51854514686/artifacts/17874907389) (405×720 via graphical Xvfb, not a mockup or Android screenshot). Visual inspection confirmed that the key labels and navigation fit at phone-like width. The 96×96 B sample is richer in the 4× closeup; at the real battle scale the difference is subtle. Both fit in a six-figure group. Keep current battle sprites until the owner tests and approves the art. The PC capture contains Development debug buttons that are hidden on Android.
 >
-> **Next:** improve the cramped Upgrades row-price area into a real confirmation action and make the recommended upgrade label more explicit; preserve placement and current battle math. Then check the full game flow and persist the player's deployment safely.
+> - The infantry row now contains a dedicated right-hand price button; tapping the rest of the row opens the art preview. Both infantry and HQ purchases require confirmation showing the old and new levels, capacity/count, price and remaining coins. Cancelling, tapping outside, insufficient coins, and failure to write a save do not spend money. The result-screen shortcut explicitly says what to improve. [Ten updated graphical captures](https://github.com/79-lang/KliCon-Frontline/actions/runs/51857838507/artifacts/17876881302), including the confirmation dialog.
+>
+> **Next:** persist deployment positions and empty cells safely, including old profile migration and invalid data; verify restart/restore and failure rollback. Then inspect the final screens and improve the deployment removal affordance.
 
 # KliCon Frontline · 0.1.5 · Animated Combat & Army Management
 
