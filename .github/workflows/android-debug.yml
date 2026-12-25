@@ -70,7 +70,7 @@ jobs:
           key="$RUNNER_TEMP/frontline-debug.jks"
           trap 'rm -f "$key"' EXIT
           keytool -genkeypair -keystore "$key" -storetype JKS -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Android Debug,O=Android,C=US" -noprompt
-          export GODOT_ANDROID_KEYSTORE_DEBUG="$key"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$key"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
           godot --headless --export-debug Android build/Frontline-v0.1.5-debug.apk
