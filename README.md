@@ -1,6 +1,6 @@
 > **Nightly v0.2 — experimental Android branch.** The stable v0.1.5 README below is retained for comparison; its descriptions of reset, class rail, and upgrade layout are superseded in this branch.
 >
-> **Last verified gameplay build (26 Dec 2026, 02:32 Yerevan):** [download NIGHTLY APK ZIP](https://github.com/79-lang/KliCon-Frontline/actions/runs/51857838507/artifacts/17876443670), commit `3eaf2337ce3051608a66b9e9b7cbd4e687a11331`. Nine regression suites passed (including 960 seeded campaign battles), ten actual rendered 405×720 screen captures succeeded, and APK signature verified. A physical Android test is still needed.
+> **Last verified gameplay build (26 Dec 2026, 03:03 Yerevan):** [download NIGHTLY APK ZIP](https://github.com/79-lang/KliCon-Frontline/actions/runs/51861270717/artifacts/17878157155), commit `5c88e7d965e5953b4d0e9b1412ef065ff2524d12`. Ten regression suites passed (including 960 seeded campaign battles), ten actual rendered 405×720 screen captures succeeded, and APK signature verified. A physical Android test is still needed.
 >
 > - Upgrades now shows six horizontal class rows, icons, level segments, coin total and locked states on a single screen. Prices continue to be preliminary.
 > - Frontline uses a bottom-up two-column layout and only shows playable classes; the reset button has been removed; existing placement and drag-to-remove still work.
@@ -17,7 +17,9 @@
 >
 > - The infantry row now contains a dedicated right-hand price button; tapping the rest of the row opens the art preview. Both infantry and HQ purchases require confirmation showing the old and new levels, capacity/count, price and remaining coins. Cancelling, tapping outside, insufficient coins, and failure to write a save do not spend money. The result-screen shortcut explicitly says what to improve. [Ten updated graphical captures](https://github.com/79-lang/KliCon-Frontline/actions/runs/51857838507/artifacts/17876881302), including the confirmation dialog.
 >
-> **Next:** persist deployment positions and empty cells safely, including old profile migration and invalid data; verify restart/restore and failure rollback. Then inspect the final screens and improve the deployment removal affordance.
+> - Deployment cells and unlocked classes now persist between launches in the existing schema-3 profile (optional `deployment` field). A deliberate empty army remains empty; battle cannot start without units. Missing legacy placement restores the normal starter formation. Malformed placement falls back safely without changing valid coins, HQ, levels or cleared waves. A failed save leaves the previous formation in memory and on disk. Every paid upgrade stores level, balance and deployment as one transaction. The restart, migration, invalid data, empty and failed-save paths passed `tests/deployment_save.gd`.
+>
+> **Next:** improve the drag-to-remove affordance, add helpful first-battle instructions and a clear end-of-prototype message. Keep actual gameplay visuals and scale unchanged until the owner accepts the art direction.
 
 # KliCon Frontline · 0.1.5 · Animated Combat & Army Management
 
