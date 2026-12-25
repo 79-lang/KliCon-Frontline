@@ -14,6 +14,7 @@ func restore(r):
 	hq=int(HQ.data.default_level)
 	coins=int(r.coins)
 	cleared=0
+	reward=0
 	writable=true
 	levels.clear()
 	for key in ARMY.data.order:
@@ -37,12 +38,16 @@ func restore(r):
 			writable=false
 			return
 		hq=int(d.hq)
+	# Schema 1 and partially populated old profiles began with infantry II.
+	if d.schema==1:
+		levels["infantry"]=2
 	if d.get("levels") is Dictionary:
 		for key in levels:
-			if typeof(d.levels.get(key,levels[key])) not in [TYPE_INT,TYPE_FLOAT]:
+			var fallback=2 if key=="infantry" else levels[key]
+			if typeof(d.levels.get(key,fallback)) not in [TYPE_INT,TYPE_FLOAT]:
 				writable=false
 				return
-			var n=int(d.levels.get(key,levels[key]))
+			var n=int(d.levels.get(key,fallback))
 			if r.classes.get(key,{}).has(str(n)):
 				levels[key]=n
 
@@ -66,8 +71,17 @@ func save():
 func accept(result,wave,side,r):
 	reward=0
 	if result.winner_side!=side:
-		return
-	reward=int(r.repeat_reward if wave<cleared else r.first_reward)
-	coins+=reward
+		return true
+	if wave<0 or wave>=r.waves.size() or wave>cleared:
+		return false
+	var old_coins=coins
+	var old_cleared=cleared
+	reward=int(r.repeat_reward) if wave<cleared else int(r.first_reward+(wave+1)*r.get("reward_wave_step",0))
+	coins+=maxi(0,reward)
 	cleared=maxi(cleared,wave+1)
-	save()
+	if (coins!=old_coins or cleared!=old_cleared) and not save():
+		coins=old_coins
+		cleared=old_cleared
+		reward=0
+		return false
+	return true

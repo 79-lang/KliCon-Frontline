@@ -5,7 +5,9 @@ func _initialize():
 func run():
 	var ui=load("res://Main.tscn").instantiate()
 	ui.progress.path="user://living-test-only.json"
+	ui.progress.sandbox=true
 	root.add_child(ui)
+	assert(ui.set_level("infantry",2))
 	ui.set_physics_process(false)
 	ui.deploy(0)
 	assert(ui.Form.cost(ui.team,ui.r)==6 and ui.team.size()==3)

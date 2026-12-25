@@ -35,7 +35,7 @@ func run():
 	assert(ui.modal=="Артиллерия")
 	ui.click(ui.Info.CLOSE.get_center())
 	ui.click(ui.Upgrades.ACTION.get_center())
-	assert(ui.progress.levels.infantry==2 and ui.progress.coins==173)
+	assert(ui.progress.levels.infantry==2 and ui.progress.coins==152)
 	ui.click(ui.Upgrades.PLUS.get_center())
 	assert(ui.progress.hq==2)
 	ui.click(ui.Upgrades.MINUS.get_center())
@@ -61,7 +61,7 @@ func run():
 		var p=ui.Progress.new()
 		p.path=path
 		p.restore(ui.r)
-		assert(p.hq==h and p.coins==173)
+		assert(p.hq==h and p.coins==152)
 		await process_frame
 	var sim=Sim.new()
 	var cfg={"mode":"Defense","player_side":0,"seed":15,"capacity":3,"levels":{"infantry":2},"teams":[Lab.line(0,2,3),Lab.line(1,1,16)]}

@@ -19,15 +19,18 @@ static func click(c,p):
 		if card(i).has_point(p):
 			c.modal=Rail.NAMES[i]
 			return
-	if not OS.is_debug_build():
-		return
-	if PLUS.has_point(p) or MINUS.has_point(p):
+	if OS.is_debug_build() and OS.get_name()!="Android" and (PLUS.has_point(p) or MINUS.has_point(p)):
 		c.debug_hq(c.progress.hq+(1 if PLUS.has_point(p) else -1))
 	if ACTION.has_point(p):
 		var quote=Service.quote(c.progress,c.r,"infantry")
-		if not quote.is_empty() and quote.eligible:
-			if not c.set_level("infantry",quote.level):
-				c.hint="Не удалось сохранить уровень"
+		if quote.is_empty():
+			c.hint="Следующий уровень пока недоступен"
+		elif not quote.eligible:
+			c.hint="Требуется более высокий уровень штаба"
+		elif not quote.affordable:
+			c.hint="Недостаточно монет"
+		elif not Service.purchase(c,"infantry"):
+			c.hint="Не удалось сохранить улучшение"
 
 static func draw_screen(c):
 	c.strip(0,156)
@@ -75,12 +78,12 @@ static func draw_screen(c):
 		c.label(56,1250,968,"HP отряда   %d → %d     •     Залп   %d → %d"%[count*body.hp,n*body.hp,count*damage,n*damage],36)
 		if q.cost!=null:
 			c.label(56,1305,968,"Предварительная цена   %d монет"%q.cost,39,c.GOLD)
-		if OS.is_debug_build() and q.eligible:
-			c.tile(ACTION,"ТЕСТОВОЕ УЛУЧШЕНИЕ  •  БЕСПЛАТНО",true)
+		if q.eligible and q.affordable:
+			c.tile(ACTION,"УЛУЧШИТЬ  •  %d ●"%q.cost,true)
 		else:
-			c.label(56,1430,968,"Покупки пока недоступны",36,c.BLUE)
+			c.tile(ACTION,"НЕ ХВАТАЕТ МОНЕТ" if not q.affordable else "ТРЕБУЕТСЯ ШТАБ",false,false)
 	c.label(40,1616,590,"Штаб %d   •   Мест для отрядов %d"%[c.progress.hq,c.capacity()],36)
-	if OS.is_debug_build():
+	if OS.is_debug_build() and OS.get_name()!="Android":
 		c.tile(MINUS,"−",false,true,62)
 		c.tile(PLUS,"+",false,true,62)
 	if c.hint!="": c.label(40,1710,1000,c.hint,32,c.RED)

@@ -1,4 +1,4 @@
 {
  "order":["infantry","tanks","apc","artillery","helicopters","aircraft"],
- "defaults":{"infantry":2,"tanks":0,"apc":0,"artillery":0,"helicopters":0,"aircraft":0}
+ "defaults":{"infantry":1,"tanks":0,"apc":0,"artillery":0,"helicopters":0,"aircraft":0}
 }

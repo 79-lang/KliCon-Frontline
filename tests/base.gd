@@ -17,7 +17,9 @@ func tap(p):
 func run():
 	ui=load("res://Main.tscn").instantiate()
 	ui.progress.path="user://ui12-test.json"
+	ui.progress.sandbox=true
 	root.add_child(ui)
+	assert(ui.set_level("infantry",2))
 	await process_frame
 	var boxes=[Rect2(0,0,720,1280),Rect2(0,0,1080,2160),Rect2(0,0,1080,2340),Rect2(0,0,1080,2400),Rect2(40,112,1000,2190),Rect2(0,0,1536,2048)]
 	for box in boxes:

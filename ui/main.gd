@@ -105,7 +105,8 @@ func begin():
 		sim.ended.connect(finished,CONNECT_ONE_SHOT)
 
 func finished(result):
-	progress.accept(result,wave,sim.config.player_side,r)
+	if not progress.accept(result,wave,sim.config.player_side,r):
+		hint="Прогресс не сохранён"
 	view.capture(sim)
 	celebration=0.75
 	screen="result"
@@ -494,8 +495,9 @@ func draw_result():
 		label(x,693,410,"Выжили   %d"%t.alive[i],39)
 		label(x,758,410,"Потери   %d"%t.lost[i],39)
 	label(92,895,896,"Всего выстрелов    %d"%t.shots,43)
+	label(92,945,896,"НАГРАДА: +%d ●"%progress.reward,34,GOLD if progress.reward>0 else BLUE)
 	if can_next():
 		tile(NEXT,"СЛЕДУЮЩАЯ ВОЛНА",true)
 	tile(AGAIN,"ПОВТОРИТЬ",not can_next())
 	tile(HOME,"НА БАЗУ",false)
-	label(92,1495,896,"Перед повтором можно изменить строй",33,BLUE)
+	label(92,1495,896,hint if hint!="" else "Перед повтором можно изменить строй",33,RED if hint!="" else BLUE)

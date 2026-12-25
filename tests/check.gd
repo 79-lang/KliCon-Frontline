@@ -113,7 +113,10 @@ func run():
 	var saved=ui.Progress.new()
 	saved.path=ui.progress.path
 	saved.restore(r)
-	assert(saved.cleared>=2 and saved.coins==137)
+	var earned=0
+	for w in saved.cleared:
+		earned+=11+w
+	assert(saved.cleared>=2 and saved.coins==137+earned)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(saved.path))
 	print("PASS combat, validation, drag, replay, save")
 	quit()

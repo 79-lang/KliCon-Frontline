@@ -14,14 +14,28 @@ static func quote(profile,r,key):
 		return {}
 	var cost=offer.get("cost")
 	return {"level":level+1,"cost":cost,"hq":offer.required_hq,"eligible":profile.hq>=offer.required_hq,
-		"affordable":cost==null or profile.coins>=cost}
+		"affordable":cost!=null and int(cost)>=0 and profile.coins>=int(cost)}
 
 static func apply_debug(c,key,n):
-	if not OS.is_debug_build() or c.screen not in ["base","deploy","upgrades"] or c.modal!="" or not c.progress.writable:
+	if not OS.is_debug_build() or OS.get_name()=="Android":
+		return false
+	return apply_change(c,key,n,0)
+
+static func purchase(c,key):
+	if c.screen!="upgrades" or c.modal!="":
+		return false
+	var offer=quote(c.progress,c.r,key)
+	if offer.is_empty() or not offer.eligible or not offer.affordable:
+		return false
+	return apply_change(c,key,offer.level,int(offer.cost))
+
+static func apply_change(c,key,n,cost):
+	if c.screen not in ["base","deploy","upgrades"] or c.modal!="" or not c.progress.writable or cost<0 or c.progress.coins<cost:
 		return false
 	var next=c.team.duplicate(true)
 	var p=c.progress
 	var old_hq=p.hq
+	var old_coins=p.coins
 	var old_levels=p.levels.duplicate()
 	if key=="hq":
 		if capacity(n)==0 or next.size()>capacity(n):
@@ -34,8 +48,10 @@ static func apply_debug(c,key,n):
 			if s.class_id==key:
 				s.level=n
 		p.levels[key]=n
+	p.coins-=cost
 	if (not next.is_empty() and not Form.player(next,0,c.r,capacity(p.hq),p.levels)) or not p.save():
 		p.hq=old_hq
+		p.coins=old_coins
 		p.levels=old_levels
 		return false
 	c.cancel_drag()
