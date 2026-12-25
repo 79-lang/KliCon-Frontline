@@ -1,0 +1,90 @@
+extends SceneTree
+const Lab=preload("lab_data.gd")
+const Game=preload("../Main.tscn")
+const Sim=preload("../combat/simulation.gd")
+const Form=preload("../combat/formation.gd")
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var ui=Game.instantiate()
+	var path="user://test-hq15-only.json"
+	ui.progress.path=path
+	var f=FileAccess.open(path,FileAccess.WRITE)
+	f.store_string('{"schema":2,"levels":{"infantry":1},"coins":173,"cleared":2}')
+	f.close()
+	root.add_child(ui)
+	ui.set_physics_process(false)
+	assert(ui.progress.hq==1 and ui.progress.levels.infantry==1 and ui.progress.cleared==2)
+	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).schema==3)
+	ui.click(Vector2(100,1820))
+	assert(ui.screen=="upgrades")
+	await process_frame
+	ui.click(ui.Upgrades.card(3).get_center())
+	assert(ui.modal=="Артиллерия")
+	ui.click(ui.Info.CLOSE.get_center())
+	ui.click(ui.Upgrades.ACTION.get_center())
+	assert(ui.progress.levels.infantry==2 and ui.progress.coins==173)
+	ui.click(ui.Upgrades.PLUS.get_center())
+	assert(ui.progress.hq==2)
+	ui.click(ui.Upgrades.MINUS.get_center())
+	ui.click(ui.FRONT.get_center())
+	var enemy=ui.foes.duplicate(true)
+	for h in [1,2,3,10]:
+		assert(ui.debug_hq(h))
+		var limit={1:3,2:4,3:5,10:16}[h]
+		assert(ui.capacity()==limit)
+		for row in 4:
+			for col in 4:
+				if ui.team.size()==limit or ui.at(Vector2i(col,row))>=0: continue
+				ui.touch(0,true,ui.slot(0).get_center())
+				ui.touch(0,false,ui.point(col+0.5,row+0.5))
+		assert(ui.stats()==[limit,limit,2*limit,0])
+		assert(ui.Rail.state(ui,0)=="Unavailable")
+		var saved=ui.team.duplicate(true)
+		assert(ui.set_level("infantry",1) and ui.stats()[2]==limit)
+		assert(ui.set_level("infantry",2) and ui.team==saved)
+		assert(ui.foes==enemy)
+		if h>1:
+			assert(not ui.debug_hq(h-1) and ui.team==saved and ui.progress.hq==h)
+		var p=ui.Progress.new()
+		p.path=path
+		p.restore(ui.r)
+		assert(p.hq==h and p.coins==173)
+		await process_frame
+	var sim=Sim.new()
+	var cfg={"mode":"Defense","player_side":0,"seed":15,"capacity":3,"levels":{"infantry":2},"teams":[Lab.line(0,2,3),Lab.line(1,1,16)]}
+	assert(sim.setup(cfg,ui.r))
+	cfg.teams[0]=Lab.line(0,2,4)
+	assert(not Sim.new().setup(cfg,ui.r))
+	assert(not Form.valid(Lab.line(0,1,17),0,ui.r))
+	ui.begin()
+	assert(ui.screen=="battle" and ui.view.squads.size()==19 and not ui.debug_hq(1))
+	var boxes=[]
+	for i in 16:
+		var box=ui.view.group_box(0,i,16)
+		assert(box.end.y<1612 and box.end.x<266)
+		for other in boxes:
+			assert(not box.intersects(other))
+		boxes.append(box)
+	await process_frame
+	ui.free()
+	var debug=load("res://tests/ArmyLab.tscn").instantiate()
+	root.add_child(debug)
+	debug.set_physics_process(false)
+	for n in [3,4,6]:
+		assert(debug.set_level("infantry",n))
+		debug.begin()
+		assert(debug.sim.fighters.size()==3*n+6)
+		var coords=[]
+		for actor in debug.sim.fighters:
+			var v=Vector2(actor.x,actor.y)
+			assert(v not in coords)
+			coords.append(v)
+		debug.sim.update(61)
+		assert(not debug.sim.fallen.is_empty())
+		debug._physics_process(1)
+		debug.deploy(2)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	print("PASS HQ 1/2/3/10, schema 2, Upgrades, 16 slots, refusal of overflow, independent enemy, lab 3/4/6")
+	quit()

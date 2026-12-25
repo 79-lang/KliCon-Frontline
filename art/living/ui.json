@@ -1,0 +1,296 @@
+{
+  "icons": {
+    "Upgrades": {
+      "file": "icons/Upgrades.png",
+      "size": [
+        96,
+        96
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Development": {
+      "file": "icons/Development.png",
+      "size": [
+        96,
+        96
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Base": {
+      "file": "icons/Base.png",
+      "size": [
+        96,
+        96
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Frontline": {
+      "file": "icons/Frontline.png",
+      "size": [
+        96,
+        96
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "World": {
+      "file": "icons/World.png",
+      "size": [
+        96,
+        96
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Settings": {
+      "file": "icons/Settings.png",
+      "size": [
+        96,
+        96
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Currency": {
+      "file": "icons/Currency.png",
+      "size": [
+        96,
+        96
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "ArmyCapacity": {
+      "file": "icons/ArmyCapacity.png",
+      "size": [
+        96,
+        96
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Locked": {
+      "file": "icons/Locked.png",
+      "size": [
+        96,
+        96
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Medical": {
+      "file": "icons/Medical.png",
+      "size": [
+        96,
+        96
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Headquarters": {
+      "file": "icons/Headquarters.png",
+      "size": [
+        96,
+        96
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Ammunition": {
+      "file": "icons/Ammunition.png",
+      "size": [
+        96,
+        96
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Garage": {
+      "file": "icons/Garage.png",
+      "size": [
+        96,
+        96
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Infantry": {
+      "file": "icons/Infantry.png",
+      "size": [
+        96,
+        96
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "deployment": {
+    "CardNormal": {
+      "file": "deployment/CardNormal.png",
+      "size": [
+        160,
+        146
+      ],
+      "patch_ltrb": [
+        20,
+        20,
+        20,
+        20
+      ]
+    },
+    "CardSelected": {
+      "file": "deployment/CardSelected.png",
+      "size": [
+        160,
+        146
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "UnitPanel": {
+      "file": "deployment/UnitPanel.png",
+      "size": [
+        210,
+        704
+      ],
+      "patch_ltrb": [
+        24,
+        24,
+        24,
+        24
+      ]
+    },
+    "CellAvailable": {
+      "file": "deployment/CellAvailable.png",
+      "size": [
+        174,
+        174
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "CellOccupied": {
+      "file": "deployment/CellOccupied.png",
+      "size": [
+        174,
+        174
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "CellUnavailable": {
+      "file": "deployment/CellUnavailable.png",
+      "size": [
+        174,
+        174
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "RemoveZone": {
+      "file": "deployment/RemoveZone.png",
+      "size": [
+        238,
+        696
+      ],
+      "patch_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "GoldAction": {
+      "file": "deployment/GoldAction.png",
+      "size": [
+        984,
+        132
+      ],
+      "patch_ltrb": [
+        24,
+        24,
+        24,
+        24
+      ]
+    }
+  },
+  "touch_size": [
+    200,
+    164
+  ]
+}

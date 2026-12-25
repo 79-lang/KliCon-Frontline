@@ -1,0 +1,7 @@
+{
+  "infantry_visual_scale": 0.70,
+  "formation_spacing": 52,
+  "unit_preview_scale": 0.79,
+  "battle_unit_scale": 0.92,
+  "columns": 3
+}

@@ -1,0 +1,499 @@
+extends Node2D
+const Service=preload("../combat/upgrades.gd")
+const Upgrades=preload("upgrade_screen.gd")
+const Sim=preload("../combat/simulation.gd")
+const Form=preload("../combat/formation.gd")
+const Progress=preload("../combat/progress.gd")
+const Map=preload("base_map.gd")
+const Nav=preload("navigation.gd")
+const Info=preload("info_window.gd")
+const Formation=preload("formation_view.gd")
+const WOODS=preload("../art/forest.png")
+var modal=""
+var focus_key=""
+const Rail=preload("unit_rail.gd")
+var rail_press=false
+var buildings=Node2D.new()
+const PARTS={}
+const View=preload("battle_view.gd")
+const FRONT=Rect2(648,1734,216,186)
+var view
+var celebration=0.0
+const INK=Color("09182bf5")
+const GOLD=Color("ffcb63")
+const WHITE=Color("fff3d7")
+const BLUE=Color("70d5ff")
+const RED=Color("ff9079")
+const GREEN=Color("126653")
+const GRID=Vector2(266,220)
+const CELL=174
+const BACK=Rect2(36,32,132,100)
+const FIGHT=Rect2(48,1760,984,132)
+const AGAIN=Rect2(180,1120,720,120)
+const NEXT=Rect2(180,970,720,120)
+const HOME=Rect2(180,1270,720,110)
+var r=preload("../data/rules.json").data
+var progress=Progress.new()
+var screen="base"
+var wave=0
+var team=[]
+var foes=[]
+var sim
+var pointer=-1
+var finger=Vector2.ZERO
+var origin=Vector2.ZERO
+var drag=0
+var source=-1
+var pressed=0
+var held=false
+var hint=""
+var seed_rng=RandomNumberGenerator.new()
+
+func _ready():
+	add_child(buildings)
+	Map.mount(buildings,PARTS)
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	progress.restore(r)
+	reset_team()
+	seed_rng.randomize()
+	get_viewport().size_changed.connect(layout)
+	layout()
+
+func layout():
+	var box=get_viewport_rect()
+	if OS.get_name()=="Android":
+		var safe=DisplayServer.get_display_safe_area()
+		var factor=box.size/Vector2(DisplayServer.screen_get_size())
+		if safe.has_area():
+			box=Rect2(Vector2(safe.position)*factor,Vector2(safe.size)*factor)
+	fit_box(box)
+
+func fit_box(box):
+	var k=minf(box.size.x/1080,box.size.y/1920)
+	scale=Vector2.ONE*k
+	position=box.get_center()-Vector2(540,960)*k
+	queue_redraw()
+
+func clear_view():
+	if is_instance_valid(view):
+		view.hide()
+		view.queue_free()
+	view=null
+	celebration=0
+
+func deploy(i):
+	clear_view()
+	wave=i
+	foes=Form.line(r.waves[i],1)
+	screen="deploy"
+	sim=null
+	hint=""
+	queue_redraw()
+
+func begin():
+	if not Form.player(team,0,r,capacity(),progress.levels):
+		hint="Перенесите пехоту на поле"
+		return
+	sim=Sim.new()
+	if sim.setup({"mode":"Defense","player_side":0,"teams":[team,foes],"capacity":capacity(),"levels":progress.levels,"seed":seed_rng.randi()},r):
+		clear_view()
+		view=View.new()
+		add_child(view)
+		view.setup(sim,point)
+		screen="battle"
+		sim.ended.connect(finished,CONNECT_ONE_SHOT)
+
+func finished(result):
+	progress.accept(result,wave,sim.config.player_side,r)
+	view.capture(sim)
+	celebration=0.75
+	screen="result"
+	queue_redraw()
+
+func _physics_process(delta):
+	if screen=="battle":
+		var before=sim.tick
+		sim.update(delta)
+		if screen=="battle" and sim.tick!=before:
+			view.capture(sim)
+		queue_redraw()
+	elif screen=="result" and celebration>0:
+		celebration-=delta
+		if celebration<=0:
+			view.hide()
+		queue_redraw()
+	elif source>=0 and not held and Time.get_ticks_msec()-pressed>=180:
+		held=true
+		queue_redraw()
+
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		cancel_drag()
+
+func cancel_drag():
+	rail_press=false
+	pointer=-1
+	focus_key=""
+	drag=0
+	source=-1
+	held=false
+	queue_redraw()
+
+func _input(e):
+	if OS.is_debug_build() and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_F3,KEY_F4] and screen in ["base","deploy","upgrades"]:
+		debug_hq(progress.hq+(1 if e.keycode==KEY_F4 else -1))
+		return
+	if OS.is_debug_build() and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_F1,KEY_F2]:
+		set_level("infantry",1 if e.keycode==KEY_F1 else 2)
+		return
+	if e is InputEventScreenTouch:
+		if e.canceled:
+			cancel_drag()
+		else:
+			touch(e.index,e.pressed,to_local(e.position))
+	elif e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
+		touch(99,e.pressed,to_local(e.position))
+	elif (e is InputEventScreenDrag and e.index==pointer) or (e is InputEventMouseMotion and pointer==99):
+		finger=to_local(e.position)
+		queue_redraw()
+
+func reset_team():
+	team=Form.line(r.formation,0)
+	for squad in team:
+		squad.level=progress.levels[squad.class_id]
+
+func set_level(key,n):
+	return Service.apply_debug(self,key,n)
+
+func capacity():
+	return Service.capacity(progress.hq)
+
+func debug_hq(n):
+	var ok=set_level("hq",n)
+	if not ok:
+		hint="Сначала снимите лишние отряды" if Service.capacity(n)>0 and team.size()>Service.capacity(n) else "Изменение штаба недоступно"
+	queue_redraw()
+	return ok
+
+func blocked():
+	return "Лимит штаба. Снимите отряд или переместите его" if team.size()>=capacity() else ""
+
+func stats():
+	return [team.size(),capacity(),Form.cost(team,r),capacity()-team.size()]
+
+func slot(i):
+	return Rail.slot(i)
+
+func tab(i):
+	return Rect2(210+275*i,32,250,100)
+
+func cell(p):
+	var q=(p-GRID)/CELL
+	return Vector2i(floori(q.x),7-floori(q.y))
+
+func at(c):
+	for i in team.size():
+		if team[i].col==c.x and team[i].row==c.y:
+			return i
+	return -1
+
+func touch(id,down,p):
+	if down:
+		if pointer!=-1 or screen=="battle" or celebration>0:
+			return
+		pointer=id
+		origin=p
+		finger=p
+		if modal!="":
+			return
+		focus_key=Nav.hit(p) if screen=="base" else ""
+		if screen=="base" and focus_key=="":
+			focus_key=Map.hit(p)
+		if screen=="deploy":
+			hint=""
+			for i in Rail.ORDER.data.order.size():
+				if not slot(i).has_point(p):
+					continue
+				rail_press=true
+				if i!=0:
+					modal=Rail.NAMES[i]
+					break
+				hint=blocked()
+				if hint=="":
+					drag=progress.levels.infantry
+					held=true
+				break
+			source=at(cell(p))
+			if source>=0:
+				drag=team[source].level
+				pressed=Time.get_ticks_msec()
+	elif pointer==id:
+		if drag:
+			if held or Time.get_ticks_msec()-pressed>=180:
+				drop(p)
+		elif not rail_press and origin.distance_to(p)<55:
+			click(p)
+		cancel_drag()
+	queue_redraw()
+
+func issue(c):
+	if not Rect2i(0,0,4,4).has_point(c):
+		return "Выберите клетку своей стороны"
+	if at(c)>=0:
+		return "Клетка занята"
+	return blocked() if source<0 else ""
+
+func drop(p):
+	if source<0:
+		drag=progress.levels.infantry
+	if source<0 and origin.distance_to(p)<15 and cell(p).x<0:
+		return
+	if source>=0 and p.x<GRID.x and p.x>=0 and p.y>=GRID.y+4*CELL and p.y<GRID.y+8*CELL:
+		team.remove_at(source)
+		return
+	var c=cell(p)
+	if source>=0 and at(c)==source:
+		return
+	hint=issue(c)
+	if hint!="":
+		return
+	var proposed=team.duplicate(true)
+	if source>=0:
+		proposed.remove_at(source)
+	proposed.append({"side":0,"row":c.y,"col":c.x,"squad_id":c.y*4+c.x,"level":drag,"class_id":"infantry" if source<0 else team[source].class_id})
+	# Reindex presets after moving to keep IDs unique.
+	for s in proposed:
+		s.squad_id=s.row*4+s.col
+	if Form.player(proposed,0,r,capacity(),progress.levels):
+		team=proposed
+	else:
+		hint="Невозможно разместить отряд"
+
+func click(p):
+	if modal!="":
+		if Info.CLOSE.has_point(p):
+			modal=""
+		queue_redraw()
+		return
+	if screen in ["base","upgrades"]:
+		var action=Nav.hit(p)
+		if action!="":
+			hint=""
+			if action=="Upgrades":
+				screen="upgrades"
+			elif action=="Base":
+				screen="base"
+			elif action=="Frontline":
+				deploy(mini(progress.cleared,r.waves.size()-1))
+			else:
+				modal=action
+			queue_redraw()
+			return
+	match screen:
+		"upgrades":
+			Upgrades.click(self,p)
+		"base":
+			modal=Map.hit(p)
+			queue_redraw()
+		"deploy":
+			if BACK.has_point(p):
+				screen="base"
+			elif FIGHT.has_point(p):
+				begin()
+			elif Rect2(26,1470,194,130).has_point(p):
+				reset_team()
+				hint=""
+			for i in r.waves.size():
+				if tab(i).has_point(p) and i<=progress.cleared:
+					deploy(i)
+		"result":
+			if AGAIN.has_point(p):
+				deploy(wave)
+			elif HOME.has_point(p):
+				clear_view()
+				screen="base"
+			elif NEXT.has_point(p) and can_next():
+				deploy(wave+1)
+
+func can_next():
+	return wave+1<r.waves.size() and progress.cleared>wave
+
+func panel(rect,fill,edge=GOLD):
+	draw_rect(rect,fill)
+	draw_rect(rect.grow(-2),edge,false,4)
+
+func label(x,y,w,msg,size=36,color=WHITE):
+	while size>20 and ThemeDB.fallback_font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>w-8:
+		size-=1
+	draw_string(ThemeDB.fallback_font,Vector2(x,y),msg,HORIZONTAL_ALIGNMENT_CENTER,w,size,color)
+
+func button(rect,msg,fill=INK,color=GOLD,size=36):
+	panel(rect,fill,color)
+	label(rect.position.x,rect.get_center().y+size*0.35,rect.size.x,msg,size,color)
+
+func point(x,y):
+	return GRID+Vector2(x,8-y)*CELL
+
+func lock(p):
+	if Nav.ICONS.has("Locked"):
+		draw_texture_rect(Nav.ICONS.Locked,Rect2(p-Vector2(21,21),Vector2(42,42)),false,GOLD)
+		return
+	draw_arc(p-Vector2(0,6),9,PI,TAU,12,GOLD,4)
+	draw_rect(Rect2(p-Vector2(13,6),Vector2(26,19)),GOLD)
+	draw_circle(p+Vector2(0,2),3,INK)
+
+func group(pos,level,side):
+	var n=r.classes.infantry[str(level)].offsets.size()
+	var tex=View.Actor.BANKS[side].get_frame_texture("Idle",0)
+	for rect in Formation.layout(n):
+		if side==1:
+			draw_set_transform(pos+rect.get_center(),0,Vector2(-1,1))
+			draw_texture_rect(tex,Rect2(-rect.size/2,rect.size),false)
+			draw_set_transform(Vector2.ZERO)
+		else:
+			draw_texture_rect(tex,Rect2(pos+rect.position,rect.size),false)
+
+func _draw():
+	var full=Rect2(-position/scale,get_viewport_rect().size/scale)
+	draw_rect(full,Color("081422"))
+	buildings.visible=screen=="base" and modal==""
+	if screen=="base":
+		Map.draw_base(self,modal if modal!="" else focus_key)
+	elif screen=="upgrades":
+		Upgrades.draw_screen(self)
+	else:
+		draw_texture_rect(WOODS,full,false)
+		if screen=="deploy":
+			draw_setup()
+		else:
+			draw_battle()
+		if screen=="result" and celebration<=0:
+			draw_result()
+	if screen in ["base","upgrades"]:
+		Nav.draw_bar(self,"Base" if screen=="base" else "Upgrades",focus_key)
+	if modal!="":
+		Info.show_info(self,modal)
+
+func strip(y,h):
+	draw_rect(Rect2(0,y,1080,h),Color("09182b"))
+	draw_rect(Rect2(0,152 if y==0 else y,1080,4),GOLD)
+
+func tile(box,text,selected,enabled=true,size=38):
+	var skin=StyleBoxFlat.new()
+	skin.bg_color=GOLD if selected else Color("0d2037")
+	skin.border_color=GOLD if selected else Color("344f69")
+	skin.set_corner_radius_all(14)
+	skin.set_border_width_all(3)
+	draw_style_box(skin,box)
+	label(box.position.x,box.get_center().y+size*0.35,box.size.x,text,size,INK if selected else (WHITE if enabled else Color("92a4bb")))
+
+func draw_setup():
+	strip(0,156)
+	panel(Rect2(20,220,210,162),INK,Color("485d72"))
+	label(20,275,210,"ПРОЙДЕНО",29,GOLD)
+	label(20,326,210,"%d / %d"%[progress.cleared,r.waves.size()],42)
+	label(20,367,210,"ШТАБ %d"%progress.hq,29,BLUE)
+	label(0,114,200,"‹",108,GOLD)
+	for i in r.waves.size():
+		tile(tab(i),"Волна 0%d"%(i+1),wave==i,i<=progress.cleared,39)
+	label(266,202,696,"ПРОТИВНИК",34,RED)
+	for row in 8:
+		for col in 4:
+			var c=Vector2i(col,row)
+			var player=row<4
+			var active=held and cell(finger)==c
+			var center=point(col+0.5,row+0.5)
+			var fill=Color("254f69bb") if player else Color("713b39aa")
+			var edge=Color("59849e") if player else Color("ac7064")
+			if player and at(c)>=0:
+				edge=BLUE
+			if active:
+				var ok=issue(c)==""
+				edge=GOLD if ok else RED
+				fill=Color("816132") if ok else Color("932f38")
+			if player and (not active or issue(c)!=""):
+				var skin=preload("res://art/living/deployment/CellOccupied.png") if at(c)>=0 else preload("res://art/living/deployment/CellAvailable.png")
+				if active:
+					skin=preload("res://art/living/deployment/CellUnavailable.png")
+				draw_texture_rect(skin,Rect2(center-Vector2(87,87),Vector2(174,174)),false)
+			else:
+				panel(Rect2(center-Vector2(84,84),Vector2(168,168)),fill,edge)
+	for s in foes+team:
+		if held and source>=0 and s==team[source]:
+			continue
+		group(point(s.col+0.5,s.row+0.5),s.level,s.side)
+	Rail.draw(self)
+	button(Rect2(26,1470,194,130),"СБРОС",INK,WHITE,33)
+	if source>=0 and held:
+		draw_rect(Rect2(0,916,260,696),Color("09182b"))
+		var removing=Rect2(0,916,266,696).has_point(finger)
+		draw_texture_rect(preload("res://art/living/deployment/RemoveZone.png"),Rect2(12,916,238,696),false,Color.WHITE if removing else Color("c8c8c8"))
+		label(12,1279,238,"СНЯТЬ",42,WHITE)
+		draw_rect(Rect2(12,916,238,696),GOLD,false,6)
+	var counts=stats()
+	strip(1632,288)
+	var note=hint
+	if held and Rect2i(0,0,4,8).has_point(cell(finger)):
+		note=issue(cell(finger))
+	if note!="":
+		panel(Rect2(185,152,850,64),Color("401e29"),RED)
+		label(185,198,850,note,34,RED)
+	for i in 3:
+		label(i*360,1715,360,["Отряды: %d/%d"%[counts[0],counts[1]],"Бойцы: %d"%counts[2],"Свободно: %d"%counts[3]][i],42)
+	draw_texture_rect(preload("res://art/living/deployment/GoldAction.png"),FIGHT,false)
+	label(48,1846,984,"В БОЙ",58,INK)
+	if held and drag and (source>=0 or finger.distance_to(origin)>=15):
+		group(finger-Vector2(0,108),drag,0)
+
+func totals():
+	var live=[0,0]
+	var lost=[0,0]
+	for f in sim.fighters:
+		if f.hp>0:
+			live[f.side]+=1
+		else:
+			lost[f.side]+=1
+	return {"alive":live,"lost":lost,"shots":sim.spent[0]+sim.spent[1]}
+
+func clock_text():
+	var cs=roundi(sim.tick*r.dt*100)
+	return "%02d:%02d,%02d"%[floori(cs/6000.0),floori(cs/100.0)%60,cs%100]
+
+func draw_battle():
+	strip(0,156)
+	label(0,100,520,"ВОЛНА  %02d"%(wave+1),51,GOLD)
+	label(520,100,560,clock_text(),54)
+	var field=Rect2(GRID,Vector2(CELL*4,CELL*8))
+	draw_rect(field,Color("0e2d4759"))
+	draw_rect(field,Color("56839a"),false,3)
+	for i in range(1,8):
+		draw_line(point(0,i),point(4,i),Color("7bb1ce20"),2)
+	for i in range(1,4):
+		draw_line(point(i,0),point(i,8),Color("7bb1ce20"),2)
+	label(0,265,245,"ВРАГ",35,RED)
+	label(0,985,245,"СВОИ",35,BLUE)
+	strip(1650,270)
+	var t=totals()
+	for i in 3:
+		label(i*360,1750,360,["Свои","Противник","Выстрелы"][i],41,[BLUE,RED,WHITE][i])
+		label(i*360,1859,360,str([t.alive[0],t.alive[1],t.shots][i]),76)
+
+func draw_result():
+	draw_rect(Rect2(0,0,1080,1920),Color("020811d9"))
+	panel(Rect2(92,220,896,1360),Color("09182b"))
+	var winner=sim.result.winner_side
+	label(92,332,896,"ВОЛНА  %02d     /     "%(wave+1)+clock_text(),43)
+	label(92,470,896,{0:"ПОБЕДА",1:"ПОРАЖЕНИЕ",null:"НИЧЬЯ"}[winner],83,RED if winner==1 else GOLD)
+	var t=totals()
+	for i in 2:
+		var x=122+418*i
+		panel(Rect2(x,547,410,252),Color("10263c"),Color("344f69"))
+		label(x,622,410,["Свои","Противник"][i],42,[BLUE,RED][i])
+		label(x,693,410,"Выжили   %d"%t.alive[i],39)
+		label(x,758,410,"Потери   %d"%t.lost[i],39)
+	label(92,895,896,"Всего выстрелов    %d"%t.shots,43)
+	if can_next():
+		tile(NEXT,"СЛЕДУЮЩАЯ ВОЛНА",true)
+	tile(AGAIN,"ПОВТОРИТЬ",not can_next())
+	tile(HOME,"НА БАЗУ",false)
+	label(92,1495,896,"Перед повтором можно изменить строй",33,BLUE)

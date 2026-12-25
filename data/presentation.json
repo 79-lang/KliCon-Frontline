@@ -1,0 +1,5 @@
+{
+ "effects":1.0, "trace_seconds":0.085, "impact_seconds":0.18,
+ "pivot":[32,58], "muzzle":[59,17], "anchors":{}, "muzzles":{},
+ "priority":{"Death":100,"Victory":90,"Shoot":80,"Hit":70,"Reload":50,"Aim":30,"Walk":20,"Idle":10}
+}

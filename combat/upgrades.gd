@@ -1,0 +1,45 @@
+extends RefCounted
+const HQ=preload("../data/headquarters.json")
+const OFFERS=preload("../data/upgrades.json")
+const Form=preload("formation.gd")
+
+static func capacity(level):
+	return int(HQ.data.capacity[level-1]) if level>=1 and level<=HQ.data.capacity.size() else 0
+
+static func quote(profile,r,key):
+	var level=profile.levels.get(key,0)
+	var options=r.classes.get(key,{})
+	var offer=OFFERS.data.get(key,{}).get(str(level+1),{})
+	if level<=0 or offer.is_empty() or not options.has(str(level+1)):
+		return {}
+	var cost=offer.get("cost")
+	return {"level":level+1,"cost":cost,"hq":offer.required_hq,"eligible":profile.hq>=offer.required_hq,
+		"affordable":cost==null or profile.coins>=cost}
+
+static func apply_debug(c,key,n):
+	if not OS.is_debug_build() or c.screen not in ["base","deploy","upgrades"] or c.modal!="" or not c.progress.writable:
+		return false
+	var next=c.team.duplicate(true)
+	var p=c.progress
+	var old_hq=p.hq
+	var old_levels=p.levels.duplicate()
+	if key=="hq":
+		if capacity(n)==0 or next.size()>capacity(n):
+			return false
+		p.hq=n
+	else:
+		if not c.r.classes.get(key,{}).has(str(n)):
+			return false
+		for s in next:
+			if s.class_id==key:
+				s.level=n
+		p.levels[key]=n
+	if (not next.is_empty() and not Form.player(next,0,c.r,capacity(p.hq),p.levels)) or not p.save():
+		p.hq=old_hq
+		p.levels=old_levels
+		return false
+	c.cancel_drag()
+	c.team=next
+	c.hint=""
+	c.queue_redraw()
+	return true

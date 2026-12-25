@@ -1,0 +1,64 @@
+extends SceneTree
+var ui
+func _initialize():
+	run.call_deferred()
+
+func send(p,down):
+	var e=InputEventScreenTouch.new()
+	e.index=0
+	e.pressed=down
+	e.position=ui.to_global(p)
+	root.push_input(e,true)
+
+func tap(p):
+	send(p,true)
+	send(p,false)
+
+func run():
+	ui=load("res://Main.tscn").instantiate()
+	ui.progress.path="user://ui12-test.json"
+	root.add_child(ui)
+	await process_frame
+	var boxes=[Rect2(0,0,720,1280),Rect2(0,0,1080,2160),Rect2(0,0,1080,2340),Rect2(0,0,1080,2400),Rect2(40,112,1000,2190),Rect2(0,0,1536,2048)]
+	for box in boxes:
+		ui.fit_box(box)
+		assert(box.grow(1).encloses(Rect2(ui.position,Vector2(1080,1920)*ui.scale)))
+		for key in ui.Map.AREAS:
+			for zone in ui.Map.AREAS[key]:
+				var p=zone.get_center()
+				send(p,true)
+				assert(ui.focus_key==key)
+				send(p,false)
+				assert(ui.modal==key)
+				await process_frame
+				tap(ui.FRONT.get_center())
+				assert(ui.modal==key and ui.screen=="base")
+				tap(ui.Info.CLOSE.get_center())
+				assert(ui.modal=="")
+		for screen in ["base"]:
+			assert(ui.screen==screen)
+			for i in [1,4]:
+				tap(Vector2(108+i*216,1830))
+				assert(ui.modal==ui.Nav.TABS[i])
+				tap(ui.Info.CLOSE.get_center())
+			tap(ui.FRONT.get_center())
+			assert(ui.screen=="deploy")
+		var p=ui.point(0.5,1.5)
+		send(p,true)
+		ui.pressed-=210
+		send(Vector2(123,1188),false)
+		assert(ui.team.size()==2)
+		send(ui.slot(0).get_center(),true)
+		send(p,false)
+		assert(ui.team.size()==3 and ui.progress.levels.infantry==2)
+		await process_frame
+		tap(ui.BACK.get_center())
+		assert(ui.screen=="base")
+	for n in [1,2,3,4,6,9,12]:
+		var poses=ui.Formation.layout(n)
+		for r in poses:
+			assert(Rect2(-83,-83,166,166).encloses(r))
+	assert(ui.Formation.layout(1)[0].get_center()==Vector2.ZERO)
+	assert(ui.Formation.layout(1)[0].size==ui.Formation.layout(2)[1].size)
+	print("PASS viewport touch injection: 6 layouts, all base regions, modal isolation, tabs, removal and placement, preview layout")
+	quit()

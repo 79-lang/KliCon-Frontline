@@ -1,0 +1,255 @@
+{
+  "frame_size": [
+    64,
+    64
+  ],
+  "team": "Red",
+  "origin": "top_left",
+  "direction": "SE",
+  "anchors": {
+    "Idle_SE": [
+      32,
+      58
+    ],
+    "Walk_SE": [
+      32,
+      58
+    ],
+    "Aim_SE": [
+      32,
+      58
+    ],
+    "Shoot_SE": [
+      32,
+      58
+    ]
+  },
+  "muzzles": {
+    "Idle_SE": [
+      59,
+      48
+    ],
+    "Walk_SE": [
+      59,
+      48
+    ],
+    "Aim_SE": [
+      60,
+      42
+    ],
+    "Shoot_SE": [
+      60,
+      42
+    ]
+  },
+  "animations": {
+    "Idle_SE": {
+      "direction": "SE",
+      "pivot": [
+        32,
+        58
+      ],
+      "muzzle": [
+        59,
+        48
+      ],
+      "count": 4,
+      "fps": 4,
+      "loop": true,
+      "sheet": "sheets/Idle_SE.png",
+      "frames": [
+        {
+          "file": "frames/Idle_SE_00.png",
+          "muzzle": [
+            59,
+            48
+          ]
+        },
+        {
+          "file": "frames/Idle_SE_01.png",
+          "muzzle": [
+            59,
+            47
+          ]
+        },
+        {
+          "file": "frames/Idle_SE_02.png",
+          "muzzle": [
+            59,
+            46
+          ]
+        },
+        {
+          "file": "frames/Idle_SE_03.png",
+          "muzzle": [
+            59,
+            47
+          ]
+        }
+      ]
+    },
+    "Walk_SE": {
+      "direction": "SE",
+      "pivot": [
+        32,
+        58
+      ],
+      "muzzle": [
+        59,
+        48
+      ],
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "sheets/Walk_SE.png",
+      "frames": [
+        {
+          "file": "frames/Walk_SE_00.png",
+          "muzzle": [
+            59,
+            48
+          ]
+        },
+        {
+          "file": "frames/Walk_SE_01.png",
+          "muzzle": [
+            58,
+            50
+          ]
+        },
+        {
+          "file": "frames/Walk_SE_02.png",
+          "muzzle": [
+            58,
+            48
+          ]
+        },
+        {
+          "file": "frames/Walk_SE_03.png",
+          "muzzle": [
+            59,
+            46
+          ]
+        },
+        {
+          "file": "frames/Walk_SE_04.png",
+          "muzzle": [
+            60,
+            47
+          ]
+        },
+        {
+          "file": "frames/Walk_SE_05.png",
+          "muzzle": [
+            60,
+            49
+          ]
+        },
+        {
+          "file": "frames/Walk_SE_06.png",
+          "muzzle": [
+            60,
+            48
+          ]
+        },
+        {
+          "file": "frames/Walk_SE_07.png",
+          "muzzle": [
+            59,
+            47
+          ]
+        }
+      ]
+    },
+    "Aim_SE": {
+      "direction": "SE",
+      "pivot": [
+        32,
+        58
+      ],
+      "muzzle": [
+        60,
+        42
+      ],
+      "count": 4,
+      "fps": 6,
+      "loop": true,
+      "sheet": "sheets/Aim_SE.png",
+      "frames": [
+        {
+          "file": "frames/Aim_SE_00.png",
+          "muzzle": [
+            60,
+            42
+          ]
+        },
+        {
+          "file": "frames/Aim_SE_01.png",
+          "muzzle": [
+            60,
+            41
+          ]
+        },
+        {
+          "file": "frames/Aim_SE_02.png",
+          "muzzle": [
+            60,
+            41
+          ]
+        },
+        {
+          "file": "frames/Aim_SE_03.png",
+          "muzzle": [
+            60,
+            42
+          ]
+        }
+      ]
+    },
+    "Shoot_SE": {
+      "direction": "SE",
+      "pivot": [
+        32,
+        58
+      ],
+      "muzzle": [
+        60,
+        42
+      ],
+      "count": 4,
+      "fps": 16,
+      "loop": false,
+      "sheet": "sheets/Shoot_SE.png",
+      "frames": [
+        {
+          "file": "frames/Shoot_SE_00.png",
+          "muzzle": [
+            60,
+            42
+          ]
+        },
+        {
+          "file": "frames/Shoot_SE_01.png",
+          "muzzle": [
+            57,
+            38
+          ]
+        },
+        {
+          "file": "frames/Shoot_SE_02.png",
+          "muzzle": [
+            59,
+            40
+          ]
+        },
+        {
+          "file": "frames/Shoot_SE_03.png",
+          "muzzle": [
+            60,
+            42
+          ]
+        }
+      ]
+    }
+  }
+}

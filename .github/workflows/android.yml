@@ -1,0 +1,60 @@
+name: Frontline Android
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install matching Godot and templates
+        run: |
+          set -euo pipefail
+          url=https://github.com/godotengine/godot/releases/download/4.8-stable
+          dir="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$dir" build
+          cd "$RUNNER_TEMP"
+          for f in Godot_v4.8-stable_linux.x86_64.zip Godot_v4.8-stable_export_templates.tpz SHA512-SUMS.txt; do
+            curl -fsSL --retry 3 "$url/$f" -o "$f"
+          done
+          sha512sum --ignore-missing -c SHA512-SUMS.txt
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          sudo install -m755 Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
+          unzip -jo Godot_v4.8-stable_export_templates.tpz 'templates/android_*.apk' -d "$dir"
+      - name: Import and run tests
+        run: |
+          set -eo pipefail
+          godot --headless --import
+          for test in check views base living army red_se hq; do
+            timeout 60 godot --headless -s tests/$test.gd | tee "$RUNNER_TEMP/$test.log"
+            grep -q '^PASS' "$RUNNER_TEMP/$test.log"
+          done
+          cfg="$HOME/.config/godot/editor_settings-4.8.tres"
+          sed -i '/^export\/android\/android_sdk_path =/d; /^export\/android\/java_sdk_path =/d' "$cfg"
+          echo "export/android/android_sdk_path = \"$ANDROID_HOME\"" >> "$cfg"
+          echo "export/android/java_sdk_path = \"$JAVA_HOME\"" >> "$cfg"
+      - name: Sign and verify
+        env:
+          KEY_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export GODOT_ANDROID_KEYSTORE_RELEASE="$RUNNER_TEMP/frontline.jks"
+          trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE"' EXIT
+          test -n "$KEY_B64"
+          printf %s "$KEY_B64" | base64 -d > "$GODOT_ANDROID_KEYSTORE_RELEASE"
+          unset KEY_B64
+          godot --headless --export-release Android build/Frontline.apk
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs build/Frontline.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Frontline-Android
+          path: build/Frontline.apk
+          if-no-files-found: error

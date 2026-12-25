@@ -1,0 +1,255 @@
+{
+  "frame_size": [
+    64,
+    64
+  ],
+  "origin": "top_left",
+  "direction": "NE",
+  "filter": "nearest",
+  "animations": {
+    "Idle_NE": {
+      "direction": "NE",
+      "pivot": [
+        32,
+        58
+      ],
+      "muzzle": [
+        60,
+        14
+      ],
+      "count": 4,
+      "fps": 4,
+      "loop": true,
+      "sheet": "sheets/Idle_NE.png",
+      "frames": [
+        {
+          "file": "frames/Idle_NE_00.png",
+          "muzzle": [
+            60,
+            14
+          ]
+        },
+        {
+          "file": "frames/Idle_NE_01.png",
+          "muzzle": [
+            60,
+            13
+          ]
+        },
+        {
+          "file": "frames/Idle_NE_02.png",
+          "muzzle": [
+            60,
+            13
+          ]
+        },
+        {
+          "file": "frames/Idle_NE_03.png",
+          "muzzle": [
+            60,
+            14
+          ]
+        }
+      ]
+    },
+    "Walk_NE": {
+      "direction": "NE",
+      "pivot": [
+        32,
+        58
+      ],
+      "muzzle": [
+        60,
+        14
+      ],
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "sheets/Walk_NE.png",
+      "frames": [
+        {
+          "file": "frames/Walk_NE_00.png",
+          "muzzle": [
+            60,
+            14
+          ]
+        },
+        {
+          "file": "frames/Walk_NE_01.png",
+          "muzzle": [
+            59,
+            15
+          ]
+        },
+        {
+          "file": "frames/Walk_NE_02.png",
+          "muzzle": [
+            59,
+            14
+          ]
+        },
+        {
+          "file": "frames/Walk_NE_03.png",
+          "muzzle": [
+            60,
+            13
+          ]
+        },
+        {
+          "file": "frames/Walk_NE_04.png",
+          "muzzle": [
+            61,
+            14
+          ]
+        },
+        {
+          "file": "frames/Walk_NE_05.png",
+          "muzzle": [
+            61,
+            15
+          ]
+        },
+        {
+          "file": "frames/Walk_NE_06.png",
+          "muzzle": [
+            61,
+            14
+          ]
+        },
+        {
+          "file": "frames/Walk_NE_07.png",
+          "muzzle": [
+            60,
+            13
+          ]
+        }
+      ]
+    },
+    "Aim_NE": {
+      "direction": "NE",
+      "pivot": [
+        32,
+        58
+      ],
+      "muzzle": [
+        60,
+        11
+      ],
+      "count": 4,
+      "fps": 6,
+      "loop": true,
+      "sheet": "sheets/Aim_NE.png",
+      "frames": [
+        {
+          "file": "frames/Aim_NE_00.png",
+          "muzzle": [
+            60,
+            11
+          ]
+        },
+        {
+          "file": "frames/Aim_NE_01.png",
+          "muzzle": [
+            60,
+            11
+          ]
+        },
+        {
+          "file": "frames/Aim_NE_02.png",
+          "muzzle": [
+            60,
+            10
+          ]
+        },
+        {
+          "file": "frames/Aim_NE_03.png",
+          "muzzle": [
+            60,
+            11
+          ]
+        }
+      ]
+    },
+    "Shoot_NE": {
+      "direction": "NE",
+      "pivot": [
+        32,
+        58
+      ],
+      "muzzle": [
+        60,
+        11
+      ],
+      "count": 4,
+      "fps": 16,
+      "loop": false,
+      "sheet": "sheets/Shoot_NE.png",
+      "frames": [
+        {
+          "file": "frames/Shoot_NE_00.png",
+          "muzzle": [
+            60,
+            11
+          ]
+        },
+        {
+          "file": "frames/Shoot_NE_01.png",
+          "muzzle": [
+            58,
+            10
+          ]
+        },
+        {
+          "file": "frames/Shoot_NE_02.png",
+          "muzzle": [
+            59,
+            11
+          ]
+        },
+        {
+          "file": "frames/Shoot_NE_03.png",
+          "muzzle": [
+            60,
+            11
+          ]
+        }
+      ]
+    }
+  },
+  "anchors": {
+    "Idle_NE": [
+      32,
+      58
+    ],
+    "Walk_NE": [
+      32,
+      58
+    ],
+    "Aim_NE": [
+      32,
+      58
+    ],
+    "Shoot_NE": [
+      32,
+      58
+    ]
+  },
+  "muzzles": {
+    "Idle_NE": [
+      60,
+      14
+    ],
+    "Walk_NE": [
+      60,
+      14
+    ],
+    "Aim_NE": [
+      60,
+      11
+    ],
+    "Shoot_NE": [
+      60,
+      11
+    ]
+  }
+}
