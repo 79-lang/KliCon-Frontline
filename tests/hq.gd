@@ -35,6 +35,7 @@ func run():
 	assert(ui.modal=="Артиллерия")
 	ui.click(ui.Info.CLOSE.get_center())
 	ui.click(ui.Upgrades.ACTION.get_center())
+	ui.click(ui.Purchase.CONFIRM.get_center())
 	assert(ui.progress.levels.infantry==2 and ui.progress.coins==152)
 	ui.click(Vector2(324,1820))
 	assert(ui.screen=="development")

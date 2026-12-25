@@ -10,13 +10,7 @@ static func click(c,p):
 		c.screen="base"
 		return
 	if ACTION.has_point(p):
-		var offer=Service.hq_quote(c.progress)
-		if offer.is_empty():
-			c.hint="Следующий уровень штаба пока не настроен"
-		elif not offer.affordable:
-			c.hint="Недостаточно монет"
-		elif not Service.purchase_hq(c):
-			c.hint="Не удалось сохранить улучшение штаба"
+		c.Purchase.request(c,"hq")
 		return
 	if OS.is_debug_build() and OS.get_name()!="Android" and (PLUS.has_point(p) or MINUS.has_point(p)):
 		c.debug_hq(c.progress.hq+(1 if PLUS.has_point(p) else -1))

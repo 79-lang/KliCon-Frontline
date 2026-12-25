@@ -3,6 +3,7 @@ const Service=preload("../combat/upgrades.gd")
 const Upgrades=preload("upgrade_screen.gd")
 const Development=preload("development_screen.gd")
 const ArtPreview=preload("art_preview.gd")
+const Purchase=preload("purchase_dialog.gd")
 const Sim=preload("../combat/simulation.gd")
 const Form=preload("../combat/formation.gd")
 const Progress=preload("../combat/progress.gd")
@@ -290,7 +291,9 @@ func drop(p):
 
 func click(p):
 	if modal!="":
-		if Info.CLOSE.has_point(p):
+		if Purchase.active(self):
+			Purchase.click(self,p)
+		elif Info.CLOSE.has_point(p):
 			modal=""
 		queue_redraw()
 		return
@@ -349,10 +352,10 @@ func recommended_investment():
 		return {}
 	var infantry=Service.quote(progress,r,"infantry")
 	if not infantry.is_empty() and infantry.eligible and infantry.affordable:
-		return {"screen":"upgrades","label":"ПЕХОТА %d • %d ●"%[infantry.level,infantry.cost]}
+		return {"screen":"upgrades","label":"УЛУЧШИТЬ ПЕХОТУ • %d УР. • %d ●"%[infantry.level,infantry.cost]}
 	var base=Service.hq_quote(progress)
 	if not base.is_empty() and base.affordable:
-		return {"screen":"development","label":"ШТАБ %d • %d ●"%[base.level,base.cost]}
+		return {"screen":"development","label":"ПОВЫСИТЬ ШТАБ • %d УР. • %d ●"%[base.level,base.cost]}
 	return {}
 
 func can_next():
@@ -415,7 +418,9 @@ func _draw():
 			draw_result()
 	if screen in ["base","upgrades","development"]:
 		Nav.draw_bar(self,{"base":"Base","upgrades":"Upgrades","development":"Development"}[screen],focus_key)
-	if modal!="":
+	if Purchase.active(self):
+		Purchase.draw_dialog(self)
+	elif modal!="":
 		Info.show_info(self,modal)
 
 func strip(y,h):

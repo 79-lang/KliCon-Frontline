@@ -24,8 +24,16 @@ func run():
 	assert(ui.progress.reward==11 and ui.progress.coins==21 and ui.progress.cleared==1)
 	assert(ui.progress.accept({"winner_side":0},0,0,ui.r))
 	assert(ui.progress.reward==0 and ui.progress.coins==21)
+	ui.click(ui.Upgrades.row_action(0).get_center())
+	assert(ui.modal=="purchase_infantry" and ui.progress.levels.infantry==1 and ui.progress.coins==21)
+	ui.click(Vector2(324,1820))
+	assert(ui.screen=="upgrades" and ui.modal=="purchase_infantry")
+	ui.click(ui.Purchase.CANCEL.get_center())
+	assert(ui.modal=="" and ui.team==initial and ui.progress.coins==21)
 	ui.click(ui.Upgrades.ACTION.get_center())
-	assert(ui.progress.levels.infantry==2 and ui.progress.coins==0)
+	assert(ui.modal=="purchase_infantry")
+	ui.click(ui.Purchase.CONFIRM.get_center())
+	assert(ui.modal=="" and ui.progress.levels.infantry==2 and ui.progress.coins==0)
 	for i in initial.size():
 		assert(ui.team[i].row==initial[i].row and ui.team[i].col==initial[i].col and ui.team[i].level==2)
 	assert(ui.Form.cost(ui.team,ui.r)==6)
@@ -44,12 +52,24 @@ func run():
 	ui.progress.coins=49
 	var before_hq=ui.team.duplicate(true)
 	ui.click(ui.Development.ACTION.get_center())
-	assert(ui.progress.hq==2 and ui.progress.coins==0 and ui.capacity()==4 and ui.team==before_hq)
+	assert(ui.modal=="purchase_hq" and ui.progress.hq==1 and ui.progress.coins==49)
+	ui.click(ui.Purchase.CANCEL.get_center())
+	assert(ui.progress.hq==1 and ui.progress.coins==49 and ui.team==before_hq)
+	ui.click(ui.Development.ACTION.get_center())
+	ui.click(ui.Purchase.CONFIRM.get_center())
+	assert(ui.modal=="" and ui.progress.hq==2 and ui.progress.coins==0 and ui.capacity()==4 and ui.team==before_hq)
 	ui.click(ui.Development.ACTION.get_center())
 	assert(ui.progress.hq==2 and ui.progress.coins==0)
 	restored.restore(ui.r)
 	assert(restored.hq==2 and restored.coins==0 and restored.cleared==2)
+	ui.click(Vector2(100,1820))
+	ui.progress.coins=39
+	ui.click(ui.Upgrades.row_action(0).get_center())
+	assert(ui.modal=="purchase_infantry")
 	ui.progress.writable=false
+	ui.click(ui.Purchase.CONFIRM.get_center())
+	assert(ui.modal=="" and ui.progress.levels.infantry==2 and ui.progress.coins==39 and ui.team==before_hq)
+	ui.progress.coins=0
 	assert(not ui.progress.accept({"winner_side":0},2,0,ui.r))
 	assert(ui.progress.reward==0 and ui.progress.coins==0 and ui.progress.cleared==2)
 	await process_frame

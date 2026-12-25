@@ -6,11 +6,19 @@ const ACTION=Rect2(70,1350,940,128)
 static func card(i):
 	return Rect2(48,180+126*i,984,114)
 
+static func row_action(i):
+	var box=card(i)
+	return Rect2(box.end.x-244,box.position.y+13,226,88)
+
 static func click(c,p):
 	if c.BACK.has_point(p):
 		c.screen="base"
 		return
+	if row_action(0).has_point(p):
+		c.Purchase.request(c,"infantry")
+		return
 	if card(0).has_point(p):
+		c.hint=""
 		c.screen="art_preview"
 		return
 	for i in range(1,6):
@@ -18,15 +26,7 @@ static func click(c,p):
 			c.modal=Rail.NAMES[i]
 			return
 	if ACTION.has_point(p):
-		var quote=Service.quote(c.progress,c.r,"infantry")
-		if quote.is_empty():
-			c.hint="Следующий уровень пока недоступен"
-		elif not quote.eligible:
-			c.hint="Требуется более высокий уровень штаба"
-		elif not quote.affordable:
-			c.hint="Недостаточно монет"
-		elif not Service.purchase(c,"infantry"):
-			c.hint="Не удалось сохранить улучшение"
+		c.Purchase.request(c,"infantry")
 
 static func draw_screen(c):
 	c.strip(0,156)
@@ -49,9 +49,14 @@ static func draw_screen(c):
 			var bar=Rect2(201+segment*35,box.position.y+70,26,13)
 			c.draw_rect(bar,c.GOLD if segment<level else Color("344f69"))
 		if unlocked:
-			c.label(615,box.position.y+44,385,"УРОВЕНЬ %d / 10"%level,32,c.GOLD)
+			c.label(565,box.position.y+46,215,"УР. %d / 10"%level,30,c.GOLD)
+			c.label(565,box.position.y+91,215,"Стиль ↗",26,c.BLUE)
 			var offer=Service.quote(c.progress,c.r,id)
-			c.label(615,box.position.y+90,385,"Следующий уровень: %d ●"%offer.cost if not offer.is_empty() and offer.cost!=null else "Нажми: сравнение стиля",25,c.BLUE)
+			if not offer.is_empty() and offer.cost!=null:
+				var enabled=offer.eligible and offer.affordable
+				c.tile(row_action(i),"↑ %d ●"%offer.cost,enabled,enabled,38)
+			else:
+				c.tile(row_action(i),"ПРЕДЕЛ",false,false,27)
 		else:
 			c.lock(box.end-Vector2(52,57))
 			c.label(615,box.position.y+72,305,"ЗАКРЫТО",29,ink)
