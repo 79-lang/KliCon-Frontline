@@ -1,13 +1,16 @@
 > **Nightly v0.2 — experimental Android branch.** The stable v0.1.5 README below is retained for comparison; its descriptions of reset, class rail, and upgrade layout are superseded in this branch.
 >
-> **Last verified gameplay build (26 Dec 2026, 00:35 Yerevan):** [download NIGHTLY APK ZIP](https://github.com/79-lang/KliCon-Frontline/actions/runs/51844226781/artifacts/17870753861), commit `121b4a9799a8b325347c4571f5a4dbfc1d3cffac`. Seven regression suites passed and APK signature verified. A physical Android test is still needed.
+> **Last verified gameplay build (26 Dec 2026, 01:05 Yerevan):** [download NIGHTLY APK ZIP](https://github.com/79-lang/KliCon-Frontline/actions/runs/51847738717/artifacts/17873055624), commit `27ff619b9a3f96a0bcd6a1fe72774136d6bd61d0`. Eight regression suites passed and APK signature verified. A physical Android test is still needed.
 >
 > - Upgrades now shows six horizontal class rows, icons, level segments, coin total and locked states on a single screen. Prices continue to be preliminary.
 > - Frontline uses a bottom-up two-column layout and only shows playable classes; the reset button has been removed; existing placement and drag-to-remove still work.
 > - Tap the Infantry row in Upgrades to compare the original 64×64 sprite and **UI/UX Detailed B 96×96** candidate (not yet final). There are six figures in a 174×174 cell at deployment frame 55.3 and battle frame 41.216. The preview is static, in-game, on the forest background; live animations are unchanged.
 > - The nightly APK has a separate application ID `com.klicon.frontline.nightly` and temporary debug signature; it does not replace the usual app or the baseline debug APK. A new nightly APK signed by a different key may not install as an update to an older nightly.
 >
-> **Next:** make the existing reward/upgrade loop usable without debug-only free purchases, keep combat rules/army caps stable, verify saves and regression behavior, and continue prioritizing art/UI over broad new classes. All economic parameters remain preliminary and need owner-level review.
+> - Fresh nightly profile starts with 10 coins and three level-I infantry squads; the first victory earns 11, buying level II costs 21, and repeat wins currently give no coins. Actual purchase preserves existing deployment and saves atomically. Old schema-1 profiles keep level II; previously saved valid levels/coins are preserved. Subsequent first-win rewards are 12 and 13. Debug controls are not active on Android.
+> - Development is a separate screen (HQ icon, capacity and visible locked future base facilities). Experimental HQ I→II costs 49 coins and increases capacity from 3 to 4, without deleting units. It is not yet reachable through the current three-wave campaign following the recommended purchase; validation used a seeded test profile. Do not interpret this as a balanced complete economy.
+>
+> **Next:** expand and test a short early-wave campaign and the next infantry upgrade using researched provisional prices, with a scroll/windowed wave navigator; retain existing battle calculation, six-figure art test and stable branches. Measure actual success rates with Godot rather than claim prior research proves the new implementation. All balance parameters remain experimental, and no new classes are playable yet.
 
 # KliCon Frontline · 0.1.5 · Animated Combat & Army Management
 
