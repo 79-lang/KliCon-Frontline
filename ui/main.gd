@@ -1,6 +1,7 @@
 extends Node2D
 const Service=preload("../combat/upgrades.gd")
 const Upgrades=preload("upgrade_screen.gd")
+const Development=preload("development_screen.gd")
 const ArtPreview=preload("art_preview.gd")
 const Sim=preload("../combat/simulation.gd")
 const Form=preload("../combat/formation.gd")
@@ -142,7 +143,7 @@ func cancel_drag():
 	queue_redraw()
 
 func _input(e):
-	if OS.is_debug_build() and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_F3,KEY_F4] and screen in ["base","deploy","upgrades"]:
+	if OS.is_debug_build() and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_F3,KEY_F4] and screen in ["base","deploy","upgrades","development"]:
 		debug_hq(progress.hq+(1 if e.keycode==KEY_F4 else -1))
 		return
 	if OS.is_debug_build() and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_F1,KEY_F2]:
@@ -208,7 +209,7 @@ func touch(id,down,p):
 		finger=p
 		if modal!="":
 			return
-		focus_key=Nav.hit(p) if screen=="base" else ""
+		focus_key=Nav.hit(p) if screen in ["base","upgrades","development"] else ""
 		if screen=="base" and focus_key=="":
 			focus_key=Map.hit(p)
 		if screen=="deploy":
@@ -277,12 +278,14 @@ func click(p):
 			modal=""
 		queue_redraw()
 		return
-	if screen in ["base","upgrades"]:
+	if screen in ["base","upgrades","development"]:
 		var action=Nav.hit(p)
 		if action!="":
 			hint=""
 			if action=="Upgrades":
 				screen="upgrades"
+			elif action=="Development":
+				screen="development"
 			elif action=="Base":
 				screen="base"
 			elif action=="Frontline":
@@ -294,6 +297,8 @@ func click(p):
 	match screen:
 		"upgrades":
 			Upgrades.click(self,p)
+		"development":
+			Development.click(self,p)
 		"art_preview":
 			if BACK.has_point(p):
 				screen="upgrades"
@@ -363,6 +368,8 @@ func _draw():
 		Map.draw_base(self,modal if modal!="" else focus_key)
 	elif screen=="upgrades":
 		Upgrades.draw_screen(self)
+	elif screen=="development":
+		Development.draw_screen(self)
 	elif screen=="art_preview":
 		ArtPreview.draw_screen(self,full)
 	else:
@@ -373,8 +380,8 @@ func _draw():
 			draw_battle()
 		if screen=="result" and celebration<=0:
 			draw_result()
-	if screen in ["base","upgrades"]:
-		Nav.draw_bar(self,"Base" if screen=="base" else "Upgrades",focus_key)
+	if screen in ["base","upgrades","development"]:
+		Nav.draw_bar(self,{"base":"Base","upgrades":"Upgrades","development":"Development"}[screen],focus_key)
 	if modal!="":
 		Info.show_info(self,modal)
 

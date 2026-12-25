@@ -27,7 +27,7 @@ static func draw_bar(c,active,pressed):
 		var key=TABS[i]
 		var x=216*i
 		var current=active==key
-		var locked=i in [1,4]
+		var locked=i==4
 		var ink=Color("0b172a") if current else (Color("ccd4df") if locked else c.WHITE)
 		if current or pressed==key:
 			var style=StyleBoxFlat.new()

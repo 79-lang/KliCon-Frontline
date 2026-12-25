@@ -21,6 +21,21 @@ static func apply_debug(c,key,n):
 		return false
 	return apply_change(c,key,n,0)
 
+static func hq_quote(profile):
+	var n=profile.hq+1
+	var cost=HQ.data.get("offers",{}).get(str(n))
+	if capacity(n)==0 or cost==null or int(cost)<0:
+		return {}
+	return {"level":n,"cost":int(cost),"capacity":capacity(n),"affordable":profile.coins>=int(cost)}
+
+static func purchase_hq(c):
+	if c.screen!="development" or c.modal!="":
+		return false
+	var offer=hq_quote(c.progress)
+	if offer.is_empty() or not offer.affordable:
+		return false
+	return apply_change(c,"hq",offer.level,offer.cost)
+
 static func purchase(c,key):
 	if c.screen!="upgrades" or c.modal!="":
 		return false
@@ -30,7 +45,7 @@ static func purchase(c,key):
 	return apply_change(c,key,offer.level,int(offer.cost))
 
 static func apply_change(c,key,n,cost):
-	if c.screen not in ["base","deploy","upgrades"] or c.modal!="" or not c.progress.writable or cost<0 or c.progress.coins<cost:
+	if c.screen not in ["base","deploy","upgrades","development"] or c.modal!="" or not c.progress.writable or cost<0 or c.progress.coins<cost:
 		return false
 	var next=c.team.duplicate(true)
 	var p=c.progress

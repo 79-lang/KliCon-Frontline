@@ -39,10 +39,13 @@ func run():
 				assert(ui.modal=="")
 		for screen in ["base"]:
 			assert(ui.screen==screen)
-			for i in [1,4]:
-				tap(Vector2(108+i*216,1830))
-				assert(ui.modal==ui.Nav.TABS[i])
-				tap(ui.Info.CLOSE.get_center())
+			tap(Vector2(324,1830))
+			assert(ui.screen=="development")
+			tap(Vector2(540,1830))
+			assert(ui.screen=="base")
+			tap(Vector2(972,1830))
+			assert(ui.modal=="World")
+			tap(ui.Info.CLOSE.get_center())
 			tap(ui.FRONT.get_center())
 			assert(ui.screen=="deploy")
 		var p=ui.point(0.5,1.5)

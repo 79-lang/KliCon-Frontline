@@ -65,10 +65,13 @@ func run():
 	old.close()
 	root.add_child(ui)
 	assert(ui.progress.coins==137 and ui.progress.cleared==2)
-	for i in [1,2,4]:
-		ui.click(Vector2(108+216*i,1820))
-		assert(ui.screen=="base")
-		if ui.modal!="": ui.click(ui.Info.CLOSE.get_center())
+	ui.click(Vector2(324,1820))
+	assert(ui.screen=="development")
+	ui.click(Vector2(540,1820))
+	assert(ui.screen=="base")
+	ui.click(Vector2(972,1820))
+	assert(ui.modal=="World" and ui.screen=="base")
+	ui.click(ui.Info.CLOSE.get_center())
 	ui.progress.cleared=0
 	ui.click(ui.FRONT.get_center())
 	assert(ui.screen=="deploy")

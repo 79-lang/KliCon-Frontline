@@ -2,8 +2,6 @@ extends RefCounted
 const Rail=preload("unit_rail.gd")
 const Service=preload("../combat/upgrades.gd")
 const ACTION=Rect2(70,1350,940,128)
-const MINUS=Rect2(660,1534,140,128)
-const PLUS=Rect2(861,1534,140,128)
 
 static func card(i):
 	return Rect2(48,180+126*i,984,114)
@@ -19,8 +17,6 @@ static func click(c,p):
 		if card(i).has_point(p):
 			c.modal=Rail.NAMES[i]
 			return
-	if OS.is_debug_build() and OS.get_name()!="Android" and (PLUS.has_point(p) or MINUS.has_point(p)):
-		c.debug_hq(c.progress.hq+(1 if PLUS.has_point(p) else -1))
 	if ACTION.has_point(p):
 		var quote=Service.quote(c.progress,c.r,"infantry")
 		if quote.is_empty():
@@ -83,7 +79,5 @@ static func draw_screen(c):
 		else:
 			c.tile(ACTION,"НЕ ХВАТАЕТ МОНЕТ" if not q.affordable else "ТРЕБУЕТСЯ ШТАБ",false,false)
 	c.label(40,1616,590,"Штаб %d   •   Мест для отрядов %d"%[c.progress.hq,c.capacity()],36)
-	if OS.is_debug_build() and OS.get_name()!="Android":
-		c.tile(MINUS,"−",false,true,62)
-		c.tile(PLUS,"+",false,true,62)
+	c.label(620,1616,414,"Управление: Development",27,c.BLUE)
 	if c.hint!="": c.label(40,1710,1000,c.hint,32,c.RED)

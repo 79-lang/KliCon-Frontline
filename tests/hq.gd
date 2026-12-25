@@ -36,9 +36,11 @@ func run():
 	ui.click(ui.Info.CLOSE.get_center())
 	ui.click(ui.Upgrades.ACTION.get_center())
 	assert(ui.progress.levels.infantry==2 and ui.progress.coins==152)
-	ui.click(ui.Upgrades.PLUS.get_center())
+	ui.click(Vector2(324,1820))
+	assert(ui.screen=="development")
+	ui.click(ui.Development.PLUS.get_center())
 	assert(ui.progress.hq==2)
-	ui.click(ui.Upgrades.MINUS.get_center())
+	ui.click(ui.Development.MINUS.get_center())
 	ui.click(ui.FRONT.get_center())
 	var enemy=ui.foes.duplicate(true)
 	for h in [1,2,3,10]:
