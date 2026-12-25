@@ -6,7 +6,7 @@ const MINUS=Rect2(660,1534,140,128)
 const PLUS=Rect2(861,1534,140,128)
 
 static func card(i):
-	return Rect2(48+(i%3)*332,202+floori(i/3.0)*257,316,232)
+	return Rect2(48,180+126*i,984,114)
 
 static func click(c,p):
 	if c.BACK.has_point(p):
@@ -33,29 +33,45 @@ static func draw_screen(c):
 	c.label(865,96,184,"%d ●"%c.progress.coins,36,c.GOLD)
 	for i in 6:
 		var box=card(i)
-		c.panel(box,Color("172d43") if i==0 else Color("0e1d31"),c.GOLD if i==0 else Color("344f69"))
-		Rail.icon(c,box.get_center()-Vector2(0,28),i,c.GOLD if i==0 else Color("8396ac"))
-		c.label(box.position.x,box.end.y-32,box.size.x,Rail.NAMES[i],35)
-		if i: c.lock(box.end-Vector2(45,183))
+		var id=Rail.ORDER.data.order[i]
+		var unlocked=c.progress.levels.get(id,0)>0
+		var ink=c.GOLD if unlocked else Color("8396ac")
+		c.panel(box,Color("172d43") if unlocked else Color("0e1d31"),c.GOLD if unlocked else Color("344f69"))
+		var badge=box.position+Vector2(68,57)
+		c.draw_circle(badge,49,Color("09182b"))
+		c.draw_arc(badge,48,0,TAU,40,ink,3,true)
+		Rail.icon(c,badge,i,ink)
+		var level=c.progress.levels.get(id,0)
+		c.label(188,box.position.y+46,392,Rail.NAMES[i],38,c.WHITE if unlocked else ink)
+		for segment in 10:
+			var bar=Rect2(201+segment*35,box.position.y+70,26,13)
+			c.draw_rect(bar,c.GOLD if segment<level else Color("344f69"))
+		if unlocked:
+			c.label(615,box.position.y+44,385,"УРОВЕНЬ %d / 10"%level,32,c.GOLD)
+			var offer=Service.quote(c.progress,c.r,id)
+			c.label(615,box.position.y+90,385,"Следующий уровень: %d ●"%offer.cost if not offer.is_empty() and offer.cost!=null else "Новые уровни в разработке",25,c.BLUE)
+		else:
+			c.lock(box.end-Vector2(52,57))
+			c.label(615,box.position.y+72,305,"ЗАКРЫТО",29,ink)
 	var level=c.progress.levels.infantry
 	var levels=c.r.classes.infantry
 	var count=levels[str(level)].offsets.size()
 	var q=Service.quote(c.progress,c.r,"infantry")
-	c.panel(Rect2(48,740,980,770),Color("0d2037"),Color("435e78"))
-	c.label(56,832,968,"ПЕХОТА    /    УР. %d"%level,50,c.GOLD)
-	c.label(56,914,968,"Бойцов в отряде   %d"%count,42)
+	c.panel(Rect2(48,960,980,550),Color("0d2037"),Color("435e78"))
+	c.label(56,1020,968,"ПЕХОТА    /    УР. %d"%level,50,c.GOLD)
+	c.label(56,1080,968,"Бойцов в отряде   %d"%count,42)
 	var body=c.r.bodies[levels[str(level)].body]
 	var damage=c.r.weapons[body.weapon].damage
-	c.label(56,982,968,"На бойца    %d HP     •     %d урона"%[body.hp,damage],36,c.BLUE)
+	c.label(56,1140,968,"На бойца    %d HP     •     %d урона"%[body.hp,damage],36,c.BLUE)
 	if q.is_empty():
-		c.label(56,1150,968,"Достигнут предел прототипа",43)
-		c.label(56,1250,968,"Следующий уровень пока не настроен",34,c.BLUE)
+		c.label(56,1270,968,"Достигнут предел прототипа",43)
+		c.label(56,1340,968,"Следующий уровень пока не настроен",34,c.BLUE)
 	else:
 		var n=levels[str(q.level)].offsets.size()
-		c.label(56,1088,968,"Ур. %d    •    Бойцы %d → %d    •    Штаб %d"%[q.level,count,n,q.hq],39)
-		c.label(56,1168,968,"HP отряда   %d → %d     •     Залп   %d → %d"%[count*body.hp,n*body.hp,count*damage,n*damage],36)
+		c.label(56,1200,968,"Ур. %d    •    Бойцы %d → %d    •    Штаб %d"%[q.level,count,n,q.hq],39)
+		c.label(56,1250,968,"HP отряда   %d → %d     •     Залп   %d → %d"%[count*body.hp,n*body.hp,count*damage,n*damage],36)
 		if q.cost!=null:
-			c.label(56,1275,968,"Предварительная цена   %d монет"%q.cost,39,c.GOLD)
+			c.label(56,1305,968,"Предварительная цена   %d монет"%q.cost,39,c.GOLD)
 		if OS.is_debug_build() and q.eligible:
 			c.tile(ACTION,"ТЕСТОВОЕ УЛУЧШЕНИЕ  •  БЕСПЛАТНО",true)
 		else:
