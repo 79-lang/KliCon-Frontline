@@ -86,7 +86,9 @@ func run():
 	ui.touch(0,true,ui.slot(0).get_center())
 	ui.touch(0,false,ui.point(3.5,1.5))
 	assert(ui.team.size()==3)
+	var before_reset_area=ui.team.duplicate(true)
 	ui.click(Vector2(100,1550))
+	assert(ui.team==before_reset_area)
 	ui.seed_rng.seed=16
 	for w in 3:
 		assert(ui.wave==w)

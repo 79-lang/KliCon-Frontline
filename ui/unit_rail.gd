@@ -4,7 +4,11 @@ static var ICONS=preload("art_catalog.gd").icons()
 const NAMES=["Пехота","Танки","БТР","Артиллерия","Вертолёты","Самолёты"]
 
 static func slot(i):
-	return Rect2(23,402+176*i,200,164)
+	return Rect2(9+(i%2)*124,1482-floori(i/2.0)*130,120,120)
+
+static func visible_class(c,i):
+	var id=ORDER.data.order[i]
+	return c.progress.levels.get(id,0)>0 and c.r.classes.has(id)
 
 static func state(c,i):
 	if i!=0:
@@ -17,37 +21,39 @@ static func state(c,i):
 
 static func draw(c):
 	for i in ORDER.data.order.size():
+		if not visible_class(c,i):
+			continue
 		var id=ORDER.data.order[i]
 		var p=slot(i).get_center()
 		var mode=state(c,i)
 		var locked=mode=="Locked"
 		var disabled=mode=="Unavailable"
 		var ink=Color("899caf") if locked or disabled else c.GOLD
-		c.draw_circle(p,74,Color("09182b"))
-		c.draw_circle(p,70,Color("1c3349") if not disabled else Color("282f38"))
-		c.draw_arc(p,71,0,TAU,72,ink,5,true)
+		c.draw_circle(p,56,Color("09182b"))
+		c.draw_circle(p,53,Color("1c3349") if not disabled else Color("282f38"))
+		c.draw_arc(p,54,0,TAU,72,ink,5,true)
 		if mode=="Dragging":
-			c.draw_arc(p,80,0,TAU,72,c.GOLD,4,true)
+			c.draw_arc(p,58,0,TAU,72,c.GOLD,4,true)
 		if not locked and not disabled:
-			c.draw_circle(p,66,c.GOLD)
+			c.draw_circle(p,50,c.GOLD)
 			ink=Color("081629")
 			if mode=="Pressed": p.y+=4
-		var q=p-Vector2(0,10)
-		icon(c,q,i,ink)
-		var badge=p+Vector2(46,48)
-		c.draw_circle(badge,29,Color("071525"))
-		c.draw_arc(badge,27,0,TAU,40,c.GOLD if not locked else ink,3,true)
+		var q=p-Vector2(0,6)
+		icon(c,q,i,ink,76)
+		var badge=p+Vector2(37,38)
+		c.draw_circle(badge,21,Color("071525"))
+		c.draw_arc(badge,20,0,TAU,40,c.GOLD if not locked else ink,3,true)
 		if locked:
 			c.lock(badge)
 		else:
-			c.label(badge.x-26,badge.y+12,52,str(c.progress.levels[id]),37,c.WHITE)
+			c.label(badge.x-20,badge.y+9,40,str(c.progress.levels[id]),27,c.WHITE)
 			if disabled:
-				c.draw_line(p+Vector2(-45,-47),p+Vector2(44,37),c.RED,6)
+				c.draw_line(p+Vector2(-35,-35),p+Vector2(35,32),c.RED,6)
 
-static func icon(c,q,i,ink):
+static func icon(c,q,i,ink,size=98):
 	var id=ORDER.data.order[i]
 	if ICONS.has(id):
-		c.draw_texture_rect(ICONS[id],Rect2(q-Vector2(49,49),Vector2(98,98)),false,ink)
+		c.draw_texture_rect(ICONS[id],Rect2(q-Vector2.ONE*size/2,Vector2.ONE*size),false,ink)
 	else:
 		symbol(c,q,i,ink)
 

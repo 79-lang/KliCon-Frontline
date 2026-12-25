@@ -9,14 +9,14 @@ func run():
 	ui.set_physics_process(false)
 	ui.deploy(0)
 	assert(ui.Form.cost(ui.team,ui.r)==6 and ui.team.size()==3)
+	assert(ui.Rail.visible_class(ui,0) and not ui.Rail.visible_class(ui,1))
 	for i in 2:
 		ui.touch(0,true,ui.slot(i).get_center())
 		assert(ui.issue(Vector2i(1,1))!="" and ui.issue(Vector2i(3,1))!="")
 		ui.touch(0,false,ui.point(3.5,1.5))
 		assert(ui.team.size()==3)
 		if i:
-			assert(ui.modal=="Танки")
-			ui.click(ui.Info.CLOSE.get_center())
+			assert(ui.modal=="" and ui.drag==0)
 		else:
 			assert(ui.hint!="")
 	ui.deploy(0)

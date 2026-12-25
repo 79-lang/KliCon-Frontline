@@ -212,7 +212,7 @@ func touch(id,down,p):
 		if screen=="deploy":
 			hint=""
 			for i in Rail.ORDER.data.order.size():
-				if not slot(i).has_point(p):
+				if not Rail.visible_class(self,i) or not slot(i).has_point(p):
 					continue
 				rail_press=true
 				if i!=0:
@@ -300,9 +300,6 @@ func click(p):
 				screen="base"
 			elif FIGHT.has_point(p):
 				begin()
-			elif Rect2(26,1470,194,130).has_point(p):
-				reset_team()
-				hint=""
 			for i in r.waves.size():
 				if tab(i).has_point(p) and i<=progress.cleared:
 					deploy(i)
@@ -423,7 +420,6 @@ func draw_setup():
 			continue
 		group(point(s.col+0.5,s.row+0.5),s.level,s.side)
 	Rail.draw(self)
-	button(Rect2(26,1470,194,130),"СБРОС",INK,WHITE,33)
 	if source>=0 and held:
 		draw_rect(Rect2(0,916,260,696),Color("09182b"))
 		var removing=Rect2(0,916,266,696).has_point(finger)
