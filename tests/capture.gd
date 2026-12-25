@@ -27,6 +27,15 @@ func run():
 	await snap("01_Base")
 	ui.deploy(0)
 	await snap("02_Deployment")
+	ui.touch(0,true,ui.point(0.5,1.5))
+	ui.pressed-=200
+	ui.finger=Vector2(125,1160)
+	ui._physics_process(0.2)
+	assert(ui.remove_alpha==1)
+	await snap("11_Remove_Zone")
+	ui.cancel_drag()
+	ui._physics_process(0.2)
+	assert(ui.remove_alpha==0)
 	for retry in 10:
 		ui.deploy(0)
 		ui.begin()

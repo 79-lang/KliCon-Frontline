@@ -30,6 +30,8 @@ const RED=Color("ff9079")
 const GREEN=Color("126653")
 const GRID=Vector2(266,220)
 const CELL=174
+const REMOVE_ZONE=Rect2(0,916,266,696)
+const REMOVE_FADE_SECONDS=0.14
 const BACK=Rect2(36,32,132,100)
 const FIGHT=Rect2(48,1760,984,132)
 const AGAIN=Rect2(180,1120,720,120)
@@ -50,6 +52,7 @@ var drag=0
 var source=-1
 var pressed=0
 var held=false
+var remove_alpha=0.0
 var hint=""
 var seed_rng=RandomNumberGenerator.new()
 
@@ -87,6 +90,7 @@ func clear_view():
 
 func deploy(i):
 	clear_view()
+	remove_alpha=0.0
 	wave=i
 	foes=campaign_foes(i)
 	screen="deploy"
@@ -135,9 +139,15 @@ func _physics_process(delta):
 		if celebration<=0:
 			view.hide()
 		queue_redraw()
-	elif source>=0 and not held and Time.get_ticks_msec()-pressed>=180:
-		held=true
-		queue_redraw()
+	elif screen=="deploy":
+		if source>=0 and not held and Time.get_ticks_msec()-pressed>=180:
+			held=true
+			queue_redraw()
+		var target=1.0 if source>=0 and held else 0.0
+		var next=move_toward(remove_alpha,target,delta/REMOVE_FADE_SECONDS)
+		if next!=remove_alpha:
+			remove_alpha=next
+			queue_redraw()
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -273,7 +283,7 @@ func drop(p):
 		drag=progress.levels.infantry
 	if source<0 and origin.distance_to(p)<15 and cell(p).x<0:
 		return
-	if source>=0 and p.x<GRID.x and p.x>=0 and p.y>=GRID.y+4*CELL and p.y<GRID.y+8*CELL:
+	if source>=0 and REMOVE_ZONE.has_point(p):
 		var remaining=team.duplicate(true)
 		remaining.remove_at(source)
 		commit_formation(remaining)
@@ -488,12 +498,18 @@ func draw_setup():
 			continue
 		group(point(s.col+0.5,s.row+0.5),s.level,s.side)
 	Rail.draw(self)
-	if source>=0 and held:
-		draw_rect(Rect2(0,916,260,696),Color("09182b"))
-		var removing=Rect2(0,916,266,696).has_point(finger)
-		draw_texture_rect(preload("res://art/living/deployment/RemoveZone.png"),Rect2(12,916,238,696),false,Color.WHITE if removing else Color("c8c8c8"))
-		label(12,1279,238,"СНЯТЬ",42,WHITE)
-		draw_rect(Rect2(12,916,238,696),GOLD,false,6)
+	if remove_alpha>0:
+		var removing=source>=0 and held and REMOVE_ZONE.has_point(finger)
+		var backing=Color("3b1820") if removing else Color("09182b")
+		backing.a=remove_alpha*0.94
+		draw_rect(REMOVE_ZONE,backing)
+		var tint=Color.WHITE if removing else Color("c8c8c8")
+		tint.a=remove_alpha
+		var zone=Rect2(12,916,238,696)
+		draw_texture_rect(preload("res://art/living/deployment/RemoveZone.png"),zone,false,tint)
+		label(12,1250,238,"СНЯТЬ",42,Color(WHITE,remove_alpha))
+		label(12,1300,238,"Сюда",30,Color(WHITE,remove_alpha))
+		draw_rect(zone,Color(RED if removing else GOLD,remove_alpha),false,6)
 	var counts=stats()
 	strip(1632,288)
 	var note=hint
@@ -502,12 +518,28 @@ func draw_setup():
 	if note!="":
 		panel(Rect2(185,152,850,64),Color("401e29"),RED)
 		label(185,198,850,note,34,RED)
+	label(36,1668,1008,deployment_help(),30,BLUE)
 	for i in 3:
 		label(i*360,1715,360,["Отряды: %d/%d"%[counts[0],counts[1]],"Бойцы: %d"%counts[2],"Свободно: %d"%counts[3]][i],42)
-	draw_texture_rect(preload("res://art/living/deployment/GoldAction.png"),FIGHT,false)
-	label(48,1846,984,"В БОЙ",58,INK)
+	if team.is_empty():
+		tile(FIGHT,"РАЗМЕСТИ ОТРЯД",false,false,47)
+	else:
+		draw_texture_rect(preload("res://art/living/deployment/GoldAction.png"),FIGHT,false)
+		label(48,1846,984,"В БОЙ",58,INK)
 	if held and drag and (source>=0 or finger.distance_to(origin)>=15):
 		group(finger-Vector2(0,108),drag,0)
+
+func deployment_help():
+	if team.is_empty():
+		return "Перетащи пехоту из левой панели на свою клетку"
+	if team.size()<capacity():
+		return "Перетащи пехоту на свободную клетку, чтобы усилить армию"
+	if progress.cleared==0:
+		return "Зажми отряд для перемещения • бой идёт автоматически"
+	return "Удерживай отряд для перемещения или снятия"
+
+func campaign_complete():
+	return progress.cleared>=r.waves.size() and wave==r.waves.size()-1 and sim!=null and sim.result.get("winner_side")==0
 
 func totals():
 	var live=[0,0]
@@ -559,6 +591,8 @@ func draw_result():
 	label(92,945,896,"НАГРАДА: +%d ●"%progress.reward,34,GOLD if progress.reward>0 else BLUE)
 	if can_next():
 		tile(NEXT,"СЛЕДУЮЩАЯ ВОЛНА",true)
+	elif campaign_complete():
+		tile(NEXT,"ДЕМО ПРОЙДЕНО • %d/%d"%[progress.cleared,r.waves.size()],false,true,37)
 	tile(AGAIN,"ПОВТОРИТЬ",not can_next())
 	tile(HOME,"НА БАЗУ",false)
 	var invest=recommended_investment()

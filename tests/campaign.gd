@@ -66,6 +66,11 @@ func run():
 		ui.click(ui.tab(following).get_center())
 		assert(ui.wave==following)
 	assert(not ui.can_next())
+	ui.sim=Sim.new()
+	ui.sim.result={"winner_side":0}
+	assert(ui.campaign_complete())
+	ui.sim.result={"winner_side":1}
+	assert(not ui.campaign_complete())
 	await process_frame
 	ui.free()
 	print("PASS campaign progression, 960 independently seeded battles, infantry III, HQ II, wave window and locked navigation")
