@@ -86,11 +86,19 @@ func clear_view():
 func deploy(i):
 	clear_view()
 	wave=i
-	foes=Form.line(r.waves[i],1)
+	foes=campaign_foes(i)
 	screen="deploy"
 	sim=null
 	hint=""
 	queue_redraw()
+
+func campaign_foes(i):
+	var result=Form.line(r.waves[i],1)
+	var hp=r.get("campaign_enemy_hp",[])
+	if i<hp.size():
+		for squad in result:
+			squad.upgrades={"body":{"hp":hp[i]}}
+	return result
 
 func begin():
 	if not Form.player(team,0,r,capacity(),progress.levels):
@@ -187,8 +195,15 @@ func stats():
 func slot(i):
 	return Rail.slot(i)
 
+func wave_window_start():
+	return clampi(wave-1,0,maxi(0,r.waves.size()-3))
+
+func visible_waves():
+	var start=wave_window_start()
+	return range(start,mini(start+3,r.waves.size()))
+
 func tab(i):
-	return Rect2(210+275*i,32,250,100)
+	return Rect2(210+275*(i-wave_window_start()),32,250,100)
 
 func cell(p):
 	var q=(p-GRID)/CELL
@@ -310,7 +325,7 @@ func click(p):
 				screen="base"
 			elif FIGHT.has_point(p):
 				begin()
-			for i in r.waves.size():
+			for i in visible_waves():
 				if tab(i).has_point(p) and i<=progress.cleared:
 					deploy(i)
 		"result":
@@ -405,8 +420,8 @@ func draw_setup():
 	label(20,326,210,"%d / %d"%[progress.cleared,r.waves.size()],42)
 	label(20,367,210,"ШТАБ %d"%progress.hq,29,BLUE)
 	label(0,114,200,"‹",108,GOLD)
-	for i in r.waves.size():
-		tile(tab(i),"Волна 0%d"%(i+1),wave==i,i<=progress.cleared,39)
+	for i in visible_waves():
+		tile(tab(i),"Волна %02d"%(i+1),wave==i,i<=progress.cleared,39)
 	label(266,202,696,"ПРОТИВНИК",34,RED)
 	for row in 8:
 		for col in 4:
