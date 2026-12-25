@@ -1,0 +1,34 @@
+# KliCon Frontline — development instructions
+
+## Goal and source of truth
+
+KliCon Frontline is an original, portrait-first Android strategy game built with Godot 4.8 and GDScript. The player deploys squads on a 4×4 grid, watches automatic battles on a combined 4×8 field, wins rewards and improves the army. Longer-term goals include a living base and world conquest; these are outside the first mobile vertical slice.
+
+The GitHub repository is the single source for code and assets. The untouched v0.1.5 import is on `main` (commit `3c3f3070c18a5eaa74d9f78cb5b060793a07bc39`). Keep that branch stable. Overnight development is isolated in `overnight/v0.2`; `ci/android-debug` holds the independently validated baseline Android build. Do not merge or publish releases without the owner's decision.
+
+## Established mechanics to preserve
+
+- Portrait 1080×1920 design reference. Drag and drop units onto any of the 16 cells; retain deployment positions when upgrading class level.
+- Automatic battle, separate simulation and visualization, individual soldier health, controlled randomness; no player micromanagement in combat.
+- Global level of each class, no purchase of individual copies, free restoration between battles, army capacity determined by HQ, not a separate personnel limit.
+- Six planned classes: infantry, tank, APC, artillery, helicopter, aircraft. Only existing functional classes should be represented as playable; locked classes must not pretend to work.
+- Upgrades (army development) and Development (base/HQ) are separate. Retain existing bottom navigation.
+- Owner wants a maximum of six visible infantry figures per squad, with eventual actual strength up to 30. Do not silently reinterpret old research or change combat math. The exact HQ cap and costs beyond the current baseline, levels, unlock criteria, enemy waves and balance are unfinished decisions.
+
+## Current milestone: v0.2 mobile vertical slice / Art Direction
+
+The owner approved temporary focus on visual quality instead of adding many new systems. Prioritize a working small slice ahead of mass content production. Art Direction candidates from UI/UX and Game Artist are distinct packs; both propose detailed pixel art at 96×96, but neither has yet been verified on the game screen. Compare one exact candidate at existing screen size before replacing the production pipeline. Preserve the current battle/deployment scale until tested. Original fictional assets; no copying game assets from other games.
+
+### Overnight priorities (26 December)
+1. Maintain reproducible Android debug export with the same engine; verify all test files and APK signature.
+2. Improve the playable existing loop and readability within the current UI, not a broad rewrite. Keep changes small, test each, and retain old gameplay compatibility. Prefer clear feedback, drag/drop usability, readable six-figure formation preview, and a meaningful rewards/upgrades flow only if the implementation is coherent and validated.
+3. Test one infantry art sample in-context, not ten equipment levels or full army sprite production. Do not label static art as animated or phone-tested.
+4. Record known limitations and exact decisions in repository documentation; leave unfinished mechanics explicitly out of scope.
+
+## Verification and delivery
+
+- Run `godot --headless --import`, then `godot --headless -s tests/<name>.gd` for `check`, `views`, `base`, `living`, `army`, `red_se`, `hq`. Add targeted tests for any changed behavior.
+- Check `.github/workflows/android-debug.yml` for the actual tested Android setup. CI temporarily sets ETC2/ASTC import and uses an isolated nightly package ID so stable installs are not replaced. Signing keys must not be committed. Debug builds are not production releases.
+- Never claim a successful build until the Actions workflow is green and the APK artifact exists. Never claim manual phone testing without real evidence.
+- Write narrow, reviewable commits. Include exact file paths, test results (pass/fail/not run), and remaining user-facing limitations when handing off.
+- Preserve the user's existing assets and project decisions. No bulk rewrites, unrelated features, purchases, or public release.
