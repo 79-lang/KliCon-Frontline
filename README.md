@@ -1,3 +1,14 @@
+> **Nightly v0.2 — experimental Android branch.** The stable v0.1.5 README below is retained for comparison; its descriptions of reset, class rail, and upgrade layout are superseded in this branch.
+>
+> **Last verified gameplay build (26 Dec 2026, 00:35 Yerevan):** [download NIGHTLY APK ZIP](https://github.com/79-lang/KliCon-Frontline/actions/runs/51844226781/artifacts/17870753861), commit `121b4a9799a8b325347c4571f5a4dbfc1d3cffac`. Seven regression suites passed and APK signature verified. A physical Android test is still needed.
+>
+> - Upgrades now shows six horizontal class rows, icons, level segments, coin total and locked states on a single screen. Prices continue to be preliminary.
+> - Frontline uses a bottom-up two-column layout and only shows playable classes; the reset button has been removed; existing placement and drag-to-remove still work.
+> - Tap the Infantry row in Upgrades to compare the original 64×64 sprite and **UI/UX Detailed B 96×96** candidate (not yet final). There are six figures in a 174×174 cell at deployment frame 55.3 and battle frame 41.216. The preview is static, in-game, on the forest background; live animations are unchanged.
+> - The nightly APK has a separate application ID `com.klicon.frontline.nightly` and temporary debug signature; it does not replace the usual app or the baseline debug APK. A new nightly APK signed by a different key may not install as an update to an older nightly.
+>
+> **Next:** make the existing reward/upgrade loop usable without debug-only free purchases, keep combat rules/army caps stable, verify saves and regression behavior, and continue prioritizing art/UI over broad new classes. All economic parameters remain preliminary and need owner-level review.
+
 # KliCon Frontline · 0.1.5 · Animated Combat & Army Management
 
 ### Запуск
