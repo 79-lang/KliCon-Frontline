@@ -91,7 +91,7 @@ func deploy(i):
 	foes=campaign_foes(i)
 	screen="deploy"
 	sim=null
-	hint=""
+	hint="Расстановка восстановлена по умолчанию" if progress.recovered_deployment else ""
 	queue_redraw()
 
 func campaign_foes(i):
@@ -171,9 +171,14 @@ func _input(e):
 		queue_redraw()
 
 func reset_team():
+	var restored=progress.restored_team(r)
+	if restored!=null:
+		team=restored
+		return
 	team=Form.line(r.formation,0)
 	for squad in team:
 		squad.level=progress.levels[squad.class_id]
+		squad.squad_id=squad.row*4+squad.col
 
 func set_level(key,n):
 	return Service.apply_debug(self,key,n)
@@ -269,7 +274,9 @@ func drop(p):
 	if source<0 and origin.distance_to(p)<15 and cell(p).x<0:
 		return
 	if source>=0 and p.x<GRID.x and p.x>=0 and p.y>=GRID.y+4*CELL and p.y<GRID.y+8*CELL:
-		team.remove_at(source)
+		var remaining=team.duplicate(true)
+		remaining.remove_at(source)
+		commit_formation(remaining)
 		return
 	var c=cell(p)
 	if source>=0 and at(c)==source:
@@ -285,9 +292,17 @@ func drop(p):
 	for s in proposed:
 		s.squad_id=s.row*4+s.col
 	if Form.player(proposed,0,r,capacity(),progress.levels):
-		team=proposed
+		commit_formation(proposed)
 	else:
 		hint="Невозможно разместить отряд"
+
+func commit_formation(proposed):
+	if progress.save_team(proposed,r):
+		team=proposed
+		hint=""
+		return true
+	hint="Не удалось сохранить расстановку"
+	return false
 
 func click(p):
 	if modal!="":

@@ -64,7 +64,7 @@ static func apply_change(c,key,n,cost):
 				s.level=n
 		p.levels[key]=n
 	p.coins-=cost
-	if (not next.is_empty() and not Form.player(next,0,c.r,capacity(p.hq),p.levels)) or not p.save():
+	if not p.save_team(next,c.r):
 		p.hq=old_hq
 		p.coins=old_coins
 		p.levels=old_levels

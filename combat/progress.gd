@@ -1,6 +1,7 @@
 extends RefCounted
 const ARMY=preload("../data/army.json")
 const HQ=preload("../data/headquarters.json")
+const Form=preload("formation.gd")
 var hq=1
 var sandbox=false
 var cleared=0
@@ -9,6 +10,9 @@ var reward=0
 var path="user://frontline.json"
 var levels={}
 var writable=true
+# null = an old profile with no recorded formation; [] = an intentionally empty army.
+var deployment=null
+var recovered_deployment=false
 
 func restore(r):
 	hq=int(HQ.data.default_level)
@@ -16,6 +20,8 @@ func restore(r):
 	cleared=0
 	reward=0
 	writable=true
+	deployment=null
+	recovered_deployment=false
 	levels.clear()
 	for key in ARMY.data.order:
 		levels[key]=int(ARMY.data.defaults[key])
@@ -51,8 +57,56 @@ func restore(r):
 			if r.classes.get(key,{}).has(str(n)):
 				levels[key]=n
 
+	if d.has("deployment"):
+		var restored=decode_deployment(d.deployment,r)
+		if restored==null:
+			recovered_deployment=true
+		else:
+			deployment=encode_deployment(restored)
 	if d.schema<3:
 		save()
+
+func encode_deployment(team):
+	var placements=[]
+	for s in team:
+		placements.append({"class_id":s.class_id,"col":s.col,"row":s.row})
+	return placements
+
+func decode_deployment(value,r):
+	if not value is Array or value.size()>int(HQ.data.capacity[hq-1]):
+		return null
+	var team=[]
+	for item in value:
+		if not item is Dictionary or not item.get("class_id") is String:
+			return null
+		var x=item.get("col")
+		var y=item.get("row")
+		if typeof(x) not in [TYPE_INT,TYPE_FLOAT] or typeof(y) not in [TYPE_INT,TYPE_FLOAT]:
+			return null
+		if x<0 or x>3 or y<0 or y>3 or float(x)!=floorf(float(x)) or float(y)!=floorf(float(y)):
+			return null
+		var key=item.class_id
+		var level=levels.get(key,0)
+		if level<=0 or not r.classes.get(key,{}).has(str(level)):
+			return null
+		team.append({"side":0,"class_id":key,"level":level,"col":int(x),"row":int(y),"squad_id":int(y)*4+int(x)})
+	if not team.is_empty() and not Form.player(team,0,r,int(HQ.data.capacity[hq-1]),levels):
+		return null
+	return team
+
+func restored_team(r):
+	return decode_deployment(deployment,r) if deployment!=null else null
+
+func save_team(team,r):
+	if not writable or (not team.is_empty() and not Form.player(team,0,r,int(HQ.data.capacity[hq-1]),levels)):
+		return false
+	var old=deployment
+	deployment=encode_deployment(team)
+	if not save():
+		deployment=old
+		return false
+	recovered_deployment=false
+	return true
 
 func save():
 	if sandbox:
@@ -62,7 +116,10 @@ func save():
 	var f=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not f:
 		return false
-	f.store_string(JSON.stringify({"schema":3,"hq":hq,"cleared":cleared,"coins":coins,"levels":levels}))
+	var payload={"schema":3,"hq":hq,"cleared":cleared,"coins":coins,"levels":levels}
+	if deployment!=null:
+		payload["deployment"]=deployment
+	f.store_string(JSON.stringify(payload))
 	f.flush()
 	var ok=f.get_error()==OK
 	f.close()
