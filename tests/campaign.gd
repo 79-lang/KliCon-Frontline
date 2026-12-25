@@ -21,9 +21,9 @@ func run():
 		var start_coins=ui.progress.coins
 		var wins=0
 		var draws=0
-		for seed in 40:
+		for seed in 80:
 			var sim=Sim.new()
-			var cfg={"mode":"Defense","player_side":0,"teams":[ui.team,ui.foes],"capacity":ui.capacity(),"levels":ui.progress.levels,"seed":1009+seed}
+			var cfg={"mode":"Defense","player_side":0,"teams":[ui.team,ui.foes],"capacity":ui.capacity(),"levels":ui.progress.levels,"seed":20009+seed}
 			assert(sim.setup(cfg,ui.r))
 			sim.update(61)
 			assert(not sim.result.is_empty())
@@ -31,8 +31,8 @@ func run():
 				wins+=1
 			elif sim.result.winner_side==null:
 				draws+=1
-		print("CAMPAIGN wave %02d: %d wins, %d draws / 40, HQ %d, infantry %d, coins %d"%[i+1,wins,draws,ui.progress.hq,ui.progress.levels.infantry,start_coins])
-		assert(wins>0)
+		print("CAMPAIGN wave %02d: %d wins, %d draws / 80, HQ %d, infantry %d, coins %d"%[i+1,wins,draws,ui.progress.hq,ui.progress.levels.infantry,start_coins])
+		assert(wins>=40 and (i!=0 or wins>=64))
 		# Exercise progression independently of the random outcome.
 		assert(ui.progress.accept({"winner_side":0},i,0,ui.r))
 		if i==0 or i==3:
@@ -68,5 +68,5 @@ func run():
 	assert(not ui.can_next())
 	await process_frame
 	ui.free()
-	print("PASS campaign progression, 480 seeded battles, infantry III, HQ II, wave window and locked navigation")
+	print("PASS campaign progression, 960 independently seeded battles, infantry III, HQ II, wave window and locked navigation")
 	quit()
