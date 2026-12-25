@@ -1,0 +1,97 @@
+name: Frontline Android debug
+
+on:
+  push:
+    branches: ['ci/android-debug']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install matching Godot and Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          url=https://github.com/godotengine/godot/releases/download/4.8-stable
+          dir="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$dir" build
+          cd "$RUNNER_TEMP"
+          for f in Godot_v4.8-stable_linux.x86_64.zip Godot_v4.8-stable_export_templates.tpz SHA512-SUMS.txt; do
+            curl -fsSL --retry 3 "$url/$f" -o "$f"
+          done
+          grep -F 'Godot_v4.8-stable_linux.x86_64.zip' SHA512-SUMS.txt
+          grep -F 'Godot_v4.8-stable_export_templates.tpz' SHA512-SUMS.txt
+          sha512sum --ignore-missing -c SHA512-SUMS.txt
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          sudo install -m755 Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
+          unzip -jo Godot_v4.8-stable_export_templates.tpz 'templates/android_*.apk' -d "$dir"
+          godot --version
+          test -f "$dir/android_debug.apk"
+      - name: Import and run regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --import
+          for test in check views base living army red_se hq; do
+            timeout 60 godot --headless -s tests/$test.gd | tee "$RUNNER_TEMP/$test.log"
+            grep -q '^PASS' "$RUNNER_TEMP/$test.log"
+          done
+      - name: Configure Android SDK and isolated test package
+        shell: bash
+        run: |
+          set -euo pipefail
+          cfg="$HOME/.config/godot/editor_settings-4.8.tres"
+          mkdir -p "$(dirname "$cfg")"
+          if [ ! -f "$cfg" ]; then
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n' > "$cfg"
+          fi
+          sed -i '/^export\/android\/android_sdk_path =/d; /^export\/android\/java_sdk_path =/d' "$cfg"
+          printf 'export/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" >> "$cfg"
+          # Temporary CI-only change: allow the debug app to coexist with the release.
+          sed -i 's|^package/unique_name=.*|package/unique_name="com.klicon.frontline.debug"|; s|^package/name=.*|package/name="KliCon Frontline (Debug)"|' export_presets.cfg
+          grep -Fx 'package/unique_name="com.klicon.frontline.debug"' export_presets.cfg
+          test -d "$ANDROID_HOME/build-tools"
+      - name: Export and verify debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/frontline-debug.jks"
+          trap 'rm -f "$key"' EXIT
+          keytool -genkeypair -keystore "$key" -storetype JKS -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Android Debug,O=Android,C=US" -noprompt
+          export GODOT_ANDROID_KEYSTORE_DEBUG="$key"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          godot --headless --export-debug Android build/Frontline-v0.1.5-debug.apk
+          test -s build/Frontline-v0.1.5-debug.apk
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          "$signer" verify --verbose --print-certs build/Frontline-v0.1.5-debug.apk
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          "$aapt" dump badging build/Frontline-v0.1.5-debug.apk | tee "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "name='com.klicon.frontline.debug'" "$RUNNER_TEMP/apk-badging.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Frontline-v0.1.5-debug
+          path: build/Frontline-v0.1.5-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Frontline-debug-test-logs
+          path: |
+            ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/apk-badging.txt
+          if-no-files-found: ignore
+          retention-days: 14
