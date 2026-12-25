@@ -12,6 +12,9 @@ static func click(c,p):
 	if c.BACK.has_point(p):
 		c.screen="base"
 		return
+	if card(0).has_point(p):
+		c.screen="art_preview"
+		return
 	for i in range(1,6):
 		if card(i).has_point(p):
 			c.modal=Rail.NAMES[i]
@@ -49,7 +52,7 @@ static func draw_screen(c):
 		if unlocked:
 			c.label(615,box.position.y+44,385,"УРОВЕНЬ %d / 10"%level,32,c.GOLD)
 			var offer=Service.quote(c.progress,c.r,id)
-			c.label(615,box.position.y+90,385,"Следующий уровень: %d ●"%offer.cost if not offer.is_empty() and offer.cost!=null else "Новые уровни в разработке",25,c.BLUE)
+			c.label(615,box.position.y+90,385,"Следующий уровень: %d ●"%offer.cost if not offer.is_empty() and offer.cost!=null else "Нажми: сравнение стиля",25,c.BLUE)
 		else:
 			c.lock(box.end-Vector2(52,57))
 			c.label(615,box.position.y+72,305,"ЗАКРЫТО",29,ink)

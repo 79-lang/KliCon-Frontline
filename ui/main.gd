@@ -1,6 +1,7 @@
 extends Node2D
 const Service=preload("../combat/upgrades.gd")
 const Upgrades=preload("upgrade_screen.gd")
+const ArtPreview=preload("art_preview.gd")
 const Sim=preload("../combat/simulation.gd")
 const Form=preload("../combat/formation.gd")
 const Progress=preload("../combat/progress.gd")
@@ -292,6 +293,9 @@ func click(p):
 	match screen:
 		"upgrades":
 			Upgrades.click(self,p)
+		"art_preview":
+			if BACK.has_point(p):
+				screen="upgrades"
 		"base":
 			modal=Map.hit(p)
 			queue_redraw()
@@ -358,6 +362,8 @@ func _draw():
 		Map.draw_base(self,modal if modal!="" else focus_key)
 	elif screen=="upgrades":
 		Upgrades.draw_screen(self)
+	elif screen=="art_preview":
+		ArtPreview.draw_screen(self,full)
 	else:
 		draw_texture_rect(WOODS,full,false)
 		if screen=="deploy":
