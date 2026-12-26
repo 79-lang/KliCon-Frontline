@@ -4,7 +4,7 @@ static var ICONS=preload("art_catalog.gd").icons()
 const NAMES=["Пехота","Танки","БТР","Артиллерия","Вертолёты","Самолёты"]
 
 static func slot(i):
-	return Rect2(9+(i%2)*124,1482-floori(i/2.0)*130,120,120)
+	return Rect2(9+(i%2)*124,1312-floori(i/2.0)*130,120,120)
 
 static func visible_class(c,i):
 	var id=ORDER.data.order[i]

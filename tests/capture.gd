@@ -71,6 +71,11 @@ func run():
 	await snap("10_Purchase")
 	tap(ui.Purchase.CONFIRM.get_center())
 	assert(ui.progress.levels.infantry==2)
+	tap(ui.FRONT.get_center())
+	tap(ui.Waves.OPEN.get_center())
+	assert(ui.modal=="wave_picker")
+	await snap("12_Wave_Selector")
+	tap(ui.Waves.CLOSE.get_center())
 	tap(Vector2(324,1820))
 	await snap("07_Development")
 	ui.progress.coins=49
