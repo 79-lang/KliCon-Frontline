@@ -10,6 +10,9 @@ const Progress=preload("../combat/progress.gd")
 const Map=preload("base_map.gd")
 const Nav=preload("navigation.gd")
 const Info=preload("info_window.gd")
+const LocalePrefs=preload("locale.gd")
+const SettingsDialog=preload("settings_dialog.gd")
+var locale=LocalePrefs.new()
 const Formation=preload("formation_view.gd")
 const WOODS=preload("../art/forest.png")
 var modal=""
@@ -60,6 +63,7 @@ func _ready():
 	add_child(buildings)
 	Map.mount(buildings,PARTS)
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	locale.restore()
 	progress.restore(r)
 	reset_team()
 	seed_rng.randomize()
@@ -321,7 +325,9 @@ func commit_formation(proposed):
 
 func click(p):
 	if modal!="":
-		if Purchase.active(self):
+		if modal=="Settings":
+			SettingsDialog.click(self,p)
+		elif Purchase.active(self):
 			Purchase.click(self,p)
 		elif Info.CLOSE.has_point(p):
 			modal=""
@@ -396,6 +402,7 @@ func panel(rect,fill,edge=GOLD):
 	draw_rect(rect.grow(-2),edge,false,4)
 
 func label(x,y,w,msg,size=36,color=WHITE):
+	msg=locale.text(str(msg))
 	while size>20 and ThemeDB.fallback_font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>w-8:
 		size-=1
 	draw_string(ThemeDB.fallback_font,Vector2(x,y),msg,HORIZONTAL_ALIGNMENT_CENTER,w,size,color)
@@ -448,7 +455,9 @@ func _draw():
 			draw_result()
 	if screen in ["base","upgrades","development"]:
 		Nav.draw_bar(self,{"base":"Base","upgrades":"Upgrades","development":"Development"}[screen],focus_key)
-	if Purchase.active(self):
+	if modal=="Settings":
+		SettingsDialog.draw_dialog(self)
+	elif Purchase.active(self):
 		Purchase.draw_dialog(self)
 	elif modal!="":
 		Info.show_info(self,modal)
