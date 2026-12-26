@@ -46,6 +46,11 @@ func run():
 	tap(ui.SettingsDialog.CLOSE.get_center())
 	tap(ui.FRONT.get_center())
 	await snap("15_Deployment_EN")
+	var enemy=ui.foes[0]
+	tap(ui.point(enemy.col+0.5,enemy.row+0.5))
+	assert(ui.modal=="unit_inspection")
+	await snap("23_Inspection_EN")
+	tap(ui.Inspection.CLOSE.get_center())
 	tap(Vector2(540,ui.nav_rect().get_center().y))
 	tap(Vector2(1002,59))
 	tap(ui.SettingsDialog.RUSSIAN.get_center())
@@ -53,6 +58,10 @@ func run():
 	tap(ui.FRONT.get_center())
 	assert(ui.screen=="deploy")
 	await snap("02_Deployment")
+	tap(ui.point(0.5,1.5))
+	assert(ui.modal=="unit_inspection")
+	await snap("24_Inspection_RU")
+	tap(ui.Inspection.CLOSE.get_center())
 	ui.touch(0,true,ui.point(0.5,1.5))
 	ui.pressed-=200
 	ui.finger=ui.REMOVE_ZONE.get_center()
