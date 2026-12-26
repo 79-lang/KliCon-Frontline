@@ -1,6 +1,7 @@
 extends RefCounted
 const Rail=preload("unit_rail.gd")
-const NOTE=["","Тяжёлая броня для передовой.","Перевозит и поддерживает пехоту.","Огонь по дальним целям.","Воздушная поддержка отрядов.","Удары с воздуха по наземным целям."]
+const Vehicles=preload("../combat/vehicle_rules.gd")
+const NOTE=["","Тяжёлая броня для передовой.","Быстрый транспорт • пока без перевозки.","Огонь по дальним целям.","Воздушная поддержка отрядов.","Удары с воздуха по наземным целям."]
 const Map=preload("base_map.gd")
 const CLOSE=Rect2(228,1125,624,126)
 static func show_info(c,key):
@@ -12,7 +13,11 @@ static func show_info(c,key):
 		Rail.icon(c,Vector2(540,738),i,c.GOLD)
 		c.label(86,864,908,key,58)
 		c.label(86,966,908,NOTE[i],39)
-		c.label(86,1053,908,"Класс пока недоступен",37,c.GOLD)
+		var id=Rail.ORDER.data.order[i]
+		var unlock=Vehicles.unlock_after(id)
+		var available=c.progress.levels.get(id,0)>0
+		var text="Уровень I • доступен в Frontline" if available else ("Откроется после волны %d"%unlock if unlock>0 else "Класс пока недоступен")
+		c.label(86,1053,908,text,37,c.GOLD)
 		c.button(CLOSE,"ЗАКРЫТЬ",c.GREEN,c.WHITE,40)
 		return
 	c.label(86,745,908,key if key in Map.TEXT else "РАЗДЕЛ ЗАКРЫТ",32,c.GOLD)

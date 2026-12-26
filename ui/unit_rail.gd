@@ -11,11 +11,11 @@ static func visible_class(c,i):
 	return c.progress.levels.get(id,0)>0 and c.r.classes.has(id)
 
 static func state(c,i):
-	if i!=0:
+	if not visible_class(c,i):
 		return "Locked"
 	if c.blocked()!="":
 		return "Unavailable"
-	if c.source<0 and c.drag:
+	if c.source<0 and c.drag and c.drag_class==ORDER.data.order[i]:
 		return "Pressed" if c.finger.distance_to(c.origin)<15 else "Dragging"
 	return "Normal"
 

@@ -38,7 +38,9 @@ const AGAIN=Rect2(180,1120,720,120)
 const NEXT=Rect2(180,970,720,120)
 const HOME=Rect2(180,1270,720,110)
 const INVEST=Rect2(180,1400,720,105)
-var r=preload("../data/rules.json").data
+const VehicleRules=preload("../combat/vehicle_rules.gd")
+const VehicleActor=preload("vehicle_actor.gd")
+var r=VehicleRules.merge(preload("../data/rules.json").data)
 var progress=Progress.new()
 var screen="base"
 var wave=0
@@ -49,6 +51,7 @@ var pointer=-1
 var finger=Vector2.ZERO
 var origin=Vector2.ZERO
 var drag=0
+var drag_class="infantry"
 var source=-1
 var pressed=0
 var held=false
@@ -163,6 +166,7 @@ func cancel_drag():
 	pointer=-1
 	focus_key=""
 	drag=0
+	drag_class="infantry"
 	source=-1
 	held=false
 	queue_redraw()
@@ -255,17 +259,16 @@ func touch(id,down,p):
 				if not Rail.visible_class(self,i) or not slot(i).has_point(p):
 					continue
 				rail_press=true
-				if i!=0:
-					modal=Rail.NAMES[i]
-					break
 				hint=blocked()
 				if hint=="":
-					drag=progress.levels.infantry
+					drag_class=Rail.ORDER.data.order[i]
+					drag=progress.levels[drag_class]
 					held=true
 				break
 			source=at(cell(p))
 			if source>=0:
 				drag=team[source].level
+				drag_class=team[source].class_id
 				pressed=Time.get_ticks_msec()
 	elif pointer==id:
 		if drag:
@@ -285,7 +288,7 @@ func issue(c):
 
 func drop(p):
 	if source<0:
-		drag=progress.levels.infantry
+		drag=progress.levels[drag_class]
 	if source<0 and origin.distance_to(p)<15 and cell(p).x<0:
 		return
 	if source>=0 and REMOVE_ZONE.has_point(p):
@@ -302,7 +305,7 @@ func drop(p):
 	var proposed=team.duplicate(true)
 	if source>=0:
 		proposed.remove_at(source)
-	proposed.append({"side":0,"row":c.y,"col":c.x,"squad_id":c.y*4+c.x,"level":drag,"class_id":"infantry" if source<0 else team[source].class_id})
+	proposed.append({"side":0,"row":c.y,"col":c.x,"squad_id":c.y*4+c.x,"level":drag,"class_id":drag_class if source<0 else team[source].class_id})
 	# Reindex presets after moving to keep IDs unique.
 	for s in proposed:
 		s.squad_id=s.row*4+s.col
@@ -415,7 +418,10 @@ func lock(p):
 	draw_rect(Rect2(p-Vector2(13,6),Vector2(26,19)),GOLD)
 	draw_circle(p+Vector2(0,2),3,INK)
 
-func group(pos,level,side):
+func group(pos,level,side,key="infantry"):
+	if key!="infantry":
+		VehicleActor.draw_unit(self,pos,key,side,1.0)
+		return
 	var n=r.classes.infantry[str(level)].offsets.size()
 	var tex=View.Actor.BANKS[side].get_frame_texture("Idle",0)
 	for rect in Formation.layout(n):
@@ -501,7 +507,7 @@ func draw_setup():
 	for s in foes+team:
 		if held and source>=0 and s==team[source]:
 			continue
-		group(point(s.col+0.5,s.row+0.5),s.level,s.side)
+		group(point(s.col+0.5,s.row+0.5),s.level,s.side,s.class_id)
 	Rail.draw(self)
 	if remove_alpha>0:
 		var removing=source>=0 and held and REMOVE_ZONE.has_point(finger)
@@ -525,20 +531,20 @@ func draw_setup():
 		label(185,198,850,note,34,RED)
 	label(36,1668,1008,deployment_help(),30,BLUE)
 	for i in 3:
-		label(i*360,1715,360,["Отряды: %d/%d"%[counts[0],counts[1]],"Бойцы: %d"%counts[2],"Свободно: %d"%counts[3]][i],42)
+		label(i*360,1715,360,["Отряды: %d/%d"%[counts[0],counts[1]],("Бойцы: %d" if progress.levels.tanks==0 else "Юниты: %d")%counts[2],"Свободно: %d"%counts[3]][i],42)
 	if team.is_empty():
 		tile(FIGHT,"РАЗМЕСТИ ОТРЯД",false,false,47)
 	else:
 		draw_texture_rect(preload("res://art/living/deployment/GoldAction.png"),FIGHT,false)
 		label(48,1846,984,"В БОЙ",58,INK)
 	if held and drag and (source>=0 or finger.distance_to(origin)>=15):
-		group(finger-Vector2(0,108),drag,0)
+		group(finger-Vector2(0,108),drag,0,drag_class)
 
 func deployment_help():
 	if team.is_empty():
-		return "Перетащи пехоту из левой панели на свою клетку"
+		return "Перетащи пехоту из левой панели на свою клетку" if progress.levels.tanks==0 else "Перетащи отряд из левой панели"
 	if team.size()<capacity():
-		return "Перетащи пехоту на свободную клетку, чтобы усилить армию"
+		return "Перетащи пехоту на свободную клетку, чтобы усилить армию" if progress.levels.tanks==0 else "Перетащи отряд на свободную клетку"
 	if progress.cleared==0:
 		return "Зажми отряд для перемещения • бой идёт автоматически"
 	return "Удерживай отряд для перемещения или снятия"

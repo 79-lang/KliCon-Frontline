@@ -2,6 +2,7 @@ extends RefCounted
 const ARMY=preload("../data/army.json")
 const HQ=preload("../data/headquarters.json")
 const Form=preload("formation.gd")
+const Vehicles=preload("vehicle_rules.gd")
 var hq=1
 var sandbox=false
 var cleared=0
@@ -57,6 +58,7 @@ func restore(r):
 			if r.classes.get(key,{}).has(str(n)):
 				levels[key]=n
 
+	Vehicles.unlock(self,r)
 	if d.has("deployment"):
 		var restored=decode_deployment(d.deployment,r)
 		if restored==null:
@@ -133,12 +135,15 @@ func accept(result,wave,side,r):
 		return false
 	var old_coins=coins
 	var old_cleared=cleared
+	var old_levels=levels.duplicate()
 	reward=int(r.repeat_reward) if wave<cleared else int(r.first_reward+(wave+1)*r.get("reward_wave_step",0))
 	coins+=maxi(0,reward)
 	cleared=maxi(cleared,wave+1)
-	if (coins!=old_coins or cleared!=old_cleared) and not save():
+	Vehicles.unlock(self,r)
+	if (coins!=old_coins or cleared!=old_cleared or levels!=old_levels) and not save():
 		coins=old_coins
 		cleared=old_cleared
+		levels=old_levels
 		reward=0
 		return false
 	return true

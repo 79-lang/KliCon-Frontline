@@ -1,5 +1,6 @@
 extends Node2D
 const Actor=preload("rifleman.gd")
+const VehicleActor=preload("vehicle_actor.gd")
 var actors=[]
 var squads={}
 var project:Callable
@@ -13,7 +14,7 @@ func setup(sim,projection):
 	project=projection
 	interval=sim.rules.dt
 	for f in sim.fighters:
-		var actor=Actor.new()
+		var actor=Actor.new() if f.class_id=="infantry" else VehicleActor.new()
 		add_child(actor)
 		actor.setup(f,project.call(f.x,f.y))
 		actors.append(actor)

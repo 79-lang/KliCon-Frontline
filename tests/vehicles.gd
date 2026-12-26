@@ -1,0 +1,74 @@
+extends SceneTree
+const App=preload("../Main.tscn")
+const PATH="user://v03-vehicle-test.json"
+func _initialize():
+	run.call_deferred()
+
+func open_game():
+	var ui=App.instantiate()
+	ui.progress.path=PATH
+	root.add_child(ui)
+	ui.set_physics_process(false)
+	return ui
+
+func add_at(ui,i,cell):
+	ui.touch(0,true,ui.slot(i).get_center())
+	ui.touch(0,false,ui.point(cell.x+0.5,cell.y+0.5))
+
+func remove_at(ui,cell):
+	ui.touch(0,true,ui.point(cell.x+0.5,cell.y+0.5))
+	ui.pressed-=200
+	ui.touch(0,false,ui.REMOVE_ZONE.get_center())
+
+func run():
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH+".tmp"))
+	var ui=open_game()
+	ui.deploy(0)
+	assert(not ui.Rail.visible_class(ui,1) and not ui.Rail.visible_class(ui,2))
+	for i in 6:
+		assert(ui.progress.accept({"winner_side":0},i,0,ui.r))
+		assert(ui.progress.levels.tanks==(1 if i>=3 else 0))
+		assert(ui.progress.levels.apc==(1 if i>=5 else 0))
+	assert(ui.Rail.visible_class(ui,1) and ui.Rail.visible_class(ui,2))
+	var wallet=ui.progress.coins
+	remove_at(ui,Vector2i(0,1))
+	remove_at(ui,Vector2i(1,1))
+	add_at(ui,1,Vector2i(0,1))
+	add_at(ui,2,Vector2i(1,1))
+	assert(ui.team.size()==3 and ui.team[ui.at(Vector2i(0,1))].class_id=="tanks")
+	assert(ui.team[ui.at(Vector2i(1,1))].class_id=="apc")
+	ui.touch(0,true,ui.point(0.5,1.5))
+	ui.pressed-=200
+	ui.touch(0,false,ui.point(0.5,2.5))
+	assert(ui.team[ui.at(Vector2i(0,2))].class_id=="tanks")
+	var saved=ui.team.duplicate(true)
+	ui.free()
+	ui=open_game()
+	ui.deploy(0)
+	assert(ui.team==saved and ui.progress.coins==wallet)
+	ui.seed_rng.seed=123
+	ui.begin()
+	assert(ui.screen=="battle")
+	var classes=[]
+	for f in ui.sim.fighters:
+		if f.side==0:
+			classes.append(f.class_id)
+			if f.class_id!="infantry":
+				assert(ui.view.actors[f.id] is Node2D and ui.view.actors[f.id].class_id==f.class_id)
+	assert("tanks" in classes and "apc" in classes and "infantry" in classes)
+	ui.sim.update(61)
+	assert(ui.screen=="result" and not ui.sim.result.is_empty())
+	ui.free()
+	# Old schema-3 saves from v0.2 already past both milestones.
+	var f=FileAccess.open(PATH,FileAccess.WRITE)
+	f.store_string(JSON.stringify({"schema":3,"hq":1,"cleared":8,"coins":42,"levels":{"infantry":3,"tanks":0,"apc":0},"deployment":[{"class_id":"infantry","col":1,"row":1}]}))
+	f.close()
+	ui=open_game()
+	assert(ui.progress.levels.tanks==1 and ui.progress.levels.apc==1 and ui.progress.levels.infantry==3)
+	assert(ui.progress.coins==42 and ui.team.size()==1 and ui.team[0].col==1)
+	ui.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+	await process_frame
+	print("PASS prototype tanks/APC unlock, drag, move, saved formation and real mixed-class battle; old save migration")
+	quit()
