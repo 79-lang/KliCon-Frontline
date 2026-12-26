@@ -1,6 +1,6 @@
 > **Nightly v0.2 — experimental Android branch.** The stable v0.1.5 README below is retained for comparison; its descriptions of reset, class rail, and upgrade layout are superseded in this branch.
 >
-> **Last verified gameplay build (26 Dec 2026, 03:31 Yerevan):** [download NIGHTLY APK ZIP](https://github.com/79-lang/KliCon-Frontline/actions/runs/51864544310/artifacts/17878869588), commit `5c08edf8708f16a748269f94bddf1f7fa825bc69`. Ten regression suites passed (including 960 seeded campaign battles), eleven actual rendered 405×720 screen captures succeeded, and APK signature verified. A physical Android test is still needed.
+> **Last verified gameplay build (26 Dec 2026, 04:02 Yerevan):** [download NIGHTLY APK ZIP](https://github.com/79-lang/KliCon-Frontline/actions/runs/51867966101/artifacts/17880925617), commit `6403e2c7cf073d2488042095598a40b818a0d665`. Eleven regression suites passed (including 960 seeded campaign battles and a complete real-outcome campaign), eleven rendered 405×720 captures succeeded, and APK signature verified. A physical Android test is still needed.
 >
 > - Upgrades now shows six horizontal class rows, icons, level segments, coin total and locked states on a single screen. Prices continue to be preliminary.
 > - Frontline uses a bottom-up two-column layout and only shows playable classes; the reset button has been removed; existing placement and drag-to-remove still work.
@@ -22,7 +22,9 @@
 > - Frontline now gives a short context-sensitive deployment hint; with no units, the fight button explains that units must be placed. The removal zone fades in/out (140 ms), highlights red only while the unit is hovering over its actual drop target, and uses exactly the same rectangle for display and input. The final prototype victory clearly labels all 12 waves complete; replay remains free. The base HQ info directs the player to Development.
 > - [Eleven actual rendered screenshots](https://github.com/79-lang/KliCon-Frontline/actions/runs/51864544310/artifacts/17878549619), including removal and purchase; visual inspection confirmed the new row-price button, confirmation dialog and removal target fit at 405×720. Android phone operation is not yet tested.
 >
-> **Next:** test the full progression route using actual Godot results and a real saved profile, improve per-loss guidance, and finish a concise mobile acceptance checklist. Source-only documentation commits now skip Android CI to avoid redundant compute.
+> - The full 12-wave progression was run through actual Godot battle results, touch input, confirmed purchases and file reloads, not injected fake victories: one initial deliberate loss, 12 first clears, one repeat victory; 14 battles total. Final wallet 99 coins, infantry III, HQ II, four deployed squads, all 12 waves saved after relaunch. That is one deterministic tested route, not a guarantee of any individual player's outcomes. Results now explain how to recover from a loss and can offer an already affordable upgrade without changing rewards or combat stats.
+>
+> **Next:** render and inspect the UI at a taller modern phone aspect ratio, exercise safe-area/input handling, and prepare the mobile acceptance checklist. Preserve the verified playable loop.
 
 # KliCon Frontline · 0.1.5 · Animated Combat & Army Management
 
