@@ -293,7 +293,7 @@ func touch(id,down,p):
 			return
 		focus_key=Nav.hit(p,nav_offset()) if screen in ["base","upgrades","development","deploy"] else ""
 		if screen=="base" and focus_key=="":
-			focus_key=Map.hit(p)
+			focus_key=Map.hit(p,progress)
 		if screen=="deploy":
 			if focus_key!="":
 				return
@@ -387,7 +387,7 @@ func click(p):
 			transfer.click(self,p)
 		elif Purchase.active(self):
 			Purchase.click(self,p)
-		elif modal=="Headquarters":
+		elif modal in ["Headquarters","Medical"]:
 			Info.click(self,p)
 		elif Info.CLOSE.has_point(p):
 			modal=""
@@ -420,7 +420,7 @@ func click(p):
 			if BACK.has_point(p):
 				screen="upgrades"
 		"base":
-			modal=Map.hit(p)
+			modal=Map.hit(p,progress)
 			if modal=="Headquarters":
 				onboarding.maybe_start(self,"facility")
 			queue_redraw()
