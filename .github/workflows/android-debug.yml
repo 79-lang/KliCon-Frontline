@@ -109,7 +109,7 @@ jobs:
           aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
           "$aapt" dump badging build/Frontline-v04-debug.apk | tee "$RUNNER_TEMP/apk-badging.txt"
           grep -F "name='com.klicon.frontline.v04'" "$RUNNER_TEMP/apk-badging.txt"
-          grep -F "versionCode='9' versionName='0.3.0-dev'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "versionCode='9' versionName='0.4.0-dev'" "$RUNNER_TEMP/apk-badging.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: Frontline-v04-debug
