@@ -1,4 +1,5 @@
 extends RefCounted
+const Service=preload("../combat/upgrades.gd")
 const TABS=["Upgrades","Development","Base","Frontline","World"]
 const BAR=Rect2(0,1740,1080,180)
 const ICONS={
@@ -19,6 +20,19 @@ const ICONS={
 }
 static func hit(p):
 	return TABS[int(p.x/216)] if BAR.has_point(p) else ""
+
+# Pure status indicators: they never purchase, unlock, or change the hit area.
+static func badge(c,key):
+	match key:
+		"Upgrades":
+			var offer=Service.quote(c.progress,c.r,"infantry")
+			return "↑" if not offer.is_empty() and offer.eligible and offer.affordable else ""
+		"Development":
+			var offer=Service.hq_quote(c.progress)
+			return "↑" if not offer.is_empty() and offer.affordable else ""
+		"Frontline":
+			return "✓" if c.progress.cleared>=c.r.waves.size() else "%02d"%(c.progress.cleared+1)
+	return ""
 
 static func draw_bar(c,active,pressed):
 	c.draw_rect(BAR,Color("0b172a"))
@@ -41,6 +55,16 @@ static func draw_bar(c,active,pressed):
 			icon(c,p,i,ink)
 		if locked:
 			c.lock(Vector2(x+180,1789))
+		else:
+			var status=badge(c,key)
+			if status!="":
+				var marker=StyleBoxFlat.new()
+				marker.set_corner_radius_all(16)
+				marker.set_border_width_all(3)
+				marker.bg_color=c.GOLD if not current else Color("0b172a")
+				marker.border_color=Color("0b172a") if not current else c.GOLD
+				c.draw_style_box(marker,Rect2(x+157,1760,45,40))
+				c.label(x+157,1790,45,status,25,Color("0b172a") if not current else c.GOLD)
 		c.label(x,1890,216,key,29 if i==1 else 34,ink)
 
 static func icon(c,p,i,color):
