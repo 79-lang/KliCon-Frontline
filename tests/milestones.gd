@@ -38,7 +38,7 @@ func run():
 			assert(message[0].begins_with("HEADQUARTERS"))
 			if i in [4,7]:
 				assert("Buy" in message[1] and "Upgrades" in message[1])
-		else:
+		elif i not in [5,19,23]:
 			assert(message.is_empty())
 		if i==5:
 			assert("медпункт" in message[0].to_lower())
