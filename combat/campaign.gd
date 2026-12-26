@@ -58,4 +58,8 @@ static func chapter_message(i):
 		return "РЕЛЕЙНАЯ СТАНЦИЯ ВОССТАНОВЛЕНА"
 	if i==23:
 		return "ДОЛИНА СВЕТА • Связь восстановлена"
+	if i==27:
+		return "ГЛАВА IV • Северный рубеж"
+	if i==31:
+		return "СЕВЕРНЫЙ РУБЕЖ • Путь открыт"
 	return ""

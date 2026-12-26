@@ -110,7 +110,7 @@ func _draw():
 		draw_string(font,box.position+Vector2(4,box.size.y*0.89),value if compact else value+" HP",HORIZONTAL_ALIGNMENT_CENTER,width,mini(19 if compact else 27,int(box.size.y*0.26)),Color.WHITE)
 
 static func squad_title(key,ordinal,lang="ru"):
-	var names={"infantry":"Infantry","tanks":"Tank","apc":"APC"} if lang=="en" else {"infantry":"Пехота","tanks":"Танк","apc":"БТР"}
+	var names={"infantry":"Infantry","tanks":"Tank","apc":"APC","artillery":"Artillery","helicopters":"Helicopter","aircraft":"Aircraft"} if lang=="en" else {"infantry":"Пехота","tanks":"Танк","apc":"БТР","artillery":"Артиллерия","helicopters":"Вертолёт","aircraft":"Самолёт"}
 	return "%s (%d)"%[names.get(key,key.capitalize()),ordinal]
 
 static func group_box(side,index,count):
