@@ -36,3 +36,6 @@ See `docs/TASK_BOARD_RU.md` for the PM/Artist/UI/UX/Balance/Dev responsibility s
 - Never claim a successful build until the Actions workflow is green and the APK artifact exists. Never claim manual phone testing without real evidence.
 - Write narrow, reviewable commits. Include exact file paths, test results (pass/fail/not run), and remaining user-facing limitations when handing off.
 - Preserve the user's existing assets and project decisions. No bulk rewrites, unrelated features, purchases, or public release.
+
+## v0.3: owner-approved development (26 December)
+Arman tested v0.2 on his actual Android phone and approved continuing. This branch is `dev/v0.3`; retain stable branches. Implement first playable tanks/APCs as fictional abstract units, authored wave layouts and visible HP, single wave title and paginated level selection, persistent navigation in deployment, story/tutorial and language switch RU/EN. Separate package com.klicon.frontline.v03 preserves earlier app data. Prototype stats, unlock milestones and UI proposals do not set final balance. All feature branches are independent; integrate and validate in dev/v0.3 before delivery.

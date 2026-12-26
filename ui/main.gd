@@ -9,8 +9,14 @@ const Form=preload("../combat/formation.gd")
 const Progress=preload("../combat/progress.gd")
 const Map=preload("base_map.gd")
 const Nav=preload("navigation.gd")
+const Waves=preload("wave_selector.gd")
 const Info=preload("info_window.gd")
+const LocalePrefs=preload("locale.gd")
+const SettingsDialog=preload("settings_dialog.gd")
+var locale=LocalePrefs.new()
 const Formation=preload("formation_view.gd")
+const Onboarding=preload("onboarding.gd")
+var onboarding=Onboarding.new()
 const WOODS=preload("../art/forest.png")
 var modal=""
 var focus_key=""
@@ -30,18 +36,23 @@ const RED=Color("ff9079")
 const GREEN=Color("126653")
 const GRID=Vector2(266,220)
 const CELL=174
-const REMOVE_ZONE=Rect2(0,916,266,696)
+const SETUP_GRID=Vector2(310,220)
+const SETUP_CELL=152
+const REMOVE_ZONE=Rect2(0,828,266,608)
 const REMOVE_FADE_SECONDS=0.14
 const BACK=Rect2(36,32,132,100)
-const FIGHT=Rect2(48,1760,984,132)
+const FIGHT=Rect2(48,1582,984,128)
 const AGAIN=Rect2(180,1120,720,120)
 const NEXT=Rect2(180,970,720,120)
 const HOME=Rect2(180,1270,720,110)
 const INVEST=Rect2(180,1400,720,105)
-var r=preload("../data/rules.json").data
+const VehicleRules=preload("../combat/vehicle_rules.gd")
+const VehicleActor=preload("vehicle_actor.gd")
+var r=VehicleRules.merge(preload("../data/rules.json").data)
 var progress=Progress.new()
 var screen="base"
 var wave=0
+var wave_page=0
 var team=[]
 var foes=[]
 var sim
@@ -49,6 +60,7 @@ var pointer=-1
 var finger=Vector2.ZERO
 var origin=Vector2.ZERO
 var drag=0
+var drag_class="infantry"
 var source=-1
 var pressed=0
 var held=false
@@ -60,11 +72,17 @@ func _ready():
 	add_child(buildings)
 	Map.mount(buildings,PARTS)
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	locale.restore()
 	progress.restore(r)
 	reset_team()
 	seed_rng.randomize()
 	get_viewport().size_changed.connect(layout)
 	layout()
+	# Test/sandbox profiles opt in explicitly; real player profile starts automatically.
+	onboarding.restore(self,progress.path=="user://frontline.json" and not progress.sandbox)
+
+func replay_tutorial():
+	onboarding.start(self)
 
 func layout():
 	var box=get_viewport_rect()
@@ -94,6 +112,7 @@ func clear_view():
 	celebration=0
 
 func deploy(i):
+	modal=""
 	clear_view()
 	remove_alpha=0.0
 	wave=i
@@ -104,12 +123,7 @@ func deploy(i):
 	queue_redraw()
 
 func campaign_foes(i):
-	var result=Form.line(r.waves[i],1)
-	var hp=r.get("campaign_enemy_hp",[])
-	if i<hp.size():
-		for squad in result:
-			squad.upgrades={"body":{"hp":hp[i]}}
-	return result
+	return preload("../combat/campaign.gd").enemies(r,i)
 
 func begin():
 	if not Form.player(team,0,r,capacity(),progress.levels):
@@ -120,8 +134,8 @@ func begin():
 		clear_view()
 		view=View.new()
 		add_child(view)
-		view.setup(sim,point)
 		screen="battle"
+		view.setup(sim,point)
 		sim.ended.connect(finished,CONNECT_ONE_SHOT)
 
 func finished(result):
@@ -163,11 +177,14 @@ func cancel_drag():
 	pointer=-1
 	focus_key=""
 	drag=0
+	drag_class="infantry"
 	source=-1
 	held=false
 	queue_redraw()
 
 func _input(e):
+	if onboarding.active and e is InputEventKey:
+		return
 	if OS.is_debug_build() and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_F3,KEY_F4] and screen in ["base","deploy","upgrades","development"]:
 		debug_hq(progress.hq+(1 if e.keycode==KEY_F4 else -1))
 		return
@@ -217,18 +234,8 @@ func stats():
 func slot(i):
 	return Rail.slot(i)
 
-func wave_window_start():
-	return clampi(wave-1,0,maxi(0,r.waves.size()-3))
-
-func visible_waves():
-	var start=wave_window_start()
-	return range(start,mini(start+3,r.waves.size()))
-
-func tab(i):
-	return Rect2(210+275*(i-wave_window_start()),32,250,100)
-
 func cell(p):
-	var q=(p-GRID)/CELL
+	var q=(p-SETUP_GRID)/SETUP_CELL
 	return Vector2i(floori(q.x),7-floori(q.y))
 
 func at(c):
@@ -244,28 +251,29 @@ func touch(id,down,p):
 		pointer=id
 		origin=p
 		finger=p
-		if modal!="":
+		if modal!="" or onboarding.active:
 			return
-		focus_key=Nav.hit(p) if screen in ["base","upgrades","development"] else ""
+		focus_key=Nav.hit(p) if screen in ["base","upgrades","development","deploy"] else ""
 		if screen=="base" and focus_key=="":
 			focus_key=Map.hit(p)
 		if screen=="deploy":
+			if focus_key!="":
+				return
 			hint=""
 			for i in Rail.ORDER.data.order.size():
 				if not Rail.visible_class(self,i) or not slot(i).has_point(p):
 					continue
 				rail_press=true
-				if i!=0:
-					modal=Rail.NAMES[i]
-					break
 				hint=blocked()
 				if hint=="":
-					drag=progress.levels.infantry
+					drag_class=Rail.ORDER.data.order[i]
+					drag=progress.levels[drag_class]
 					held=true
 				break
 			source=at(cell(p))
 			if source>=0:
 				drag=team[source].level
+				drag_class=team[source].class_id
 				pressed=Time.get_ticks_msec()
 	elif pointer==id:
 		if drag:
@@ -285,7 +293,7 @@ func issue(c):
 
 func drop(p):
 	if source<0:
-		drag=progress.levels.infantry
+		drag=progress.levels[drag_class]
 	if source<0 and origin.distance_to(p)<15 and cell(p).x<0:
 		return
 	if source>=0 and REMOVE_ZONE.has_point(p):
@@ -302,7 +310,7 @@ func drop(p):
 	var proposed=team.duplicate(true)
 	if source>=0:
 		proposed.remove_at(source)
-	proposed.append({"side":0,"row":c.y,"col":c.x,"squad_id":c.y*4+c.x,"level":drag,"class_id":"infantry" if source<0 else team[source].class_id})
+	proposed.append({"side":0,"row":c.y,"col":c.x,"squad_id":c.y*4+c.x,"level":drag,"class_id":drag_class if source<0 else team[source].class_id})
 	# Reindex presets after moving to keep IDs unique.
 	for s in proposed:
 		s.squad_id=s.row*4+s.col
@@ -320,14 +328,21 @@ func commit_formation(proposed):
 	return false
 
 func click(p):
+	if onboarding.active:
+		onboarding.click(self,p)
+		return
 	if modal!="":
-		if Purchase.active(self):
+		if modal=="wave_picker":
+			Waves.click(self,p)
+		elif modal=="Settings":
+			SettingsDialog.click(self,p)
+		elif Purchase.active(self):
 			Purchase.click(self,p)
 		elif Info.CLOSE.has_point(p):
 			modal=""
 		queue_redraw()
 		return
-	if screen in ["base","upgrades","development"]:
+	if screen in ["base","upgrades","development","deploy"]:
 		var action=Nav.hit(p)
 		if action!="":
 			hint=""
@@ -338,7 +353,8 @@ func click(p):
 			elif action=="Base":
 				screen="base"
 			elif action=="Frontline":
-				deploy(mini(progress.cleared,r.waves.size()-1))
+				if screen!="deploy":
+					deploy(mini(progress.cleared,r.waves.size()-1))
 			else:
 				modal=action
 			queue_redraw()
@@ -359,9 +375,9 @@ func click(p):
 				screen="base"
 			elif FIGHT.has_point(p):
 				begin()
-			for i in visible_waves():
-				if tab(i).has_point(p) and i<=progress.cleared:
-					deploy(i)
+			elif progress.cleared>0 and Waves.OPEN.has_point(p):
+				wave_page=floori(wave/50.0)
+				modal="wave_picker"
 		"result":
 			var invest=recommended_investment()
 			if INVEST.has_point(p) and not invest.is_empty():
@@ -396,6 +412,7 @@ func panel(rect,fill,edge=GOLD):
 	draw_rect(rect.grow(-2),edge,false,4)
 
 func label(x,y,w,msg,size=36,color=WHITE):
+	msg=locale.text(str(msg))
 	while size>20 and ThemeDB.fallback_font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>w-8:
 		size-=1
 	draw_string(ThemeDB.fallback_font,Vector2(x,y),msg,HORIZONTAL_ALIGNMENT_CENTER,w,size,color)
@@ -405,6 +422,8 @@ func button(rect,msg,fill=INK,color=GOLD,size=36):
 	label(rect.position.x,rect.get_center().y+size*0.35,rect.size.x,msg,size,color)
 
 func point(x,y):
+	if screen=="deploy":
+		return SETUP_GRID+Vector2(x,8-y)*SETUP_CELL
 	return GRID+Vector2(x,8-y)*CELL
 
 func lock(p):
@@ -415,10 +434,14 @@ func lock(p):
 	draw_rect(Rect2(p-Vector2(13,6),Vector2(26,19)),GOLD)
 	draw_circle(p+Vector2(0,2),3,INK)
 
-func group(pos,level,side):
+func group(pos,level,side,key="infantry"):
+	if key!="infantry":
+		VehicleActor.draw_unit(self,pos,key,side,1.0)
+		return
 	var n=r.classes.infantry[str(level)].offsets.size()
 	var tex=View.Actor.BANKS[side].get_frame_texture("Idle",0)
-	for rect in Formation.layout(n):
+	for original in Formation.layout(n):
+		var rect=Rect2(original.position*SETUP_CELL/CELL,original.size*SETUP_CELL/CELL) if screen=="deploy" else original
 		if side==1:
 			draw_set_transform(pos+rect.get_center(),0,Vector2(-1,1))
 			draw_texture_rect(tex,Rect2(-rect.size/2,rect.size),false)
@@ -446,12 +469,18 @@ func _draw():
 			draw_battle()
 		if screen=="result" and celebration<=0:
 			draw_result()
-	if screen in ["base","upgrades","development"]:
-		Nav.draw_bar(self,{"base":"Base","upgrades":"Upgrades","development":"Development"}[screen],focus_key)
-	if Purchase.active(self):
+	if screen in ["base","upgrades","development","deploy"]:
+		Nav.draw_bar(self,{"base":"Base","upgrades":"Upgrades","development":"Development","deploy":"Frontline"}[screen],focus_key)
+	if modal=="wave_picker":
+		Waves.draw_dialog(self)
+	elif modal=="Settings":
+		SettingsDialog.draw_dialog(self)
+	elif Purchase.active(self):
 		Purchase.draw_dialog(self)
 	elif modal!="":
 		Info.show_info(self,modal)
+	if onboarding.active:
+		onboarding.draw(self)
 
 func strip(y,h):
 	draw_rect(Rect2(0,y,1080,h),Color("09182b"))
@@ -474,9 +503,10 @@ func draw_setup():
 	label(20,367,210,"ШТАБ %d"%progress.hq,29,BLUE)
 	label(20,425,210,"%d ●"%progress.coins,38,GOLD)
 	label(0,114,200,"‹",108,GOLD)
-	for i in visible_waves():
-		tile(tab(i),"Волна %02d"%(i+1),wave==i,i<=progress.cleared,39)
-	label(266,202,696,"ПРОТИВНИК",34,RED)
+	if progress.cleared>0:
+		Waves.draw_open(self)
+	label(310,100,730,"Волна %02d"%(wave+1),52,GOLD)
+	label(310,202,608,"ПРОТИВНИК • %d HP/боец"%preload("../combat/campaign.gd").health(wave),30,RED)
 	for row in 8:
 		for col in 4:
 			var c=Vector2i(col,row)
@@ -495,13 +525,13 @@ func draw_setup():
 				var skin=preload("res://art/living/deployment/CellOccupied.png") if at(c)>=0 else preload("res://art/living/deployment/CellAvailable.png")
 				if active:
 					skin=preload("res://art/living/deployment/CellUnavailable.png")
-				draw_texture_rect(skin,Rect2(center-Vector2(87,87),Vector2(174,174)),false)
+				draw_texture_rect(skin,Rect2(center-Vector2.ONE*SETUP_CELL/2,Vector2.ONE*SETUP_CELL),false)
 			else:
-				panel(Rect2(center-Vector2(84,84),Vector2(168,168)),fill,edge)
+				panel(Rect2(center-Vector2.ONE*(SETUP_CELL-6)/2,Vector2.ONE*(SETUP_CELL-6)),fill,edge)
 	for s in foes+team:
 		if held and source>=0 and s==team[source]:
 			continue
-		group(point(s.col+0.5,s.row+0.5),s.level,s.side)
+		group(point(s.col+0.5,s.row+0.5),s.level,s.side,s.class_id)
 	Rail.draw(self)
 	if remove_alpha>0:
 		var removing=source>=0 and held and REMOVE_ZONE.has_point(finger)
@@ -510,35 +540,35 @@ func draw_setup():
 		draw_rect(REMOVE_ZONE,backing)
 		var tint=Color.WHITE if removing else Color("c8c8c8")
 		tint.a=remove_alpha
-		var zone=Rect2(12,916,238,696)
+		var zone=Rect2(12,828,238,608)
 		draw_texture_rect(preload("res://art/living/deployment/RemoveZone.png"),zone,false,tint)
-		label(12,1250,238,"СНЯТЬ",42,Color(WHITE,remove_alpha))
-		label(12,1300,238,"Сюда",30,Color(WHITE,remove_alpha))
+		label(12,1120,238,"СНЯТЬ",42,Color(WHITE,remove_alpha))
+		label(12,1170,238,"Сюда",30,Color(WHITE,remove_alpha))
 		draw_rect(zone,Color(RED if removing else GOLD,remove_alpha),false,6)
 	var counts=stats()
-	strip(1632,288)
+	strip(1450,290)
 	var note=hint
 	if held and Rect2i(0,0,4,8).has_point(cell(finger)):
 		note=issue(cell(finger))
 	if note!="":
 		panel(Rect2(185,152,850,64),Color("401e29"),RED)
 		label(185,198,850,note,34,RED)
-	label(36,1668,1008,deployment_help(),30,BLUE)
+	label(36,1488,1008,deployment_help(),30,BLUE)
 	for i in 3:
-		label(i*360,1715,360,["Отряды: %d/%d"%[counts[0],counts[1]],"Бойцы: %d"%counts[2],"Свободно: %d"%counts[3]][i],42)
+		label(i*360,1542,360,["Отряды: %d/%d"%[counts[0],counts[1]],("Бойцы: %d" if progress.levels.tanks==0 else "Юниты: %d")%counts[2],"Свободно: %d"%counts[3]][i],42)
 	if team.is_empty():
 		tile(FIGHT,"РАЗМЕСТИ ОТРЯД",false,false,47)
 	else:
 		draw_texture_rect(preload("res://art/living/deployment/GoldAction.png"),FIGHT,false)
-		label(48,1846,984,"В БОЙ",58,INK)
+		label(48,1668,984,"В БОЙ",58,INK)
 	if held and drag and (source>=0 or finger.distance_to(origin)>=15):
-		group(finger-Vector2(0,108),drag,0)
+		group(finger-Vector2(0,108),drag,0,drag_class)
 
 func deployment_help():
 	if team.is_empty():
-		return "Перетащи пехоту из левой панели на свою клетку"
+		return "Перетащи пехоту из левой панели на свою клетку" if progress.levels.tanks==0 else "Перетащи отряд из левой панели"
 	if team.size()<capacity():
-		return "Перетащи пехоту на свободную клетку, чтобы усилить армию"
+		return "Перетащи пехоту на свободную клетку, чтобы усилить армию" if progress.levels.tanks==0 else "Перетащи отряд на свободную клетку"
 	if progress.cleared==0:
 		return "Зажми отряд для перемещения • бой идёт автоматически"
 	return "Удерживай отряд для перемещения или снятия"
@@ -614,3 +644,4 @@ func draw_result():
 		tile(INVEST,invest.label,true,true,39)
 	label(92,1545,896,hint if hint!="" else "Баланс: %d ●"%progress.coins,33,RED if hint!="" else BLUE)
 	label(92,1590,896,result_help(),30,BLUE)
+

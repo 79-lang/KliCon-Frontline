@@ -63,6 +63,11 @@ func run():
 		send(ui.slot(0).get_center(),true)
 		send(p,false)
 		assert(ui.team.size()==3 and ui.progress.levels.infantry==2)
+		assert(ui.FIGHT.end.y<ui.Nav.BAR.position.y)
+		tap(Vector2(324,1830))
+		assert(ui.screen=="development")
+		tap(ui.FRONT.get_center())
+		assert(ui.screen=="deploy")
 		await process_frame
 		tap(ui.BACK.get_center())
 		assert(ui.screen=="base")

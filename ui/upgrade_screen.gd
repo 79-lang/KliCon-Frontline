@@ -1,6 +1,7 @@
 extends RefCounted
 const Rail=preload("unit_rail.gd")
 const Service=preload("../combat/upgrades.gd")
+const Vehicles=preload("../combat/vehicle_rules.gd")
 const ACTION=Rect2(70,1350,940,128)
 
 static func card(i):
@@ -50,7 +51,7 @@ static func draw_screen(c):
 			c.draw_rect(bar,c.GOLD if segment<level else Color("344f69"))
 		if unlocked:
 			c.label(565,box.position.y+46,215,"УР. %d / 10"%level,30,c.GOLD)
-			c.label(565,box.position.y+91,215,"Стиль ↗",26,c.BLUE)
+			c.label(565,box.position.y+91,215,"Стиль ↗" if i==0 else "Прототип",26,c.BLUE)
 			var offer=Service.quote(c.progress,c.r,id)
 			if not offer.is_empty() and offer.cost!=null:
 				var enabled=offer.eligible and offer.affordable
@@ -59,7 +60,8 @@ static func draw_screen(c):
 				c.tile(row_action(i),"ПРЕДЕЛ",false,false,27)
 		else:
 			c.lock(box.end-Vector2(52,57))
-			c.label(615,box.position.y+72,305,"ЗАКРЫТО",29,ink)
+			var unlock=Vehicles.unlock_after(id)
+			c.label(615,box.position.y+72,305,"ПОСЛЕ ВОЛНЫ %d"%unlock if unlock>0 else "ЗАКРЫТО",29,ink)
 	var level=c.progress.levels.infantry
 	var levels=c.r.classes.infantry
 	var count=levels[str(level)].offsets.size()

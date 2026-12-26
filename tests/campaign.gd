@@ -14,10 +14,6 @@ func run():
 	assert(ui.progress.coins==10 and ui.progress.cleared==0)
 	for i in ui.r.waves.size():
 		ui.deploy(i)
-		var window=ui.visible_waves()
-		assert(window.size()==3 and i in window)
-		for w in window:
-			assert(ui.tab(w).position.x>=210 and ui.tab(w).end.x<=1010)
 		var start_coins=ui.progress.coins
 		var wins=0
 		var draws=0
@@ -50,21 +46,38 @@ func run():
 			ui.touch(0,true,ui.slot(0).get_center())
 			ui.touch(0,false,ui.point(3.5,1.5))
 			assert(ui.team.size()==4)
-	# Navigation can reach every unlocked wave and never lets the player skip a locked one.
+	# Level selector is hidden until first clear; locked slots cannot be selected.
 	ui.progress.cleared=0
 	ui.deploy(0)
-	ui.click(ui.tab(1).get_center())
-	assert(ui.wave==0)
+	ui.click(ui.Waves.OPEN.get_center())
+	assert(ui.modal=="" and ui.wave==0)
+	ui.progress.cleared=1
+	ui.click(ui.Waves.OPEN.get_center())
+	assert(ui.modal=="wave_picker")
+	ui.click(ui.Waves.box(2).get_center())
+	assert(ui.modal=="wave_picker" and ui.wave==0)
+	ui.click(ui.Waves.box(1).get_center())
+	assert(ui.modal=="" and ui.wave==1)
 	ui.progress.cleared=12
 	ui.deploy(11)
-	while ui.wave>0:
-		var previous=ui.wave-1
-		ui.click(ui.tab(previous).get_center())
-		assert(ui.wave==previous)
-	while ui.wave<11:
-		var following=ui.wave+1
-		ui.click(ui.tab(following).get_center())
-		assert(ui.wave==following)
+	for previous in range(10,-1,-1):
+		ui.click(ui.Waves.OPEN.get_center())
+		ui.click(ui.Waves.box(previous).get_center())
+		assert(ui.wave==previous and ui.modal=="")
+	for following in range(1,12):
+		ui.click(ui.Waves.OPEN.get_center())
+		ui.click(ui.Waves.box(following).get_center())
+		assert(ui.wave==following and ui.modal=="")
+	ui.click(ui.Waves.OPEN.get_center())
+	ui.click(ui.Waves.box(49).get_center())
+	assert(ui.modal=="wave_picker" and ui.wave==11)
+	ui.click(ui.Waves.NEXT.get_center())
+	assert(ui.wave_page==1)
+	ui.click(ui.Waves.box(0).get_center())
+	assert(ui.modal=="wave_picker" and ui.wave==11)
+	ui.click(ui.Waves.PREV.get_center())
+	assert(ui.wave_page==0)
+	ui.click(ui.Waves.CLOSE.get_center())
 	assert(not ui.can_next())
 	ui.sim=Sim.new()
 	ui.sim.result={"winner_side":0}
@@ -73,5 +86,5 @@ func run():
 	assert(not ui.campaign_complete())
 	await process_frame
 	ui.free()
-	print("PASS campaign progression, 960 independently seeded battles, infantry III, HQ II, wave window and locked navigation")
+	print("PASS campaign progression, 960 independently seeded battles, infantry III, HQ II, paginated wave selector and locked navigation")
 	quit()

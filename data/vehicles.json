@@ -1,0 +1,60 @@
+{
+  "unlock_after": {
+    "tanks": 4,
+    "apc": 6
+  },
+  "classes": {
+    "tanks": {
+      "1": {
+        "body": "tank_token",
+        "offsets": [
+          0
+        ]
+      }
+    },
+    "apc": {
+      "1": {
+        "body": "apc_token",
+        "offsets": [
+          0
+        ]
+      }
+    }
+  },
+  "bodies": {
+    "tank_token": {
+      "hp": 220,
+      "armor": 12,
+      "speed": 0.8,
+      "weapon": "tank_game"
+    },
+    "apc_token": {
+      "hp": 145,
+      "armor": 5,
+      "speed": 1.15,
+      "weapon": "apc_game"
+    }
+  },
+  "weapons": {
+    "tank_game": {
+      "damage": 36,
+      "accuracy": 0.75,
+      "period": 24,
+      "range": 2,
+      "ammo": 60,
+      "low": 0.9,
+      "spread": 0.2,
+      "armor_scale": 100
+    },
+    "apc_game": {
+      "damage": 22,
+      "accuracy": 0.8,
+      "period": 18,
+      "range": 2,
+      "ammo": 60,
+      "low": 0.9,
+      "spread": 0.2,
+      "armor_scale": 100
+    }
+  }
+}

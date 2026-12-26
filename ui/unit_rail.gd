@@ -4,18 +4,18 @@ static var ICONS=preload("art_catalog.gd").icons()
 const NAMES=["Пехота","Танки","БТР","Артиллерия","Вертолёты","Самолёты"]
 
 static func slot(i):
-	return Rect2(9+(i%2)*124,1482-floori(i/2.0)*130,120,120)
+	return Rect2(9+(i%2)*124,1312-floori(i/2.0)*130,120,120)
 
 static func visible_class(c,i):
 	var id=ORDER.data.order[i]
 	return c.progress.levels.get(id,0)>0 and c.r.classes.has(id)
 
 static func state(c,i):
-	if i!=0:
+	if not visible_class(c,i):
 		return "Locked"
 	if c.blocked()!="":
 		return "Unavailable"
-	if c.source<0 and c.drag:
+	if c.source<0 and c.drag and c.drag_class==ORDER.data.order[i]:
 		return "Pressed" if c.finger.distance_to(c.origin)<15 else "Dragging"
 	return "Normal"
 
@@ -83,3 +83,4 @@ static func symbol(c,p,i,k):
 		for v in [Vector2(0,-44),Vector2(10,-12),Vector2(46,7),Vector2(46,16),Vector2(9,8),Vector2(6,28),Vector2(19,39),Vector2(-19,39),Vector2(-6,28),Vector2(-9,8),Vector2(-46,16),Vector2(-46,7),Vector2(-10,-12)]:
 			poly.append(p+v)
 		c.draw_colored_polygon(poly,k)
+
