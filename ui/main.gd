@@ -104,12 +104,7 @@ func deploy(i):
 	queue_redraw()
 
 func campaign_foes(i):
-	var result=Form.line(r.waves[i],1)
-	var hp=r.get("campaign_enemy_hp",[])
-	if i<hp.size():
-		for squad in result:
-			squad.upgrades={"body":{"hp":hp[i]}}
-	return result
+	return preload("../combat/campaign.gd").enemies(r,i)
 
 func begin():
 	if not Form.player(team,0,r,capacity(),progress.levels):
@@ -476,7 +471,7 @@ func draw_setup():
 	label(0,114,200,"‹",108,GOLD)
 	for i in visible_waves():
 		tile(tab(i),"Волна %02d"%(i+1),wave==i,i<=progress.cleared,39)
-	label(266,202,696,"ПРОТИВНИК",34,RED)
+	label(266,202,696,"ПРОТИВНИК • %d HP/боец"%preload("../combat/campaign.gd").health(wave),30,RED)
 	for row in 8:
 		for col in 4:
 			var c=Vector2i(col,row)
