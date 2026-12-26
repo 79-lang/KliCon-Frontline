@@ -18,8 +18,8 @@ const ICONS={
 	"Garage":preload("res://art/living/icons/Garage.png"),
 	"Infantry":preload("res://art/living/icons/Infantry.png")
 }
-static func hit(p):
-	return TABS[int(p.x/216)] if BAR.has_point(p) else ""
+static func hit(p,offset=0.0):
+	return TABS[int(p.x/216)] if Rect2(BAR.position+Vector2(0,offset),BAR.size).has_point(p) else ""
 
 # Pure status indicators: they never purchase, unlock, or change the hit area.
 static func badge(c,key):
@@ -34,9 +34,9 @@ static func badge(c,key):
 			return "✓" if c.progress.cleared>=c.r.waves.size() else "%02d"%(c.progress.cleared+1)
 	return ""
 
-static func draw_bar(c,active,pressed):
-	c.draw_rect(BAR,Color("0b172a"))
-	c.draw_rect(Rect2(0,1740,1080,4),c.GOLD)
+static func draw_bar(c,active,pressed,offset=0.0):
+	c.draw_rect(Rect2(BAR.position+Vector2(0,offset),BAR.size),Color("0b172a"))
+	c.draw_rect(Rect2(0,1740+offset,1080,4),c.GOLD)
 	for i in TABS.size():
 		var key=TABS[i]
 		var x=216*i
@@ -47,14 +47,14 @@ static func draw_bar(c,active,pressed):
 			var style=StyleBoxFlat.new()
 			style.set_corner_radius_all(22)
 			style.bg_color=c.GOLD if current else Color("344662")
-			c.draw_style_box(style,Rect2(x+7,1754,202,154))
-		var p=Vector2(x+108,1805+(4 if pressed==key else 0))
+			c.draw_style_box(style,Rect2(x+7,1754+offset,202,154))
+		var p=Vector2(x+108,1805+offset+(4 if pressed==key else 0))
 		if ICONS.has(key):
 			c.draw_texture_rect(ICONS[key],Rect2(p-Vector2(45,45),Vector2(90,90)),false,ink)
 		else:
 			icon(c,p,i,ink)
 		if locked:
-			c.lock(Vector2(x+180,1789))
+			c.lock(Vector2(x+180,1789+offset))
 		else:
 			var status=badge(c,key)
 			if status!="":
@@ -63,9 +63,9 @@ static func draw_bar(c,active,pressed):
 				marker.set_border_width_all(3)
 				marker.bg_color=c.GOLD if not current else Color("0b172a")
 				marker.border_color=Color("0b172a") if not current else c.GOLD
-				c.draw_style_box(marker,Rect2(x+157,1760,45,40))
-				c.label(x+157,1790,45,status,25,Color("0b172a") if not current else c.GOLD)
-		c.label(x,1890,216,key,29 if i==1 else 34,ink)
+				c.draw_style_box(marker,Rect2(x+157,1760+offset,45,40))
+				c.label(x+157,1790+offset,45,status,25,Color("0b172a") if not current else c.GOLD)
+		c.label(x,1890+offset,216,key,29 if i==1 else 34,ink)
 
 static func icon(c,p,i,color):
 	match i:

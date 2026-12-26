@@ -55,7 +55,7 @@ func run():
 	await snap("02_Deployment")
 	ui.touch(0,true,ui.point(0.5,1.5))
 	ui.pressed-=200
-	ui.finger=Vector2(125,1160)
+	ui.finger=ui.REMOVE_ZONE.get_center()
 	ui._physics_process(0.2)
 	assert(ui.remove_alpha==1)
 	await snap("11_Remove_Zone")

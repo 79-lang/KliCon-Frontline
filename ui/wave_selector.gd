@@ -39,7 +39,7 @@ static func draw_open(c):
 			c.draw_rect(Rect2(center+Vector2(-28+30*x,-28+30*y),Vector2(25,25)),c.GOLD)
 
 static func draw_dialog(c):
-	c.draw_rect(Rect2(0,0,1080,1920),Color("020811e8"))
+	c.draw_rect(c.modal_backdrop(),Color("020811e8"))
 	c.panel(Rect2(56,176,968,1490),Color("09182b"))
 	c.label(80,260,800,"ВЫБОР ВОЛНЫ",51,c.GOLD)
 	c.tile(CLOSE,"×",false,true,50)

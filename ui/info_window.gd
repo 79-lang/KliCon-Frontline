@@ -6,7 +6,7 @@ const Map=preload("base_map.gd")
 const CLOSE=Rect2(228,1125,624,126)
 static func show_info(c,key):
 	var info=Map.TEXT.get(key,[key,"Раздел пока недоступен."])
-	c.draw_rect(Rect2(0,0,1080,1920),Color("01091490"))
+	c.draw_rect(c.modal_backdrop(),Color("01091490"))
 	c.panel(Rect2(86,647,908,667),Color("0b192dfc"))
 	var i=Rail.NAMES.find(key)
 	if i>0:
