@@ -97,3 +97,5 @@ See [v0.6 handoff (Russian)](docs/V06_DEV_RU.md) for the camp reserve, linked fa
 ## v0.7 development
 
 [Рабочий дизайн](docs/GAME_DESIGN_BASELINE_RU.md): офицер-наставник, реальные действия в контекстном обучении, общий расходуемый игровой запас, постепенное восстановление лагеря и роли пехоты. Независимый Android-пакет для чистого старта.
+
+[Отчёт о выпуске v0.7 и проверках](docs/V07_DEV_RU.md).
