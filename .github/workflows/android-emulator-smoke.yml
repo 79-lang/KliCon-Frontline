@@ -13,7 +13,7 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -315,6 +315,76 @@ jobs:
             adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-after-visual-check.json"
             cmp "$RUNNER_TEMP/smoke/profile-placed.json" "$RUNNER_TEMP/smoke/profile-after-visual-check.json"
             echo "Captured Android art preview and HQ screens, verified no profile change; visually inspect both aspect ratios."
+            # Continue genuinely through the new-class unlocks. No injected profile.
+            adb shell wm size 720x1600
+            sleep 5
+            adb shell input tap 504 1385
+            sleep 2
+            for wave in 2 3 4 5 6; do
+              won=false
+              for attempt in 1 2 3 4 5 6; do
+                adb shell input tap 360 1257
+                # The game can end in a loss; allow a complete battle before retrying.
+                for tick in $(seq 1 12); do
+                  sleep 3
+                  if adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/campaign-current.json" 2>/dev/null && python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["cleared"]==int(sys.argv[2])' "$RUNNER_TEMP/smoke/campaign-current.json" "$wave" 2>/dev/null; then
+                    won=true
+                    break
+                  fi
+                done
+                if [ "$won" = true ]; then break; fi
+                echo "Retrying wave $wave after attempt $attempt"
+                adb shell input tap 360 947
+                sleep 2
+              done
+              if [ "$won" != true ]; then
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/failed-wave-$wave.png"
+                adb logcat -d -v threadtime > "$RUNNER_TEMP/smoke/logcat.txt"
+                echo "FAIL: actual wave $wave not cleared during bounded retries"
+                exit 1
+              fi
+              sleep 2
+              cp "$RUNNER_TEMP/smoke/campaign-current.json" "$RUNNER_TEMP/smoke/profile-wave-$wave.json"
+              if [ "$wave" = 4 ]; then
+                python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["tanks"]==1 and d["coins"]==39' "$RUNNER_TEMP/smoke/profile-wave-4.json"
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-tank-unlocked.png"
+                adb shell input tap 360 1128
+                sleep 2
+                adb shell input tap 600 318
+                sleep 2
+                adb shell input tap 360 935
+                sleep 2
+                adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-infantry-3.json"
+                python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["infantry"]==3 and d["coins"]==0' "$RUNNER_TEMP/smoke/profile-infantry-3.json"
+                adb shell input tap 504 1385
+                sleep 2
+              else
+                if [ "$wave" = 6 ]; then
+                  adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-apc-unlocked.png"
+                fi
+                adb shell input tap 360 847
+                sleep 2
+              fi
+            done
+            python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["tanks"]==1 and d["levels"]["apc"]==1' "$RUNNER_TEMP/smoke/profile-wave-6.json"
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/18-wave7-classes.png"
+            read -r x1 y1 x2 y2 < <(python -c 'import json,sys; d=json.load(open(sys.argv[1])); p=d["deployment"]; point=lambda s:(round((310+(s["col"]+.5)*152)*2/3),round(160+(220+(7-s["row"]+.5)*152)*2/3)); print(*point(p[0]),*point(p[1]))' "$RUNNER_TEMP/smoke/profile-wave-6.json")
+            adb shell input swipe "$x1" "$y1" 80 1000 800
+            sleep 1
+            adb shell input swipe "$x2" "$y2" 80 1000 800
+            sleep 1
+            adb shell input swipe 129 1075 "$x1" "$y1" 800
+            sleep 1
+            adb shell input swipe 46 988 "$x2" "$y2" 800
+            sleep 2
+            adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-mixed-vehicles.json"
+            python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["cleared"]==6 and len(d["deployment"])==3 and {s["class_id"] for s in d["deployment"]}=={"infantry","tanks","apc"}' "$RUNNER_TEMP/smoke/profile-mixed-vehicles.json"
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/19-mixed-army.png"
+            adb shell input tap 360 1257
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/20-mixed-battle.png"
+            echo "PASS actual Android unlock of tanks/APCs, deploy both and begin mixed battle"
+
           fi
           adb shell pidof "$pkg"
           adb shell dumpsys activity activities > "$RUNNER_TEMP/smoke/activity.txt"

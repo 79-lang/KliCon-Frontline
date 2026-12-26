@@ -1,13 +1,19 @@
-# v0.3 — owner feedback (26 December 2026)
+# KliCon Frontline — v0.3, 26 декабря 2026
 
-Arman played v0.2 on a physical phone and asked for a better first-run experience, language choice, playable tanks/APCs, meaningful enemy layouts, wave-picker pages and continuous Frontline navigation. The owner granted creative freedom for reversible ideas, with reporting. The source branch is `dev/v0.3`; the existing main and overnight/v0.2 builds remain intact.
+Арман протестировал v0.2 на физическом Android и попросил продолжить: обучение, сюжет, два языка, новая техника, вариативность волн и постоянная навигация. Все новые изменения находятся в `dev/v0.3`. Основная ветка, отдельная baseline и `overnight/v0.2` не менялись.
 
-## What is in this iteration
-- First prototype tanks unlock after wave 4; APC after wave 6. They are distinct fictional units with original compact visual tokens, real drag/place and combat, and saved formation. Vehicles are level I only; crew/transport and later equipment levels are still future decisions. The result screen announces a newly unlocked class; the deployment counters distinguish infantry and vehicles.
-- 12 authored formations, visible HP tiers (80/100/110/120), no new underlying combat formula. Local Godot 960-trial result: wins per 80 trials [76,80,69,74,78,56,80,69,80,80,73,80]; the recommended existing infantry-only development path can still complete the demo; real 15-battle end-to-end test passed. These are prototype values, not final balance.
-- Frontline: single current wave label; after first victory the four-square selector lists 1–50 / 51–100 and locks unavailable waves. Bottom nav always present on deployment. Board compressed within the 1080×1920 design to keep all controls available in 9:16. Portrait layout and input tests passed.
-- RU/EN settings persist independently of saved campaign progress. 7-step fictional story/tutorial with skip/replay and progress-safe handling for older saves.
-- App package `com.klicon.frontline.v03` is intentionally separate to keep installed v0.2 intact, because ephemeral debug signing certificates are different. It has a new profile on the phone; code can read valid v0.2 schemas if imported by an authorized migration in the future. Do not uninstall older app to update.
+## Что реализовано
+- Семь шагов краткого сюжетного обучения с рассказом о гарнизоне и дороге через каньон: монеты, лимит отрядов, нижнее меню, расстановка, автобой, улучшения. Обучение можно пропустить и запустить повторно в настройках; старые сохранения с прогрессом не начинают его принудительно.
+- Настройки на базе: русский / English, сохранение выбора отдельно от прогресса. Меню, подсказки, результаты, классы, подтверждения и сюжет переведены.
+- Frontline: одна текущая волна; после первой победы кнопка с четырьмя квадратами открывает выбор 1–50 и 51–100. Реально доступно 16 волн, остальные заблокированы. Нижняя навигация сохранилась на расстановке. Сетка и кнопка «В бой» вписываются в 9:16 и 20:9.
+- Первый прототип танка после 4 волны, БТР после 6. Игровые условные визуальные модели, расстановка, сохранение, реальный автоматический бой. После открытия класс объявляется на экране результата. Пока техника I уровня, без перевозки пехоты, экипажей и финального баланса. Счётчики разделяют пехоту и технику.
+- 16 волн: первые 12 получили разные заранее заданные позиции, понятные HP-ступени 80/100/110/120; 13–16 составляют вторую сюжетную главу «Конвой Союза», противник тоже имеет технику, HP по классу показано отдельно. Формулы старого боевого движка не менялись. Тестовый маршрут: 4 места после HQ II, две пехоты III, танк и БТР во второй главе. Награды 10+номер первой победы, старые значения сохранены.
 
-## Evidence
-Integrated candidate ec3294f8e66618d2e520d0b9bded528af05e7882 passed 15 regression suites and signed ARM64 APK CI run 51923844594. It did not yet include final visual polish, added language strings, or rebalanced tiers. The current iteration's CI must pass before sharing any new APK. Godot local regression of updated wave data, vehicle rendering, onboarding and locale passed. Real Android emulator test has been adapted for v0.3, pending completion. Physical phone V0.3 not tested.
+## Фактические проверки
+- [ARM64 APK v0.3.0-dev / code 8](https://github.com/79-lang/KliCon-Frontline/actions/runs/51925233515/artifacts/17903038796), исходный коммит bd9d7cad1a597e13ae117244feea3550ab3e1dbb.
+- 15 наборов тестов, 1280 независимых тестовых боёв: побед по 80 испытаний на волну [76,80,69,74,78,56,80,69,80,80,73,80,57,41,65,49]. Это не гарантия побед. E2E реально прошёл 16 новых волн, 21 бой с поражениями и повтором, 197 монет после кампании.
+- [38 реальных Godot-скриншотов](https://github.com/79-lang/KliCon-Frontline/actions/runs/51925233515/artifacts/17903197175) при 405×720 и 360×800. Сюжет, настройки, смешанная армия, выбор волн и смешанные противники видны.
+- [Android 15 x86_64 smoke предыдущего игрового коммита 080d0c3](https://github.com/79-lang/KliCon-Frontline/actions/runs/51924317104/artifacts/17903271837) прошёл обучение, выбор языка, первую победу, покупку, реальные свайпы, перезапуски и две страницы волн. Новая расширенная Android-проверка тех компонентов и реальных разблокировок 4/6 запущена. Не утверждать, что ARM64 APK проверен на телефоне без проверки владельцем.
+
+## Установка
+Отдельный пакет `com.klicon.frontline.v03` оставляет v0.2 и её данные нетронутыми; новый профиль начинается с 10 монет. Не удаляй старую игру. При смене debug-ключа между сборками нельзя установить поверх ранее установленного v0.3 без совместимой подписи; не удаляй данные. Потребуется отдельный способ стабильной подписи/переноса прогресса в дальнейшей разработке. Не публиковать без решения владельца.
