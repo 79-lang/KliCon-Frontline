@@ -15,11 +15,11 @@ The GitHub repository is the single source for code and assets. The untouched v0
 - Upgrades (army development) and Development (base/HQ) are separate. Retain existing bottom navigation.
 - Owner wants a maximum of six visible infantry figures per squad, with eventual actual strength up to 30. Do not silently reinterpret old research or change combat math. The exact HQ cap and costs beyond the current baseline, levels, unlock criteria, enemy waves and balance are unfinished decisions.
 
-## Current milestone: v0.2 mobile vertical slice / Art Direction
+## Archived v0.2 milestone: mobile vertical slice / Art Direction
 
 The owner approved temporary focus on visual quality instead of adding many new systems. Prioritize a working small slice ahead of mass content production. Art Direction candidates from UI/UX and Game Artist are distinct packs; both propose detailed pixel art at 96×96. The UI/UX Detailed B sample is available as a static side-by-side in-game comparison and has been rendered at 405×720 and 360×800. It is not owner-approved for production. Confirm on the actual phone before replacing the production pipeline. Preserve the current battle/deployment scale until tested. Original fictional assets; no copying game assets from other games.
 
-### Overnight priorities (26 December)
+### Past overnight priorities (26 December)
 1. Maintain reproducible Android debug export with the same engine; verify all test files and APK signature.
 2. Improve the playable existing loop and readability within the current UI, not a broad rewrite. Keep changes small, test each, and retain old gameplay compatibility. Prefer clear feedback, drag/drop usability, readable six-figure formation preview, and a meaningful rewards/upgrades flow only if the implementation is coherent and validated.
 3. Test one infantry art sample in-context, not ten equipment levels or full army sprite production. Do not label static art as animated or phone-tested.
@@ -27,15 +27,15 @@ The owner approved temporary focus on visual quality instead of adding many new 
 
 ## Current handoff
 
-See `docs/TASK_BOARD_RU.md` for the PM/Artist/UI/UX/Balance/Dev responsibility split, gated task queue, and single-task template. See `docs/NIGHTLY_DEV_HANDOFF_RU.md` for the verified prototype scope and unresolved decisions. See `docs/NIGHTLY_PHONE_TEST_RU.md` for phone acceptance. The current 12-wave experiment uses infantry I–III and HQ I–II; no additional classes are playable. Do not mislabel provisional balance as an approved final design.
+See `docs/TASK_BOARD_RU.md` for the PM/Artist/UI/UX/Balance/Dev responsibility split, gated task queue, and single-task template. See `docs/NIGHTLY_DEV_HANDOFF_RU.md` for the verified prototype scope and unresolved decisions. See `docs/NIGHTLY_PHONE_TEST_RU.md` for phone acceptance. Those v0.2 references are historical. For the current branch see `docs/V03_DEV_RU.md`; v0.3 has 16 waves, playable infantry I–III, tanks/APCs I–II, language settings, tutorial, and adaptive deployment navigation. Do not mislabel provisional balance as an approved final design.
 
 ## Verification and delivery
 
-- Run `godot --headless --import`, then `godot --headless -s tests/<name>.gd` for `check`, `views`, `base`, `living`, `army`, `red_se`, `hq`, `progress_loop`, `campaign`, `deployment_save`, `campaign_e2e`. Add targeted tests for any changed behavior.
+- Run `godot --headless --import`, then `godot --headless -s tests/<name>.gd` for `check`, `views`, `base`, `living`, `army`, `red_se`, `hq`, `progress_loop`, `campaign`, `deployment_save`, `campaign_e2e`, `vehicles`, `campaign_layouts`, `onboarding`, `localization`, `vehicle_growth`, `save_transfer`. Add targeted tests for any changed behavior.
 - Check `.github/workflows/android-debug.yml` for the actual tested Android setup. CI temporarily sets ETC2/ASTC import and uses an isolated nightly package ID so stable installs are not replaced. Signing keys must not be committed. Debug builds are not production releases.
 - Never claim a successful build until the Actions workflow is green and the APK artifact exists. Never claim manual phone testing without real evidence.
 - Write narrow, reviewable commits. Include exact file paths, test results (pass/fail/not run), and remaining user-facing limitations when handing off.
 - Preserve the user's existing assets and project decisions. No bulk rewrites, unrelated features, purchases, or public release.
 
 ## v0.3: owner-approved development (26 December)
-Arman tested v0.2 on his actual Android phone and approved continuing. This branch is `dev/v0.3`; retain stable branches. Implement first playable tanks/APCs as fictional abstract units, authored wave layouts and visible HP, single wave title and paginated level selection, persistent navigation in deployment, story/tutorial and language switch RU/EN. Separate package com.klicon.frontline.v03 preserves earlier app data. Prototype stats, unlock milestones and UI proposals do not set final balance. All feature branches are independent; integrate and validate in dev/v0.3 before delivery.
+Arman tested v0.2 on his actual Android phone and approved continuing. This branch is `dev/v0.3`; retain stable branches. Implement first playable tanks/APCs as fictional abstract units, authored wave layouts and visible HP, single wave title and paginated level selection, persistent navigation in deployment, story/tutorial and language switch RU/EN. Separate package com.klicon.frontline.v03 preserves earlier app data. Arman granted creative freedom for reversible ideas and asked for intermediate reports. Current v0.3 changes also include two optional vehicle level-II upgrades, four extra mixed-enemy waves, read-only inspection of squad HP, adaptive original-size cells on tall screens, and optional validated local save transfer for future APKs. Prototype stats, unlock milestones and UI proposals do not set final balance. All numerical game combat data is fictional, not real technical specifications. Final art direction, personnel representation, later HQ progression, classes, larger campaign and world map still need decisions. All feature branches are independent; integrate and validate in dev/v0.3 before delivery.
