@@ -52,7 +52,6 @@ var FIGHT=Rect2(48,1582,984,128)
 const AGAIN=Rect2(180,1120,720,120)
 const NEXT=Rect2(180,970,720,120)
 const HOME=Rect2(180,1270,720,110)
-const INVEST=Rect2(180,1400,720,105)
 const VehicleRules=preload("../combat/vehicle_rules.gd")
 const VehicleActor=preload("vehicle_actor.gd")
 var r=VehicleRules.merge(preload("../data/rules.json").data)
@@ -323,7 +322,7 @@ func touch(id,down,p):
 		pointer_moved=false
 		origin=p
 		finger=p
-		if modal!="" or onboarding.active:
+		if modal!="" or (onboarding.active and not onboarding.allow_drag(self,p)):
 			return
 		focus_key=Nav.hit(p,nav_offset()) if screen in ["base","upgrades","development","deploy"] else ""
 		if screen=="base" and focus_key=="":
@@ -403,8 +402,10 @@ func drop(p):
 		hint="Невозможно разместить отряд"
 
 func commit_formation(proposed):
+	var before=team.duplicate(true)
 	if progress.save_team(proposed,r):
 		team=proposed
+		onboarding.formation_changed(self,before)
 		hint=""
 		return true
 	hint="Не удалось сохранить расстановку"
@@ -473,14 +474,7 @@ func click(p):
 				wave_page=floori(wave/50.0)
 				modal="wave_picker"
 		"result":
-			var invest=recommended_investment()
-			if INVEST.has_point(p) and not invest.is_empty():
-				clear_view()
-				screen=invest.screen
-				hint=""
-				onboarding.maybe_start(self,screen)
-				queue_redraw()
-			elif AGAIN.has_point(p):
+			if AGAIN.has_point(p):
 				deploy(wave)
 			elif HOME.has_point(p):
 				clear_view()
@@ -846,14 +840,11 @@ func draw_result():
 		tile(NEXT,("CAMPAIGN COMPLETE" if locale.language=="en" else "КАМПАНИЯ ПРОЙДЕНА")+" • %d/%d"%[progress.cleared,r.waves.size()],false,true,37)
 	tile(AGAIN,"ПОВТОРИТЬ",not can_next())
 	tile(HOME,"НА БАЗУ",false)
-	var invest=recommended_investment()
-	if not invest.is_empty():
-		tile(INVEST,invest.label,true,true,39)
 	var letter=milestone_message()
 	if not letter.is_empty() and hint=="":
-		panel(Rect2(115,1517,850,97),Color("162f42"),Color("547a91"))
-		label(125,1552,830,letter[0],34,GOLD)
-		label(125,1592,830,letter[1], 30,WHITE)
+		panel(Rect2(115,1410,850,148),Color("162f42"),Color("547a91"))
+		label(125,1464,830,letter[0],34,GOLD)
+		label(125,1518,830,letter[1],30,WHITE)
 	else:
 		label(92,1545,896,hint if hint!="" else "Баланс: %d ●"%progress.coins,33,RED if hint!="" else BLUE)
 		label(92,1590,896,result_help(),30,BLUE)
