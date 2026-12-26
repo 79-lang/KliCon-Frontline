@@ -48,6 +48,8 @@ jobs:
           fi
           test -x "$sdkroot/platform-tools/adb"
           printf '%s\n%s\n' "$(dirname "$manager")" "$sdkroot/platform-tools" >> "$GITHUB_PATH"
+          echo "ANDROID_AVD_HOME=$RUNNER_TEMP/frontline-avds" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/frontline-avds"
           echo "KVM and Android SDK tools available"
       - name: Install matching Godot and Android export templates
         shell: bash
@@ -74,7 +76,10 @@ jobs:
           set -euo pipefail
           image='system-images;android-35;google_apis;x86_64'
           sdkmanager --install emulator "$image"
-          printf 'no\n' | avdmanager create avd --force --name frontline-smoke --package "$image"
+          printf 'no\n' | avdmanager create avd --force --name frontline-smoke --path "$ANDROID_AVD_HOME/frontline-smoke.avd" --package "$image"
+          ls -la "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | tee "$RUNNER_TEMP/avds.txt"
+          grep -Fx frontline-smoke "$RUNNER_TEMP/avds.txt"
           "$ANDROID_HOME/emulator/emulator" -accel-check
       - name: Export isolated x86_64 smoke APK
         shell: bash
@@ -109,7 +114,10 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -avd frontline-smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on >"$RUNNER_TEMP/smoke/emulator.log" 2>&1 &
           emu=$!
           trap 'adb emu kill >/dev/null 2>&1 || true; kill "$emu" 2>/dev/null || true' EXIT
-          timeout 180 adb wait-for-device
+          if ! timeout 90 adb wait-for-device; then
+            tail -60 "$RUNNER_TEMP/smoke/emulator.log"
+            exit 1
+          fi
           booted=false
           for i in $(seq 1 90); do
             if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then
