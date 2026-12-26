@@ -14,7 +14,7 @@ func run():
 	root.add_child(ui)
 	ui.set_physics_process(false)
 	ui.click(ui.nav_point("Frontline"))
-	assert(ui.wave==16 and ui.progress.cleared==16 and ui.progress.coins==158 and ui.r.waves.size()==24)
+	assert(ui.wave==16 and ui.progress.cleared==16 and ui.progress.coins==158 and ui.r.waves.size()==32)
 	assert(ui.Waves.available(ui,16) and not ui.Waves.available(ui,17))
 	assert(ui.locale.text("ДОЛИНА СВЕТА • Связь восстановлена")=="ДОЛИНА СВЕТА • Связь восстановлена")
 	ui.locale.language="en"
@@ -44,9 +44,9 @@ func run():
 			assert(ui.progress.coins==coins and ui.progress.cleared==i)
 			ui.deploy(i)
 		assert(won)
-		coins+=11+i
+		coins+=ui.Progress.first_win_reward(ui.r,i)
 		assert(ui.progress.cleared==i+1 and ui.progress.coins==coins)
-	assert(ui.campaign_complete() and coins==402)
+	assert(not ui.campaign_complete() and ui.can_next() and coins==450)
 	assert(ui.result_help().begins_with("ДОЛИНА СВЕТА"))
 	ui.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))

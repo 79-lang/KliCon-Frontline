@@ -1,7 +1,10 @@
 {
   "unlock_after": {
     "tanks": 5,
-    "apc": 8
+    "apc": 8,
+    "artillery": 12,
+    "helicopters": 16,
+    "aircraft": 20
   },
   "classes": {
     "tanks": {
@@ -27,6 +30,30 @@
       },
       "2": {
         "body": "apc_token_ii",
+        "offsets": [
+          0
+        ]
+      }
+    },
+    "artillery": {
+      "1": {
+        "body": "artillery_token",
+        "offsets": [
+          0
+        ]
+      }
+    },
+    "helicopters": {
+      "1": {
+        "body": "helicopters_token",
+        "offsets": [
+          0
+        ]
+      }
+    },
+    "aircraft": {
+      "1": {
+        "body": "aircraft_token",
         "offsets": [
           0
         ]
@@ -57,6 +84,24 @@
       "armor": 5,
       "speed": 1.15,
       "weapon": "apc_game_ii"
+    },
+    "artillery_token": {
+      "hp": 130,
+      "armor": 0,
+      "speed": 0.55,
+      "weapon": "artillery_game"
+    },
+    "helicopters_token": {
+      "hp": 180,
+      "armor": 0,
+      "speed": 1.4,
+      "weapon": "helicopters_game"
+    },
+    "aircraft_token": {
+      "hp": 160,
+      "armor": 0,
+      "speed": 1.8,
+      "weapon": "aircraft_game"
     }
   },
   "weapons": {
@@ -99,10 +144,43 @@
       "low": 0.9,
       "spread": 0.2,
       "armor_scale": 100
+    },
+    "artillery_game": {
+      "damage": 46,
+      "accuracy": 0.75,
+      "period": 30,
+      "range": 3,
+      "ammo": 60,
+      "low": 0.9,
+      "spread": 0.2,
+      "armor_scale": 100
+    },
+    "helicopters_game": {
+      "damage": 31,
+      "accuracy": 0.75,
+      "period": 18,
+      "range": 2.4,
+      "ammo": 60,
+      "low": 0.9,
+      "spread": 0.2,
+      "armor_scale": 100
+    },
+    "aircraft_game": {
+      "damage": 43,
+      "accuracy": 0.75,
+      "period": 24,
+      "range": 3,
+      "ammo": 60,
+      "low": 0.9,
+      "spread": 0.2,
+      "armor_scale": 100
     }
   },
   "legacy_owned_after": {
     "tanks": 4,
-    "apc": 6
+    "apc": 6,
+    "artillery": 12,
+    "helicopters": 16,
+    "aircraft": 20
   }
 }

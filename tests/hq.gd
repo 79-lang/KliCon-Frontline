@@ -11,11 +11,11 @@ func run():
 	var path="user://test-hq15-only.json"
 	ui.progress.path=path
 	var f=FileAccess.open(path,FileAccess.WRITE)
-	f.store_string('{"schema":2,"levels":{"infantry":1},"coins":173,"cleared":2}')
+	f.store_string('{"schema":2,"levels":{"infantry":1},"coins":173,"cleared":5}')
 	f.close()
 	root.add_child(ui)
 	ui.set_physics_process(false)
-	assert(ui.progress.hq==1 and ui.progress.levels.infantry==1 and ui.progress.cleared==2)
+	assert(ui.progress.hq==1 and ui.progress.levels.infantry==1 and ui.progress.cleared==5)
 	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).schema==3)
 	ui.click(ui.nav_point("Upgrades"))
 	assert(ui.screen=="upgrades")

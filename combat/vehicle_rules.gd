@@ -13,7 +13,7 @@ static func unlock_after(key):
 # Rank eligibility is separate from ownership. Buy level I to deploy it.
 static func eligible(profile,key):
 	var wave=unlock_after(key)
-	return wave>0 and profile.cleared>=wave
+	return wave>0 and profile.cleared>=wave and profile.experience()>=wave*profile.XP_PER_WAVE
 
 # Earlier v0.3 profiles could already own tanks/APCs at waves 4/6. Accept
 # those legitimate owned classes without granting anything new on restore.

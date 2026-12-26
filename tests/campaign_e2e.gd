@@ -69,14 +69,14 @@ func run():
 			assert(ui.progress.coins==balance and ui.progress.cleared==i and ui.progress.reward==0)
 			tap(ui,ui.AGAIN.get_center())
 		assert(won and ui.progress.cleared==i+1)
-		balance+=11+i
-		assert(ui.progress.coins==balance and ui.progress.reward==11+i and ui.progress.experience()==100*(i+1))
+		balance+=ui.Progress.first_win_reward(ui.r,i)
+		assert(ui.progress.coins==balance and ui.progress.reward==ui.Progress.first_win_reward(ui.r,i) and ui.progress.experience()==150*(i+1) and ui.progress.first_victory)
 		print("E2E wave %02d cleared, balance %d, attempts %d"%[i+1,balance,attempts])
 		if i in [0,3,4,7,9]:
-			var invest=ui.recommended_investment()
-			assert(invest.screen==("development" if i==7 else "upgrades"))
-			tap(ui,ui.INVEST.get_center())
-			assert(ui.screen==invest.screen)
+			var target="Development" if i==7 else "Upgrades"
+			tap(ui,ui.HOME.get_center())
+			tap(ui,ui.nav_point(target))
+			assert(ui.screen==target.to_lower())
 			tap(ui,ui.Development.ACTION.get_center() if i==7 else ui.Upgrades.row_action({4:1,9:2}.get(i,0)).get_center())
 			assert(ui.Purchase.active(ui))
 			tap(ui,ui.Purchase.CONFIRM.get_center())
@@ -98,7 +98,7 @@ func run():
 			ui=open_game()
 			assert(ui.team==saved and ui.progress.coins==balance and ui.progress.cleared==i+1)
 		elif i==11:
-			assert(balance==60 and not ui.campaign_complete())
+			assert(balance==132 and not ui.campaign_complete())
 			assert(ui.result_help().begins_with("ГЛАВА II"))
 			tap(ui,ui.NEXT.get_center())
 			assert(ui.wave==12 and ui.screen=="deploy")
@@ -110,7 +110,7 @@ func run():
 		elif i<15:
 			tap(ui,ui.NEXT.get_center())
 			assert(ui.screen=="deploy" and ui.wave==i+1)
-	assert(not ui.campaign_complete() and ui.can_next() and balance==158)
+	assert(not ui.campaign_complete() and ui.can_next() and balance==254)
 	assert(ui.result_help().begins_with("КОНВОЙ СПАСЁН"))
 	assert(ui.progress.levels.infantry==3 and ui.progress.hq==2 and ui.progress.cleared==16)
 	tap(ui,ui.AGAIN.get_center())
@@ -119,16 +119,16 @@ func run():
 	var won_again=false
 	for repeat in 20:
 		won_again=fight(ui)==0
-		assert(ui.progress.coins==158 and ui.progress.reward==0)
+		assert(not ui.progress.first_victory and ui.progress.coins==balance+(ui.Progress.repeat_win_reward(15) if won_again else 0))
 		if won_again:
 			break
 		tap(ui,ui.AGAIN.get_center())
 	assert(won_again)
 	ui.free()
 	ui=open_game()
-	assert(ui.progress.cleared==16 and ui.progress.coins==158 and ui.team.size()==4)
+	assert(ui.progress.cleared==16 and ui.progress.coins==balance+ui.Progress.repeat_win_reward(15) and ui.team.size()==4)
 	ui.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
 	await process_frame
-	print("PASS full persisted campaign: 16 actual victories, purchases, loss, repeat, 158 coins, %d total battles"%attempts)
+	print("PASS full persisted campaign: 16 actual victories, purchases, loss, repeat, 254 coins before replay, %d total battles"%attempts)
 	quit()

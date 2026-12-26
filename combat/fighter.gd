@@ -22,6 +22,10 @@ func _init(index, squad, offset, stats, weapon):
 	level=int(squad.level)
 	x=squad.col+0.5+(offset[0] if offset is Array else offset)
 	y=squad.row+0.5+(offset[1]*(1 if side==0 else -1) if offset is Array else 0.0)
+	if class_id=="aircraft":
+		# Dedicated reserve slot starts on own half in the automatic battle.
+		x=2.5
+		y=0.5 if side==0 else 7.5
 	body=stats
 	gun=weapon
 	hp=body.hp

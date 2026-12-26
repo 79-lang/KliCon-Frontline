@@ -56,6 +56,35 @@ static func draw_unit(c,pos,key,team,size,unit_level=1,face_team=true):
 		pixel(c,pos,k,Rect2(2,0,1,1),gleam)
 		pixel(c,pos,k,Rect2(-6,5,3,1),hi)
 		pixel(c,pos,k,Rect2(3,5,3,1),hi)
+	elif key=="artillery":
+		# Distinct stylized long silhouette and hexagonal game badge.
+		pixel(c,pos,k,Rect2(-9,-3,18,9),dark)
+		pixel(c,pos,k,Rect2(-7,-5,14,10),mid)
+		pixel(c,pos,k,Rect2(-5,-4,10,2),hi)
+		pixel(c,pos,k,Rect2(-2,-11,4,9),dark)
+		pixel(c,pos,k,Rect2(-1,-11,2,8),hi)
+		pixel(c,pos,k,Rect2(-7,5,5,4),low)
+		pixel(c,pos,k,Rect2(2,5,5,4),low)
+		pixel(c,pos,k,Rect2(-7,7,4,1),gleam)
+		pixel(c,pos,k,Rect2(3,7,4,1),gleam)
+	elif key=="helicopters":
+		# Abstract floating sprite, broad light rotor cross and diamond body.
+		pixel(c,pos,k,Rect2(-4,-7,8,12),dark)
+		pixel(c,pos,k,Rect2(-3,-9,6,12),mid)
+		pixel(c,pos,k,Rect2(-2,-7,4,3),hi)
+		pixel(c,pos,k,Rect2(-1,3,2,8),low)
+		pixel(c,pos,k,Rect2(-5,9,10,2),hi)
+		pixel(c,pos,k,Rect2(-12,-2,24,2),gleam)
+		pixel(c,pos,k,Rect2(-1,-4,2,6),hi)
+	elif key=="aircraft":
+		# Original arcade jet-shape token, not a real model.
+		pixel(c,pos,k,Rect2(-2,-11,4,20),dark)
+		pixel(c,pos,k,Rect2(-1,-12,2,19),hi)
+		pixel(c,pos,k,Rect2(-5,-4,10,6),mid)
+		pixel(c,pos,k,Rect2(-9,-1,18,4),mid)
+		pixel(c,pos,k,Rect2(-12,2,24,2),hi)
+		pixel(c,pos,k,Rect2(-5,7,10,3),low)
+		pixel(c,pos,k,Rect2(-2,-7,4,2),gleam)
 	else:
 		# Taller transport silhouette with six squared side blocks,
 		# distinct from the tank even at preview size.

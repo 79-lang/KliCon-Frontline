@@ -16,6 +16,7 @@ func run():
 	var enemy=ui.foes.duplicate(true)
 	var migrated=JSON.parse_string(FileAccess.get_file_as_string(path))
 	assert(migrated.schema==3 and migrated.levels.infantry==2 and migrated.coins==219 and migrated.cleared==2)
+	var wallet=219
 	for level in [1,2]:
 		assert(ui.set_level("infantry",level))
 		assert(ui.team.all(func(s):return s.level==level))
@@ -23,7 +24,7 @@ func run():
 		var restored=ui.Progress.new()
 		restored.path=path
 		restored.restore(ui.r)
-		assert(restored.levels.infantry==level and restored.coins==219 and restored.cleared==2)
+		assert(restored.levels.infantry==level and restored.coins==wallet and restored.cleared==2)
 		assert(ui.Rail.state(ui,0)=="Unavailable")
 		var old=ui.point(0.5,1.5)
 		var new_pos=ui.point(3.5,3.5)
@@ -77,6 +78,7 @@ func run():
 					assert(actor.recoil==0)
 			assert(ui.view.fx.bursts.size()==ui.sim.log_entries.size())
 		ui._physics_process(1)
+		wallet+=ui.progress.reward
 		ui.click(ui.AGAIN.get_center())
 	assert(ui.foes==enemy)
 	for vertical in [false,true]:

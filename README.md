@@ -86,3 +86,8 @@ godot --headless -s tests/compare.gd -- cases.jsonl
 ## v0.5 development
 
 See [v0.5 Russian handoff](docs/V05_DEV_RU.md) for owner-tested feedback, current game balance, APC disembark, gray locked catalog, milestone letters, base facilities, Chapter III and save transfer. Debug development branch only; previous versions remain intact.
+
+
+## v0.6 development
+
+See [v0.6 handoff (Russian)](docs/V06_DEV_RU.md) for the camp reserve, linked facilities, replay economy, six playable classes and 32 authored waves. Independent debug install for a fresh-player test.

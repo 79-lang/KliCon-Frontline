@@ -3,9 +3,16 @@ extends RefCounted
 const COLS=5
 const ROWS=4
 const TOTAL_ROWS=ROWS*2
+const AIR_COL=-1
+
+static func air_cell(side):
+	return Vector2i(AIR_COL,side*ROWS)
+
+static func is_air_cell(col,row,side):
+	return Vector2i(col,row)==air_cell(side)
 
 static func cell_id(col,row):
-	return row*COLS+col
+	return COLS*TOTAL_ROWS+floori(float(row)/ROWS) if col==AIR_COL else row*COLS+col
 
 static func line(levels,side):
 	var out=[]
@@ -21,12 +28,17 @@ static func cost(team,r):
 	return total
 
 static func valid(team,side,r):
-	if team.is_empty() or team.size()>COLS*ROWS:
+	if team.is_empty() or team.size()>COLS*ROWS+1:
 		return false
 	var cells=[]
 	var ids=[]
 	for s in team:
-		if typeof(s.col)!=TYPE_INT or typeof(s.row)!=TYPE_INT or s.side!=side or s.col<0 or s.col>=COLS or s.row<ROWS*side or s.row>=ROWS*(side+1):
+		if typeof(s.col)!=TYPE_INT or typeof(s.row)!=TYPE_INT or s.side!=side:
+			return false
+		if s.class_id=="aircraft":
+			if not is_air_cell(s.col,s.row,side):
+				return false
+		elif s.col<0 or s.col>=COLS or s.row<ROWS*side or s.row>=ROWS*(side+1):
 			return false
 		if not r.classes.get(s.class_id,{}).has(str(s.level)):
 			return false

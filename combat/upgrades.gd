@@ -29,13 +29,14 @@ static func hq_unlock_wave(level):
 static func hq_quote(profile):
 	var n=profile.hq+1
 	var cost=HQ.data.get("offers",{}).get(str(n))
-	if profile.cleared<int(HQ.data.get("after_waves",{}).get(str(n),0)) or capacity(n)==0 or cost==null or int(cost)<0:
+	var gate=hq_unlock_wave(n)
+	if profile.cleared<gate or profile.experience()<gate*Progress.XP_PER_WAVE or capacity(n)==0 or cost==null or int(cost)<0:
 		return {}
 	return {"level":n,"cost":int(cost),"capacity":capacity(n),"affordable":profile.coins>=int(cost)}
 
 static func medical_quote(profile):
 	var n=profile.medical+1
-	if not profile.medical_available() or n>2 or (n==2 and profile.cleared<Progress.MEDICAL_UPGRADE):
+	if not profile.medical_available() or n>2 or (n==2 and (profile.cleared<Progress.MEDICAL_UPGRADE or profile.hq<2)):
 		return {}
 	var cost=12 if n==1 else 18
 	return {"level":n,"cost":cost,"bonus":n*2,"affordable":profile.coins>=cost}
@@ -81,12 +82,16 @@ static func apply_change(c,key,n,cost):
 	var next=c.team.duplicate(true)
 	var p=c.progress
 	var old_hq=p.hq
+	var old_logistics=p.logistics.snapshot()
 	var old_coins=p.coins
 	var old_levels=p.levels.duplicate()
 	if key=="hq":
 		if capacity(n)==0 or next.size()>capacity(n):
 			return false
 		p.hq=n
+		if n<old_hq:
+			p.logistics.personnel=mini(p.logistics.personnel,p.logistics.personnel_capacity(n))
+			p.logistics.wounded=mini(p.logistics.wounded,p.logistics.personnel)
 	else:
 		if not c.r.classes.get(key,{}).has(str(n)):
 			return false
@@ -97,6 +102,7 @@ static func apply_change(c,key,n,cost):
 	p.coins-=cost
 	if not p.save_team(next,c.r):
 		p.hq=old_hq
+		p.logistics.restore(old_logistics,old_hq)
 		p.coins=old_coins
 		p.levels=old_levels
 		return false

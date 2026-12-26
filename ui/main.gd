@@ -162,6 +162,11 @@ func begin():
 	if not Form.player(team,0,r,capacity(),progress.levels):
 		hint="Перенесите пехоту на поле"
 		return
+	if not progress.logistics.can_deploy(team,r,progress.hq):
+		if not progress.logistics.emergency_prepare(progress,team,r):
+			hint="Недостаточно готовых людей или запасов" if locale.language=="ru" else "Not enough ready personnel or supplies"
+			queue_redraw()
+			return
 	sim=Sim.new()
 	if sim.setup({"mode":"Defense","player_side":0,"teams":[team,foes],"capacity":capacity(),"levels":progress.levels,"seed":seed_rng.randi()},r):
 		clear_view()
@@ -172,7 +177,7 @@ func begin():
 		sim.ended.connect(finished,CONNECT_ONE_SHOT)
 
 func finished(result):
-	if not progress.accept(result,wave,sim.config.player_side,r):
+	if not progress.accept_logistics(result,wave,sim.config.player_side,r,sim,team):
 		hint="Прогресс не сохранён"
 	view.capture(sim)
 	celebration=0.75
@@ -270,9 +275,18 @@ func stats():
 func slot(i):
 	return Rail.slot(i,setup_growth if screen=="deploy" else 0.0)
 
+func air_slot():
+	return Rect2(20,480,210,220)
+
 func cell(p):
+	if air_slot().has_point(p) and progress.levels.get("aircraft",0)>0:
+		return Form.air_cell(0)
 	var q=(p-SETUP_GRID)/SETUP_CELL
-	return Vector2i(floori(q.x),Form.TOTAL_ROWS-1-floori(q.y))
+	var c=Vector2i(floori(q.x),Form.TOTAL_ROWS-1-floori(q.y))
+	# Locations outside the grid must never alias the special reserve slot.
+	if c.x<0:
+		return Vector2i(-99,-99)
+	return c
 
 func at(c):
 	for i in team.size():
@@ -328,7 +342,13 @@ func touch(id,down,p):
 	queue_redraw()
 
 func issue(c):
-	if not Rect2i(0,0,Form.COLS,Form.ROWS).has_point(c):
+	var air=c==Form.air_cell(0)
+	var is_plane=drag_class=="aircraft"
+	if air and not is_plane:
+		return "Aircraft only" if locale.language=="en" else "Только самолёт"
+	if is_plane and not air:
+		return "Use the air slot" if locale.language=="en" else "Используй авиаслот"
+	if not air and not Rect2i(0,0,Form.COLS,Form.ROWS).has_point(c):
 		return "Выберите клетку своей стороны"
 	if at(c)>=0:
 		return "Клетка занята"
@@ -387,7 +407,7 @@ func click(p):
 			transfer.click(self,p)
 		elif Purchase.active(self):
 			Purchase.click(self,p)
-		elif modal in ["Headquarters","Medical"]:
+		elif modal in ["Headquarters","Medical","Warehouse","Garage"]:
 			Info.click(self,p)
 		elif Info.CLOSE.has_point(p):
 			modal=""
@@ -555,9 +575,10 @@ func draw_rank_hud():
 	var next_threshold=progress.next_rank_xp()
 	var label_text=progress.rank_name(locale.language)
 	panel(Rect2(25,142,430,136),Color("0b172aea"),Color("485d72"))
-	label(34,190,412,label_text,36,GOLD)
+	preload("rank_badge.gd").draw(self,Rect2(43,151,70,70),progress.rank_index(),GOLD)
+	label(115,190,322,label_text,36,GOLD)
 	var xp_text=("%d / %d XP"%[experience,next_threshold]) if next_threshold>0 else ("%d XP"%experience)
-	label(34,230,412,xp_text,28,WHITE)
+	label(115,230,322,xp_text,28,WHITE)
 	var track=Rect2(46,245,388,12)
 	draw_rect(track,Color("344f69"))
 	var previous=Progress.RANKS[progress.rank_index()].xp
@@ -619,7 +640,19 @@ func draw_setup():
 	for s in foes+team:
 		if held and source>=0 and s==team[source]:
 			continue
-		group(point(s.col+0.5,s.row+0.5),s.level,s.side,s.class_id)
+		if s.class_id!="aircraft":
+			group(point(s.col+0.5,s.row+0.5),s.level,s.side,s.class_id)
+	if progress.levels.get("aircraft",0)>0:
+		var air=air_slot()
+		var air_index=at(Form.air_cell(0))
+		var active_air=held and cell(finger)==Form.air_cell(0)
+		panel(air,INK,(RED if issue(Form.air_cell(0))!="" else GOLD) if active_air else BLUE if air_index>=0 else Color("485d72"))
+		label(air.position.x,air.position.y+35,air.size.x,"AIR SLOT" if locale.language=="en" else "АВИАСЛОТ",29,GOLD)
+		if air_index>=0 and not (held and source==air_index):
+			group(air.get_center()+Vector2(0,12),team[air_index].level,0,"aircraft")
+		else:
+			label(air.position.x,air.position.y+122,air.size.x,"Drag aircraft" if locale.language=="en" else "Перетащи",26,BLUE)
+		label(air.position.x,air.end.y-18,air.size.x,"1 squad slot" if locale.language=="en" else "1 отряд штаба",22,WHITE)
 	Rail.draw(self)
 	if remove_alpha>0:
 		var removing=source>=0 and held and REMOVE_ZONE.has_point(finger)
@@ -643,14 +676,18 @@ func draw_setup():
 			vehicle_count+=1
 	strip(1450+setup_growth,nav_rect().position.y-1450-setup_growth)
 	var note=hint
-	if held and Rect2i(0,0,Form.COLS,Form.TOTAL_ROWS).has_point(cell(finger)):
+	if held and (Rect2i(0,0,Form.COLS,Form.TOTAL_ROWS).has_point(cell(finger)) or cell(finger)==Form.air_cell(0)):
 		note=issue(cell(finger))
 	if note!="":
 		panel(Rect2(185,152,850,64),Color("401e29"),RED)
 		label(185,198,850,note,34,RED)
-	label(36,1488+setup_growth,1008,deployment_help(),30,BLUE)
+	var reserve=progress.logistics.squad_personnel(team,r)
+	var readiness=("На поле %d чел. • Запасы %d/%d" if locale.language=="ru" else "Field %d personnel • Supplies %d/%d")%[reserve,progress.logistics.supplies,progress.logistics.supply_capacity()]
+	if not team.is_empty() and not progress.logistics.can_deploy(team,r,progress.hq):
+		readiness=("На поле %d чел. • Бесплатная подготовка" if locale.language=="ru" else "Field %d personnel • Free preparation")%reserve
+	label(36,1488+setup_growth,1008,readiness if not team.is_empty() else deployment_help(),30,BLUE)
 	for i in 3:
-		label(i*360,1542+setup_growth,360,["Отряды: %d/%d"%[counts[0],counts[1]],("Бойцы: %d" % infantry_count if vehicle_count==0 else "Пехота %d • Техника %d"%[infantry_count,vehicle_count]),"Свободно: %d"%counts[3]][i],42)
+		label(i*360,1542+setup_growth,360,["Отряды: %d/%d"%[counts[0],counts[1]],("Бойцы: %d" % infantry_count if vehicle_count==0 else "Пехота %d • Техника %d"%[infantry_count,vehicle_count]),("Готовы: %d" if locale.language=="ru" else "Ready: %d")%progress.logistics.ready_personnel()][i],42)
 	if team.is_empty():
 		tile(FIGHT,"РАЗМЕСТИ ОТРЯД",false,false,47)
 	else:
@@ -704,16 +741,16 @@ func draw_battle():
 		label(i*540,1750,540,["Свои","Противник"][i],41,[BLUE,RED][i])
 		label(i*540,1859,540,str(t.alive[i]),76)
 
-# First-win notifications are derived from the durable cleared counter plus the
-# reward for this battle. A replay, loss or failed save cannot repeat a letter.
+# Progress marks a successfully saved unique victory; repeat coins never award XP
+# or repeat a milestone letter.
 func first_victory():
-	return sim!=null and sim.result.get("winner_side") == 0 and progress.reward>0 and progress.cleared==wave+1
+	return sim!=null and sim.result.get("winner_side")==0 and progress.first_victory
 
 func milestone_class():
 	if not first_victory():
 		return ""
-	for key in ["tanks","apc"]:
-		if wave+1==VehicleRules.unlock_after(key) and progress.levels.get(key,0)==0:
+	for key in ["tanks","apc","artillery","helicopters","aircraft"]:
+		if wave+1==VehicleRules.unlock_after(key) and progress.levels.get(key,0)==0 and r.classes.get(key,{}).has("1"):
 			return key
 	return ""
 
@@ -722,16 +759,30 @@ func milestone_message():
 		return []
 	var en=locale.language=="en"
 	var key=milestone_class()
-	if key=="tanks":
-		return ["HEADQUARTERS • New class: Tanks","Buy Tank I in Upgrades to deploy it."] if en else ["ШТАБ • Новый класс: танки","Купи танк I в Улучшениях, чтобы выставить его."]
-	if key=="apc":
-		return ["HEADQUARTERS • New class: APCs","Buy APC I in Upgrades to deploy it."] if en else ["ШТАБ • Новый класс: БТР","Купи БТР I в Улучшениях, чтобы выставить его."]
-	if wave==0:
-		return ["HEADQUARTERS • First victory","The wave selector is now available."] if en else ["ШТАБ • Первая победа","Теперь доступен выбор волн."]
-	if wave+1==Progress.MEDICAL_UNLOCK:
-		return ["HEADQUARTERS • Medical station unlocked","Visit Base to open a supply grant per new victory."] if en else ["ШТАБ • Доступен медпункт","Открой на базе: бонус снабжения за новые победы."]
-	if wave+1==Progress.MEDICAL_UPGRADE and progress.medical==1:
-		return ["HEADQUARTERS • Medical station II","A new supply upgrade is available at Base."] if en else ["ШТАБ • Медпункт II","На базе доступно улучшение снабжения."]
+	match key:
+		"tanks":
+			return ["HEADQUARTERS • Tanks unlocked","Buy Tank I in Upgrades; this opens the garage."] if en else ["ШТАБ • Доступны танки","Купи танк I в Улучшениях: откроется гараж."]
+		"apc":
+			return ["HEADQUARTERS • APCs unlocked","Buy APC I in Upgrades to deploy it."] if en else ["ШТАБ • Доступны БТР","Купи БТР I в Улучшениях, чтобы выставить его."]
+		"artillery":
+			return ["HEADQUARTERS • Artillery unlocked","Buy Artillery I in Upgrades (HQ II)."] if en else ["ШТАБ • Доступна артиллерия","Купи артиллерию I в Улучшениях (штаб II)."]
+		"helicopters":
+			return ["HEADQUARTERS • Helicopters unlocked","Buy Helicopter I in Upgrades (HQ III)."] if en else ["ШТАБ • Доступны вертолёты","Купи вертолёт I в Улучшениях (штаб III)."]
+		"aircraft":
+			return ["HEADQUARTERS • Aircraft unlocked","Buy Aircraft I in Upgrades (HQ IV)."] if en else ["ШТАБ • Доступны самолёты","Купи самолёт I в Улучшениях (штаб IV)."]
+	match wave+1:
+		1:
+			return ["HEADQUARTERS • First victory","Choose past waves for repeat coin rewards."] if en else ["ШТАБ • Первая победа","Выбирай пройденные волны и получай монеты."]
+		2:
+			return ["HEADQUARTERS • Manage your camp","30 people ≠ 3 slots. Three Infantry III use 9."] if en else ["ШТАБ • Лагерь и отряды","30 людей ≠ 3 места. Три пехоты III = 9 бойцов."]
+		3:
+			return ["HEADQUARTERS • Resupply","Medical station heals; warehouse restocks."] if en else ["ШТАБ • Снабжение","Медпункт лечит, склад пополняет запасы."]
+		4:
+			return ["HEADQUARTERS • Recruitment","Recruit at HQ; upgrades increase capacity."] if en else ["ШТАБ • Пополнение армии","Нанимай в штабе; улучшай вместимость."]
+		6:
+			return ["HEADQUARTERS • Medical upgrade","Learn more at the medical station on Base."] if en else ["ШТАБ • Улучшение медпункта","Узнай подробности в медпункте на базе."]
+		10:
+			return ["HEADQUARTERS • Facility upgrades","HQ II enables medical station II."] if en else ["ШТАБ • Развитие базы","Штаб II открывает медпункт II."]
 	var chapter=preload("../combat/campaign.gd").chapter_message(wave)
 	var rank=Progress.RANKS[progress.rank_index()]
 	if rank.xp>0 and progress.experience()==rank.xp:
@@ -745,7 +796,7 @@ func result_help():
 		var chapter=preload("../combat/campaign.gd").chapter_message(wave)
 		if first_victory() and chapter!="":
 			return chapter
-		return "Бойцы восстановлены • повтор бесплатный"
+		return "Repeat wins earn coins without XP." if locale.language=="en" else "За повторную победу — монеты, без опыта."
 	if team.size()<capacity():
 		return "Добавь отряды: свободно %d • повтор бесплатный"%(capacity()-team.size())
 	if not recommended_investment().is_empty():
@@ -765,7 +816,7 @@ func draw_result():
 		label(x,622,410,["Свои","Противник"][i],42,[BLUE,RED][i])
 		label(x,693,410,"Выжили   %d"%t.alive[i],39)
 		label(x,758,410,"Потери   %d"%t.lost[i],39)
-	label(92,895,896,("%s    +%d XP"%[progress.rank_name(locale.language),Progress.XP_PER_WAVE if progress.reward>0 else 0]),40,GOLD if progress.reward>0 else BLUE)
+	label(92,895,896,("%s    +%d XP"%[progress.rank_name(locale.language),Progress.XP_PER_WAVE if first_victory() else 0]),40,GOLD if progress.reward>0 else BLUE)
 	label(92,945,896,"НАГРАДА: +%d ●"%progress.reward,34,GOLD if progress.reward>0 else BLUE)
 	if can_next():
 		tile(NEXT,"СЛЕДУЮЩАЯ ВОЛНА",true)

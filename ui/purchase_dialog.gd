@@ -1,6 +1,6 @@
 extends RefCounted
 const Service=preload("../combat/upgrades.gd")
-const TITLES={"hq":"ШТАБ","infantry":"ПЕХОТА","tanks":"ТАНКИ","apc":"БТР","medical":"МЕДПУНКТ"}
+const TITLES={"hq":"ШТАБ","infantry":"ПЕХОТА","tanks":"ТАНКИ","apc":"БТР","artillery":"АРТИЛЛЕРИЯ","helicopters":"ВЕРТОЛЁТЫ","aircraft":"САМОЛЁТЫ","medical":"МЕДПУНКТ","warehouse":"СКЛАД","garage":"ГАРАЖ"}
 const CONFIRM=Rect2(130,1100,820,125)
 const CANCEL=Rect2(130,1250,820,125)
 
@@ -8,6 +8,8 @@ static func active(c):
 	return c.modal.begins_with("purchase_") and TITLES.has(c.modal.trim_prefix("purchase_"))
 
 static func quote(c,key):
+	if key in ["warehouse","garage"]:
+		return c.progress.logistics.upgrade_quote(c.progress,key)
 	return Service.medical_quote(c.progress) if key=="medical" else (Service.hq_quote(c.progress) if key=="hq" else Service.quote(c.progress,c.r,key))
 
 static func request(c,key):
@@ -29,7 +31,11 @@ static func click(c,p):
 	elif CONFIRM.has_point(p):
 		var key=c.modal.trim_prefix("purchase_")
 		c.modal=""
-		var ok=Service.purchase_medical(c) if key=="medical" else (Service.purchase_hq(c) if key=="hq" else Service.purchase(c,key))
+		var ok=false
+		if key in ["warehouse","garage"]:
+			ok=c.screen in ["base","development"] and c.progress.logistics.purchase_upgrade(c.progress,key)
+		else:
+			ok=Service.purchase_medical(c) if key=="medical" else (Service.purchase_hq(c) if key=="hq" else Service.purchase(c,key))
 		if not ok:
 			c.hint="Покупка не выполнена. Монеты сохранены"
 	c.queue_redraw()
@@ -40,11 +46,15 @@ static func draw_dialog(c):
 	c.draw_rect(c.modal_backdrop(),Color("010914d9"))
 	c.panel(Rect2(78,490,924,940),Color("0b192d"))
 	c.label(95,585,890,"ПОДТВЕРЖДЕНИЕ",49,c.GOLD)
-	c.label(95,672,890,"MEDICAL" if key=="medical" and c.locale.language=="en" else TITLES[key],55)
+	c.label(95,672,890,{"medical":"MEDICAL","warehouse":"WAREHOUSE","garage":"GARAGE"}.get(key,TITLES[key]) if c.locale.language=="en" else TITLES[key],55)
 	if not offer.is_empty():
-		var old=c.progress.medical if key=="medical" else (c.progress.hq if key=="hq" else c.progress.levels[key])
+		var old=1 if key in ["warehouse","garage"] else (c.progress.medical if key=="medical" else (c.progress.hq if key=="hq" else c.progress.levels[key]))
 		c.label(95,755,890,"Открыть уровень %d"%offer.level if old==0 else "Уровень %d → %d"%[old,offer.level],51,c.GOLD)
-		if key=="medical":
+		if key=="warehouse":
+			c.label(95,844,890,"Supply capacity: 100 → 125" if c.locale.language=="en" else "Ёмкость склада: 100 → 125",41)
+		elif key=="garage":
+			c.label(95,844,890,"Readiness loss −25%" if c.locale.language=="en" else "Потеря готовности −25%",41)
+		elif key=="medical":
 			c.label(95,844,890,("Supply grant: +%d → +%d ●" if c.locale.language=="en" else "Бонус снабжения: +%d → +%d ●")%[c.progress.medical_bonus(),offer.bonus],41)
 		elif key in ["hq","infantry"]:
 			var before=c.capacity() if key=="hq" else c.r.classes.infantry[str(old)].offsets.size()

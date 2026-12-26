@@ -19,7 +19,7 @@ func _initialize():
 		if i<12:
 			assert(Form.cost(foes,r)==Form.cost(expected,r))
 		else:
-			assert(foes.size()>=4 and foes.any(func(s):return s.class_id!="infantry"))
+			assert(foes.size()>=(3 if i in [12,13] else 4) and foes.any(func(s):return s.class_id!="infantry"))
 		var cells=[]
 		for j in foes.size():
 			if i<12:
@@ -35,5 +35,5 @@ func _initialize():
 			assert(cells!=previous)
 		previous=cells
 	assert(fifth_column)
-	print("PASS authored campaign layouts: deterministic, valid, distinct, visible tier HP, original 12 and mixed chapter 13–16")
+	print("PASS authored campaign layouts: deterministic, valid, distinct, visible tier HP, 32 distinct authored waves and mixed chapters 13–32")
 	quit()

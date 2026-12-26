@@ -35,7 +35,7 @@ func run():
 	await snap("01_Base")
 	tap(ui.Map.MEDICAL_AREA[1].get_center())
 	assert(ui.modal=="Medical")
-	await snap("32_Medical_Locked")
+	await snap("32_Medical_Upgrade_Locked")
 	tap(ui.Info.CLOSE.get_center())
 	ui.onboarding.auto_enabled=true
 	ui.replay_tutorial()
@@ -127,6 +127,9 @@ func run():
 	assert(ui.onboarding.active and ui.onboarding.lesson=="facility")
 	await snap("29_HQ_Tutorial")
 	tap(ui.onboarding.skip_rect().get_center())
+	await snap("36_HQ_Rank_Locked")
+	# Sandbox visual preview of the earned HQ II unlock; actual progression is tested separately.
+	ui.progress.cleared=5
 	await snap("08_HQ_Affordable")
 	tap(ui.Info.HQ_ACTION.get_center())
 	tap(ui.Purchase.CONFIRM.get_center())
@@ -199,5 +202,59 @@ func run():
 	tap(ui.Purchase.CONFIRM.get_center())
 	assert(ui.progress.medical==1)
 	await snap("35_Medical_Improved")
+	# The next screens use a sandbox projection of legitimate later unlocks.
+	ui.progress.cleared=12
+	ui.progress.coins=120
+	ui.progress.logistics.supplies=45
+	ui.progress.logistics.vehicle_readiness=40
+	tap(ui.Map.WAREHOUSE_AREA[1].get_center())
+	assert(ui.modal=="Warehouse")
+	await snap("37_Warehouse")
+	tap(ui.Info.HQ_ACTION.get_center())
+	assert(ui.Purchase.active(ui))
+	tap(ui.Purchase.CONFIRM.get_center())
+	assert(ui.progress.logistics.warehouse_level==2)
+	tap(ui.Map.WAREHOUSE_AREA[1].get_center())
+	tap(ui.Info.SERVICE_ACTION.get_center())
+	assert(ui.progress.logistics.supplies==125)
+	await snap("38_Warehouse_II")
+	tap(ui.Info.CLOSE.get_center())
+	tap(ui.Map.GARAGE_AREA[1].get_center())
+	assert(ui.modal=="Garage")
+	await snap("39_Garage")
+	tap(ui.Info.HQ_ACTION.get_center())
+	assert(ui.Purchase.active(ui))
+	tap(ui.Purchase.CONFIRM.get_center())
+	assert(ui.progress.logistics.garage_level==2)
+	tap(ui.Map.GARAGE_AREA[1].get_center())
+	tap(ui.Info.SERVICE_ACTION.get_center())
+	await snap("40_Garage_II")
+	tap(ui.Info.CLOSE.get_center())
+	ui.progress.cleared=20
+	ui.progress.coins=400
+	assert(ui.debug_hq(4))
+	tap(ui.Map.AREAS.Headquarters[1].get_center())
+	assert(ui.modal=="Headquarters")
+	await snap("41_HQ_IV_Camp")
+	tap(ui.Info.SERVICE_ACTION.get_center())
+	tap(ui.Info.CLOSE.get_center())
+	tap(ui.nav_point("Upgrades"))
+	await snap("42_New_Classes")
+	for i in range(3,6):
+		tap(ui.Upgrades.row_action(i).get_center())
+		assert(ui.Purchase.active(ui))
+		tap(ui.Purchase.CONFIRM.get_center())
+		assert(ui.progress.levels[ui.Rail.ORDER.data.order[i]]==1)
+	ui.deploy(20)
+	for pair in [[3,ui.point(2.5,1.5)],[4,ui.point(3.5,1.5)],[5,ui.air_slot().get_center()]]:
+		ui.touch(0,true,ui.slot(pair[0]).get_center())
+		ui.touch(0,false,pair[1])
+	assert(ui.team.size()==6)
+	await snap("43_Air_Slot")
+	ui.begin()
+	assert(ui.screen=="battle")
+	for step in 20: ui._physics_process(0.05)
+	assert(ui.screen=="battle")
+	await snap("44_New_Class_Battle")
 	print("PASS graphical captures")
 	quit()

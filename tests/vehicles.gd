@@ -29,7 +29,7 @@ func run():
 	for i in 8:
 		assert(ui.progress.accept({"winner_side":0},i,0,ui.r))
 		assert(ui.progress.levels.tanks==0 and ui.progress.levels.apc==0)
-		assert(ui.progress.experience()==(i+1)*100)
+		assert(ui.progress.experience()==(i+1)*150)
 		assert(ui.Service.quote(ui.progress,ui.r,"tanks").is_empty()==(i<4))
 		assert(ui.Service.quote(ui.progress,ui.r,"apc").is_empty()==(i<7))
 		assert(not ui.Rail.visible_class(ui,1) and not ui.Rail.visible_class(ui,2))
@@ -89,7 +89,7 @@ func run():
 	f.close()
 	ui=open_game()
 	assert(ui.progress.levels.tanks==0 and ui.progress.levels.apc==0 and ui.progress.levels.infantry==3)
-	assert(ui.progress.experience()==800 and ui.progress.rank()=="sergeant")
+	assert(ui.progress.experience()==1200 and ui.progress.rank()=="sergeant")
 	assert(not ui.Service.quote(ui.progress,ui.r,"tanks").is_empty() and not ui.Service.quote(ui.progress,ui.r,"apc").is_empty())
 	assert(ui.progress.coins==42 and ui.team.size()==1 and ui.team[0].col==1)
 	ui.free()

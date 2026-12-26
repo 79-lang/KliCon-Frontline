@@ -6,22 +6,22 @@ const EARLY_WINS=3
 const LESSONS={
 	"base":[
 		{"ru":["Добро пожаловать!","Твой гарнизон охраняет дорогу через каньон.","Развивай базу и открой путь конвою."],"en":["Welcome!","Your garrison guards the canyon road.","Develop your base and open the convoy route."]},
-		{"ru":["Монеты и армия","Слева вверху — баланс монет.","Справа — число отрядов и их лимит.","Штаб поможет увеличить вместимость.","Под монетами — звание и опыт."],"en":["Coins and army","Your coin balance is in the upper left.","On the right: squads and their capacity.","Headquarters can raise the capacity.","Your rank and XP are shown below."]},
+		{"ru":["Монеты и армия","Слева вверху — баланс монет.","Лимит отрядов и люди в лагере — разные вещи.","Начальный лагерь: 30 человек, 3 места отрядов.","Под монетами — звание и опыт."],"en":["Coins and army","Your coin balance is in the upper left.","Squad slots and camp personnel are separate.","Starting camp: 30 people, 3 squad slots.","Your rank and XP are shown below."]},
 		{"ru":["Главное меню","Нижняя панель открывает разделы игры.","Коснись объекта базы, чтобы узнать о нём.","Другие возможности откроются позже."],"en":["Main menu","The bottom bar opens the game sections.","Tap a base facility to learn about it.","New features will become available later."]}
 	],
 	"deploy":[
 		{"ru":["Расстановка","Слева находятся доступные отряды.","Перетащи отряд на свободную синюю клетку.","Удерживай отряд, чтобы переместить или снять.","Короткое касание покажет характеристики."],"en":["Deployment","Available squads are on the left.","Drag a squad to a free blue cell.","Hold a squad to move or remove it.","Tap a squad to view its details."]},
-		{"ru":["Волны","Нажми «В бой», когда армия готова.","Бой идёт автоматически, первая победа","даёт монеты и опыт; повтор бесплатный.","После первой победы доступен выбор волн."],"en":["Waves","Tap Fight when your army is ready.","Combat runs automatically. A first victory","earns coins and XP; retries are free.","The wave selector opens after the first win."]}
+		{"ru":["Волны","Нажми «В бой», когда армия готова.","Бой идёт автоматически, первая победа","даёт монеты и опыт; повтор приносит монеты.","После первой победы доступен выбор волн."],"en":["Waves","Tap Fight when your army is ready.","Combat runs automatically. A first victory","earns coins and XP; repeat wins earn coins.","The wave selector opens after the first win."]}
 	],
 	"upgrades":[
-		{"ru":["Улучшения войск","Здесь открывают и усиливают отряды.","Коснись информации, чтобы сравнить уровни.","На улучшения тратятся монеты."],"en":["Unit upgrades","Unlock and improve squads here.","Tap information to compare levels.","Upgrades cost coins."]},
+		{"ru":["Улучшения войск","Здесь открывают и усиливают отряды.","Коснись информации, чтобы сравнить уровни.","Три отряда пехоты III = 9 бойцов.","На улучшения тратятся монеты."],"en":["Unit upgrades","Unlock and improve squads here.","Tap information to compare levels.","Three Infantry III squads use 9 people.","Upgrades cost coins."]},
 		{"ru":["Новые классы","Повышай звание, чтобы открывать классы.","Когда класс станет доступен, открой его здесь.","Затем его можно поставить на поле."],"en":["New classes","Raise your rank to gain access to new classes.","Unlock an available class here first.","Then place it on the battlefield."]}
 	],
 	"development":[
-		{"ru":["Развитие","Здесь появятся новые возможности базы.","Становись сильнее и открывай новые разделы."],"en":["Development","New base features will appear here.","Become stronger and discover more sections."]}
+		{"ru":["Развитие","На базе обслуживай армию: лечи и пополняй.","Гараж откроется после покупки техники.","Улучшения открываются постепенно."],"en":["Development","Use Base to heal and restock your army.","The garage opens after buying a vehicle.","Facility upgrades unlock as you progress."]}
 	],
 	"facility":[
-		{"ru":["Штаб","Уровень штаба определяет лимит отрядов.","Коснись улучшения, когда хватает монет.","После повышения можно выставить больше войск."],"en":["Headquarters","HQ level determines your squad limit.","Upgrade when you have enough coins.","A higher level lets you deploy more squads."]}
+		{"ru":["Штаб","Уровень штаба определяет лимит отрядов.","Здесь нанимают людей в свободные места лагеря.","Улучшение расширяет лагерь и число отрядов."],"en":["Headquarters","HQ level determines your squad limit.","Recruit people into available camp spaces here.","Upgrades expand your camp and squad slots."]}
 	]
 }
 var active=false
