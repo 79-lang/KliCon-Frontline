@@ -4,14 +4,16 @@
 
 KliCon Frontline is an original, portrait-first Android strategy game built with Godot 4.8 and GDScript. The player deploys squads on a 5×4 grid, watches automatic battles on a combined 5×8 field, wins rewards and improves the army. Longer-term goals include a living base and world conquest; these are outside the first mobile vertical slice.
 
+**Current lineage: `dev/v0.7`.** Start subsequent feature work from its latest verified head after checking for product changes; the last verified gameplay commit is `f7be0a1d8c2786417863796478784d7cdf0b6e99`. Read [current handoff](docs/V07_DEV_RU.md), [owner decisions](docs/GAME_DESIGN_BASELINE_RU.md), and [task board](docs/TASK_BOARD_RU.md) before planning. Later owner feedback supersedes archived milestones below. New APKs are separate clean installs, not mandatory migrations.
+
 The GitHub repository is the single source for code and assets. The untouched v0.1.5 import is on `main` (commit `3c3f3070c18a5eaa74d9f78cb5b060793a07bc39`). Keep that branch stable. Overnight development is isolated in `overnight/v0.2`; `ci/android-debug` holds the independently validated baseline Android build. Do not merge or publish releases without the owner's decision.
 
 ## Established mechanics to preserve
 
 - Portrait 1080×1920 design reference. Drag and drop units onto any of the 20 cells (HQ capacity remains unchanged); retain deployment positions when upgrading class level.
 - Automatic battle, separate simulation and visualization, individual soldier health, controlled randomness; no player micromanagement in combat.
-- Global level of each class, no purchase of individual copies, free restoration between battles, army capacity determined by HQ, not a separate personnel limit.
-- Six planned classes: infantry, tank, APC, artillery, helicopter, aircraft. Only existing functional classes should be represented as playable; locked classes must not pretend to work.
+- Global level of each class, no purchase of individual copies, timed free camp recovery between battles (recruitment, healing and common supplies), HQ determines both field squad slots and separate camp personnel capacity. Garage recovery is currently aggregate.
+- Six currently playable fictional classes: infantry, tank, APC, artillery, helicopter, aircraft. Only existing functional classes should be represented as playable; locked classes must not pretend to work.
 - Upgrades (army development) and Development (base/HQ) are separate. Retain existing bottom navigation.
 - Owner wants a maximum of six visible infantry figures per squad, with eventual actual strength up to 30. Do not silently reinterpret old research or change combat math. The exact HQ cap and costs beyond the current baseline, levels, unlock criteria, enemy waves and balance are unfinished decisions.
 
