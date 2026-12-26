@@ -32,6 +32,8 @@
 >
 > - **Latest Android emulator verification (07:06 Yerevan):** the same final gameplay code, with a separate x86_64 test package, passed real Android 15 touch interactions: first victory, confirmed Infantry II purchase, force-stop/relaunch, drag an existing squad to an empty cell, remove it, re-place it from the rail, and relaunch with the identical new placement. Wallet, level, HQ, and cleared wave stayed unchanged during the formation edits. [12 actual Android screenshots and genuine saved profiles](https://github.com/79-lang/KliCon-Frontline/actions/runs/51887461545/artifacts/17888721455). No physical ARM64 phone test yet.
 >
+> - **Visual acceptance evidence (08:13 Yerevan):** the final code was also opened at both 720×1600 (20:9) and 720×1280 (9:16) on Android 15 x86_64; the static A/B preview and base/HQ screens were visually inspected, and opening them did not change the saved profile. The 96×96 sample is more detailed in the 4× zoom but at battle scale the advantage is subtle; the owner must choose. [16 actual Android screenshots and profile evidence](https://github.com/79-lang/KliCon-Frontline/actions/runs/51894332182/artifacts/17891336247). A previous fresh emulator run timed out while launching, so the smoke workflow now has bounded process-start polling and collects failure diagnostics; the subsequent full run passed. No source/gameplay changes after the signed ARM64 export.
+>
 > **Next:** owner tests the attached ARM64 phone APK and approves art direction before broader art or new classes.
 
 # KliCon Frontline · 0.1.5 · Animated Combat & Army Management
