@@ -27,7 +27,7 @@ Base → Frontline → arrange squads (4×4) → automatic battle (4×8) → fir
 
 ## Verification
 
-11 regression suites green: `check views base living army red_se hq progress_loop campaign deployment_save campaign_e2e`. Independent 960 seeded campaign trials; 14 real battles in complete E2E route (one loss, 12 first victories, one repeat), confirmed purchases, restart, 99 coins at end. 22 actual Godot graphical captures at 405×720 and 360×800. Signed APK (v2/v3), package/version/ARM64/minSdk 24 confirmed. Android phone and emulator not tested. Do not confuse simulation samples with a guaranteed player win or render FPS.
+11 regression suites green: `check views base living army red_se hq progress_loop campaign deployment_save campaign_e2e`. Independent 960 seeded campaign trials; 14 real battles in complete E2E route (one loss, 12 first victories, one repeat), confirmed purchases, restart, 99 coins at end. 22 actual Godot graphical captures at 405×720 and 360×800. Signed APK (v2/v3), package/version/ARM64/minSdk 24 confirmed. Separate Android 15 x86_64 emulator smoke passed at 05:45; the process launched, remained foreground, and the screenshot showed the battle result after taps. [Evidence](https://github.com/79-lang/KliCon-Frontline/actions/runs/51879001362/artifacts/17884901588). First-run immersive-mode notice covered the top of the screenshot. Physical ARM64 phone not tested; this emulator build is not the delivered APK. Do not confuse simulation samples with a guaranteed player win or render FPS.
 
 ## Next decisions and work (in order)
 
