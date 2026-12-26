@@ -90,6 +90,13 @@ static func draw_hq_growth(c,level):
 		c.draw_line(Vector2(678,1065),Vector2(678,1010),Color("352c29"),5)
 		c.draw_line(Vector2(664,1026),Vector2(692,1026),Color("352c29"),4)
 
+# Replace the downward baked emblem on the building's sign with the same
+# abstract upward-facing rank marker as the HUD. Preserve the sign's frame.
+static func draw_facade_rank(c):
+	var sign=PackedVector2Array([Vector2(512,1146),Vector2(579,1156),Vector2(580,1224),Vector2(512,1217)])
+	c.draw_colored_polygon(sign,Color("233a50"))
+	preload("rank_badge.gd").draw(c,Rect2(518,1159,56,56),c.progress.rank_index(),Color("f1b54c"))
+
 static func draw_hq_badge(c):
 	var p=AREAS.Headquarters[1].get_center()
 	var shape=PackedVector2Array([p+Vector2(-43,-46),p+Vector2(43,-46),p+Vector2(53,-36),p+Vector2(53,38),p+Vector2(13,38),p+Vector2(0,55),p+Vector2(-13,38),p+Vector2(-53,38),p+Vector2(-53,-36)])
@@ -186,6 +193,9 @@ static func draw_base(c,key):
 	# The texture has obsolete badge graphics baked into it. Only keep its header.
 	var region=Rect2(0,0,1080,120)
 	c.draw_texture_rect_region(HUD,region,region)
+	c.draw_rect(Rect2(17,9,129,102),Color("0b172a"))
+	preload("rank_badge.gd").draw(c,Rect2(39,24,74,74),c.progress.rank_index(),c.GOLD)
+	draw_facade_rank(c)
 	draw_hq_badge(c)
 	draw_medical_growth(c,c.progress.medical)
 	draw_logistics_growth(c)
