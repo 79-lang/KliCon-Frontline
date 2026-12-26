@@ -57,6 +57,8 @@ func run():
 		var cleared=false
 		for attempt in 10:
 			ui.seed_rng.seed=7451+i*100+attempt
+			for service in ["Headquarters","Medical","Warehouse","Garage"]:
+				ui.progress.logistics.perform(ui.progress,service)
 			ui.begin()
 			assert(ui.screen=="battle")
 			ui.sim.update(61)

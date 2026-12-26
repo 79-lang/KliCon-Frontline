@@ -158,11 +158,31 @@ func deploy(i):
 func campaign_foes(i):
 	return preload("../combat/campaign.gd").enemies(r,i)
 
+# Training and replay battles provide emergency minimum resources. New
+# chapters after wave 20 require the player to visit free base services.
+func training_recovery():
+	return wave<20 or wave<progress.cleared
+
+func preparation_facility():
+	var l=progress.logistics
+	var needed=l.squad_personnel(team,r)
+	if l.ready_personnel()<needed:
+		return "Headquarters" if l.personnel<needed else "Medical"
+	if l.supplies<mini(100,5*needed):
+		return "Warehouse"
+	return "Garage"
+
 func begin():
 	if not Form.player(team,0,r,capacity(),progress.levels):
 		hint="Перенесите пехоту на поле"
 		return
 	if not progress.logistics.can_deploy(team,r,progress.hq):
+		if not training_recovery():
+			screen="base"
+			modal=preparation_facility()
+			hint=""
+			queue_redraw()
+			return
 		if not progress.logistics.emergency_prepare(progress,team,r):
 			hint="Недостаточно готовых людей или запасов" if locale.language=="ru" else "Not enough ready personnel or supplies"
 			queue_redraw()
@@ -684,12 +704,14 @@ func draw_setup():
 	var reserve=progress.logistics.squad_personnel(team,r)
 	var readiness=("На поле %d чел. • Запасы %d/%d" if locale.language=="ru" else "Field %d personnel • Supplies %d/%d")%[reserve,progress.logistics.supplies,progress.logistics.supply_capacity()]
 	if not team.is_empty() and not progress.logistics.can_deploy(team,r,progress.hq):
-		readiness=("На поле %d чел. • Бесплатная подготовка" if locale.language=="ru" else "Field %d personnel • Free preparation")%reserve
+		readiness=(("На поле %d чел. • Бесплатная подготовка" if locale.language=="ru" else "Field %d personnel • Free preparation") if training_recovery() else ("На поле %d чел. • Пополни на базе бесплатно" if locale.language=="ru" else "Field %d personnel • Free base service required"))%reserve
 	label(36,1488+setup_growth,1008,readiness if not team.is_empty() else deployment_help(),30,BLUE)
 	for i in 3:
 		label(i*360,1542+setup_growth,360,["Отряды: %d/%d"%[counts[0],counts[1]],("Бойцы: %d" % infantry_count if vehicle_count==0 else "Пехота %d • Техника %d"%[infantry_count,vehicle_count]),("Готовы: %d" if locale.language=="ru" else "Ready: %d")%progress.logistics.ready_personnel()][i],42)
 	if team.is_empty():
 		tile(FIGHT,"РАЗМЕСТИ ОТРЯД",false,false,47)
+	elif not training_recovery() and not progress.logistics.can_deploy(team,r,progress.hq):
+		tile(FIGHT,"НА БАЗУ • ПОДГОТОВКА" if locale.language=="ru" else "BASE • PREPARE",true,true,47)
 	else:
 		draw_texture_rect(preload("res://art/living/deployment/GoldAction.png"),FIGHT,false)
 		label(48,1668+setup_growth,984,"В БОЙ",58,INK)

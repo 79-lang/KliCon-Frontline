@@ -141,6 +141,26 @@ func run():
 	code.logistics.erase("warehouse_level")
 	code.logistics.supplies=100
 	assert(c.SaveTransfer.decode(c,JSON.stringify(code)).logistics.warehouse_level==1)
+	# After the training chapter, readiness opens the relevant free facility
+	# rather than silently replenishing. No money needed to escape depletion.
+	p.cleared=20
+	p.coins=0
+	l.personnel=0
+	l.wounded=0
+	l.supplies=0
+	c.deploy(20)
+	c.begin()
+	assert(c.screen=="base" and c.modal=="Headquarters")
+	c.click(c.Info.SERVICE_ACTION.get_center())
+	c.click(c.Info.CLOSE.get_center())
+	c.click(c.nav_point("Frontline"))
+	c.begin()
+	assert(c.screen=="base" and c.modal=="Warehouse")
+	c.click(c.Info.SERVICE_ACTION.get_center())
+	c.click(c.Info.CLOSE.get_center())
+	c.click(c.nav_point("Frontline"))
+	c.begin()
+	assert(c.screen=="battle" and p.coins==0)
 	c.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
 	print("PASS actual logistics services, 30-person camp/3 slots, battle persistence, zero-coin emergency, legacy transfer, invalid save and rollback")

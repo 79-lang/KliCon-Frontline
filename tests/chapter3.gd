@@ -34,6 +34,8 @@ func run():
 		var won=false
 		for seed in range(100,116):
 			ui.seed_rng.seed=seed
+			for service in ["Headquarters","Medical","Warehouse","Garage"]:
+				ui.progress.logistics.perform(ui.progress,service)
 			ui.begin()
 			ui.sim.update(61)
 			assert(ui.screen=="result")
