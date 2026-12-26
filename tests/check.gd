@@ -56,6 +56,17 @@ func run():
 	assert(not Form.valid([line[0],line[0]],0,r))
 	assert(not Form.player(line,0,r,2,{"infantry":2}))
 	assert(Form.player(line,0,r,3,{"infantry":2}))
+	# The rightmost cell and the next row's first cell must never alias.
+	var edge=[line[0].duplicate(true),line[1].duplicate(true)]
+	edge[0].col=4
+	edge[0].row=0
+	edge[0].squad_id=Form.cell_id(4,0)
+	edge[1].col=0
+	edge[1].row=1
+	edge[1].squad_id=Form.cell_id(0,1)
+	assert(Form.valid(edge,0,r))
+	edge[0].col=5
+	assert(not Form.valid(edge,0,r))
 	line[0].level=7
 	assert(not Form.valid(line,0,r))
 	var ui=load("res://Main.tscn").instantiate()

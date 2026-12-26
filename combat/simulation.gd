@@ -31,7 +31,7 @@ func setup(cfg,r,random_stream=Callable()):
 	rng.seed=cfg.seed
 	for team in config.teams:
 		var ordered=team.duplicate()
-		ordered.sort_custom(func(a,b):return a.row*4+a.col<b.row*4+b.col)
+		ordered.sort_custom(func(a,b):return Form.cell_id(a.col,a.row)<Form.cell_id(b.col,b.row))
 		for s in ordered:
 			var level=r.classes[s.class_id][str(s.level)]
 			var body=r.bodies[level.body].duplicate()

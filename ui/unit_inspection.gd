@@ -18,7 +18,7 @@ static func data(r,squad):
 	return {"class_id":squad.class_id,"side":squad.side,"level":squad.level,"count":count,"hp":hp,"total_hp":hp*count}
 
 static func open(c,cell):
-	if c.screen!="deploy" or c.modal!="" or not Rect2i(0,0,4,8).has_point(cell):
+	if c.screen!="deploy" or c.modal!="" or not Rect2i(0,0,c.Form.COLS,c.Form.TOTAL_ROWS).has_point(cell):
 		return false
 	for squad in c.team+c.foes:
 		if squad.col==cell.x and squad.row==cell.y:

@@ -39,8 +39,9 @@ const BLUE=Color("70d5ff")
 const RED=Color("ff9079")
 const GREEN=Color("126653")
 const GRID=Vector2(266,220)
-const CELL=174
-var SETUP_GRID=Vector2(310,220)
+const CELL=160
+const PREVIEW_REFERENCE_CELL=174.0
+var SETUP_GRID=Vector2(306,220)
 var SETUP_CELL=152.0
 var REMOVE_ZONE=Rect2(0,828,266,608)
 var setup_growth=0.0
@@ -110,11 +111,12 @@ func fit_box(box):
 	scale=Vector2.ONE*k
 	position=box.get_center()-Vector2(540,960)*k
 	# The original 9:16 canvas is centred, but tall safe areas offer extra space below it.
-	# Spend up to 176 local pixels on eight larger cells; use the safe bottom for navigation.
+	# Keep five square cells within the space beside the unit rail. On tall screens,
+	# use the additional height to centre the board and anchor navigation to the safe bottom.
 	setup_nav_shift=floorf(maxf(0.0,(box.end.y-position.y)/maxf(k,0.001)-1920.0))
 	setup_growth=minf(176.0,setup_nav_shift)
-	SETUP_CELL=152.0+setup_growth/8.0
-	SETUP_GRID=Vector2(310.0-setup_growth/4.0,220.0)
+	SETUP_CELL=152.0+setup_growth/22.0
+	SETUP_GRID=Vector2(1066.0-Form.COLS*SETUP_CELL,220.0+(setup_growth-8.0*(SETUP_CELL-152.0))/2.0)
 	REMOVE_ZONE=Rect2(0,828+setup_growth/2,266,608+setup_growth/2)
 	FIGHT=Rect2(48,1582+setup_growth,984,128)
 	if pointer!=-1:
@@ -240,7 +242,7 @@ func reset_team():
 	team=Form.line(r.formation,0)
 	for squad in team:
 		squad.level=progress.levels[squad.class_id]
-		squad.squad_id=squad.row*4+squad.col
+		squad.squad_id=Form.cell_id(squad.col,squad.row)
 
 func set_level(key,n):
 	return Service.apply_debug(self,key,n)
@@ -266,7 +268,7 @@ func slot(i):
 
 func cell(p):
 	var q=(p-SETUP_GRID)/SETUP_CELL
-	return Vector2i(floori(q.x),7-floori(q.y))
+	return Vector2i(floori(q.x),Form.TOTAL_ROWS-1-floori(q.y))
 
 func at(c):
 	for i in team.size():
@@ -322,7 +324,7 @@ func touch(id,down,p):
 	queue_redraw()
 
 func issue(c):
-	if not Rect2i(0,0,4,4).has_point(c):
+	if not Rect2i(0,0,Form.COLS,Form.ROWS).has_point(c):
 		return "Выберите клетку своей стороны"
 	if at(c)>=0:
 		return "Клетка занята"
@@ -347,10 +349,10 @@ func drop(p):
 	var proposed=team.duplicate(true)
 	if source>=0:
 		proposed.remove_at(source)
-	proposed.append({"side":0,"row":c.y,"col":c.x,"squad_id":c.y*4+c.x,"level":drag,"class_id":drag_class if source<0 else team[source].class_id})
+	proposed.append({"side":0,"row":c.y,"col":c.x,"squad_id":Form.cell_id(c.x,c.y),"level":drag,"class_id":drag_class if source<0 else team[source].class_id})
 	# Reindex presets after moving to keep IDs unique.
 	for s in proposed:
-		s.squad_id=s.row*4+s.col
+		s.squad_id=Form.cell_id(s.col,s.row)
 	if Form.player(proposed,0,r,capacity(),progress.levels):
 		commit_formation(proposed)
 	else:
@@ -464,8 +466,8 @@ func button(rect,msg,fill=INK,color=GOLD,size=36):
 
 func point(x,y):
 	if screen=="deploy":
-		return SETUP_GRID+Vector2(x,8-y)*SETUP_CELL
-	return GRID+Vector2(x,8-y)*CELL
+		return SETUP_GRID+Vector2(x,Form.TOTAL_ROWS-y)*SETUP_CELL
+	return GRID+Vector2(x,Form.TOTAL_ROWS-y)*CELL
 
 func lock(p):
 	if Nav.ICONS.has("Locked"):
@@ -477,12 +479,12 @@ func lock(p):
 
 func group(pos,level,side,key="infantry"):
 	if key!="infantry":
-		VehicleActor.draw_unit(self,pos,key,side,1.0,level)
+		VehicleActor.draw_unit(self,pos,key,side,SETUP_CELL/PREVIEW_REFERENCE_CELL if screen=="deploy" else 1.0,level)
 		return
 	var n=r.classes.infantry[str(level)].offsets.size()
 	var tex=View.Actor.BANKS[side].get_frame_texture("Idle",0)
 	for original in Formation.layout(n):
-		var rect=Rect2(original.position*SETUP_CELL/CELL,original.size*SETUP_CELL/CELL) if screen=="deploy" else original
+		var rect=Rect2(original.position*SETUP_CELL/PREVIEW_REFERENCE_CELL,original.size*SETUP_CELL/PREVIEW_REFERENCE_CELL) if screen=="deploy" else original
 		if side==1:
 			draw_set_transform(pos+rect.get_center(),0,Vector2(-1,1))
 			draw_texture_rect(tex,Rect2(-rect.size/2,rect.size),false)
@@ -558,10 +560,10 @@ func draw_setup():
 		label(310,210,608," • ".join(lines.slice(1)),28,RED)
 	else:
 		label(310,202,608,enemy_header,30,RED)
-	for row in 8:
-		for col in 4:
+	for row in Form.TOTAL_ROWS:
+		for col in Form.COLS:
 			var c=Vector2i(col,row)
-			var player=row<4
+			var player=row<Form.ROWS
 			var active=held and cell(finger)==c
 			var center=point(col+0.5,row+0.5)
 			var fill=Color("254f69bb") if player else Color("713b39aa")
@@ -606,7 +608,7 @@ func draw_setup():
 			vehicle_count+=1
 	strip(1450+setup_growth,nav_rect().position.y-1450-setup_growth)
 	var note=hint
-	if held and Rect2i(0,0,4,8).has_point(cell(finger)):
+	if held and Rect2i(0,0,Form.COLS,Form.TOTAL_ROWS).has_point(cell(finger)):
 		note=issue(cell(finger))
 	if note!="":
 		panel(Rect2(185,152,850,64),Color("401e29"),RED)
@@ -652,13 +654,13 @@ func draw_battle():
 	strip(0,156)
 	label(0,100,520,"ВОЛНА  %02d"%(wave+1),51,GOLD)
 	label(520,100,560,clock_text(),54)
-	var field=Rect2(GRID,Vector2(CELL*4,CELL*8))
+	var field=Rect2(GRID,Vector2(CELL*Form.COLS,CELL*Form.TOTAL_ROWS))
 	draw_rect(field,Color("0e2d4759"))
 	draw_rect(field,Color("56839a"),false,3)
-	for i in range(1,8):
-		draw_line(point(0,i),point(4,i),Color("7bb1ce20"),2)
-	for i in range(1,4):
-		draw_line(point(i,0),point(i,8),Color("7bb1ce20"),2)
+	for i in range(1,Form.TOTAL_ROWS):
+		draw_line(point(0,i),point(Form.COLS,i),Color("7bb1ce20"),2)
+	for i in range(1,Form.COLS):
+		draw_line(point(i,0),point(i,Form.TOTAL_ROWS),Color("7bb1ce20"),2)
 	label(0,265,245,"ВРАГ",35,RED)
 	label(0,985,245,"СВОИ",35,BLUE)
 	strip(1650,270)

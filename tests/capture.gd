@@ -127,7 +127,7 @@ func run():
 	ui.deploy(6)
 	for i in [1,2]:
 		ui.touch(0,true,ui.slot(i).get_center())
-		ui.touch(0,false,ui.point(i+0.5,1.5))
+		ui.touch(0,false,ui.point(4.5 if i==2 else i+0.5,1.5))
 	assert(ui.team.size()==3)
 	await snap("16_Mixed_Army")
 	ui.begin()

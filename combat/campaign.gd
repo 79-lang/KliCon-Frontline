@@ -14,7 +14,7 @@ static func enemies(r,i):
 		for u in entry.units:
 			var col=int(u.col)
 			var row=int(u.row)
-			var squad={"side":1,"class_id":u.class_id,"level":int(u.level),"col":col,"row":row,"squad_id":row*4+col}
+			var squad={"side":1,"class_id":u.class_id,"level":int(u.level),"col":col,"row":row,"squad_id":Form.cell_id(col,row)}
 			if u.class_id=="infantry":
 				squad.upgrades={"body":{"hp":health(i)}}
 			result.append(squad)

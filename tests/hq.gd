@@ -48,8 +48,8 @@ func run():
 		assert(ui.debug_hq(h))
 		var limit={1:3,2:4,3:5,10:16}[h]
 		assert(ui.capacity()==limit)
-		for row in 4:
-			for col in 4:
+		for row in Form.ROWS:
+			for col in Form.COLS:
 				if ui.team.size()==limit or ui.at(Vector2i(col,row))>=0: continue
 				ui.touch(0,true,ui.slot(0).get_center())
 				ui.touch(0,false,ui.point(col+0.5,row+0.5))
@@ -77,7 +77,7 @@ func run():
 	var boxes=[]
 	for i in 16:
 		var box=ui.view.group_box(0,i,16)
-		assert(box.end.y<1612 and box.end.x<266)
+		assert(box.end.y<1612 and box.end.x<ui.GRID.x)
 		for other in boxes:
 			assert(not box.intersects(other))
 		boxes.append(box)

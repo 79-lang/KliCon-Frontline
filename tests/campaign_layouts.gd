@@ -6,6 +6,7 @@ const Rules=preload("../data/rules.json")
 func _initialize():
 	var r=preload("../combat/vehicle_rules.gd").merge(Rules.data)
 	var previous=[]
+	var fifth_column=false
 	assert(Campaign.CampaignData.data.waves.size()==r.waves.size())
 	for i in r.waves.size():
 		var expected=Form.line(r.waves[i],1)
@@ -26,8 +27,10 @@ func _initialize():
 				assert(not foes[j].has("upgrades"))
 			assert(Campaign.health(i) in [80,100,110,120])
 			cells.append(Vector2i(foes[j].col,foes[j].row))
+			fifth_column=fifth_column or foes[j].col==4
 		if i>0:
 			assert(cells!=previous)
 		previous=cells
+	assert(fifth_column)
 	print("PASS authored campaign layouts: deterministic, valid, distinct, visible tier HP, original 12 and mixed chapter 13–16")
 	quit()

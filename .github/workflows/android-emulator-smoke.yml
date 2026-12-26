@@ -217,12 +217,12 @@ jobs:
           sleep 4
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/02-frontline.png"
           # Actual short taps open enemy/ally read-only cards, then close.
-          adb shell input tap 235 481
+          adb shell input tap 231 504
           sleep 2
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/02-enemy-details.png"
           adb shell input tap 360 1034
           sleep 2
-          adb shell input tap 235 1061
+          adb shell input tap 231 1037
           sleep 2
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/02-ally-details.png"
           adb shell input tap 360 1034
@@ -278,7 +278,7 @@ jobs:
             # Coordinates correspond to the fixed 720x1600 immersive emulator view.
             adb shell input tap 504 1385
             sleep 3
-            read -r sx sy tx ty col row < <(python -c 'import json,sys; d=json.load(open(sys.argv[1])); p=d["deployment"]; s=p[0]; occupied={(q["col"],q["row"]) for q in p}; c,r=next((c,r) for r in range(4) for c in range(4) if (c,r) not in occupied); point=lambda c,r:(round((266+(c+.5)*174)*2/3),round(160+(220+(7-r+.5)*174)*2/3)); print(*point(s["col"],s["row"]),*point(c,r),c,r)' "$RUNNER_TEMP/smoke/profile-after-relaunch.json")
+            read -r sx sy tx ty col row < <(python -c 'import json,sys; d=json.load(open(sys.argv[1])); p=d["deployment"]; s=p[0]; occupied={(q["col"],q["row"]) for q in p}; c,r=next((4,r) for r in range(4) if (4,r) not in occupied); point=lambda c,r:(round((266+(c+.5)*160)*2/3),round(160+(276+(7-r+.5)*160)*2/3)); print(*point(s["col"],s["row"]),*point(c,r),c,r)' "$RUNNER_TEMP/smoke/profile-after-relaunch.json")
             adb shell input swipe "$sx" "$sy" "$tx" "$ty" 800
             sleep 2
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/09-after-move.png"
@@ -302,7 +302,7 @@ jobs:
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/12-placement-relaunch.png"
             adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-placement-relaunch.json"
             cmp "$RUNNER_TEMP/smoke/profile-placed.json" "$RUNNER_TEMP/smoke/profile-placement-relaunch.json"
-            echo "PASS actual Android drag, remove, re-place, and formation persisted after relaunch"
+            echo "PASS actual Android drag to fifth column, remove, re-place, and formation persisted after relaunch"
             # Save-transfer round trip via the actual Android clipboard, requiring consent.
             adb shell input tap 68 215
             sleep 2
@@ -443,7 +443,7 @@ jobs:
             done
             python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["tanks"]==1 and d["levels"]["apc"]==1' "$RUNNER_TEMP/smoke/profile-wave-6.json"
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/18-wave7-classes.png"
-            read -r x1 y1 x2 y2 < <(python -c 'import json,sys; d=json.load(open(sys.argv[1])); p=d["deployment"]; point=lambda s:(round((266+(s["col"]+.5)*174)*2/3),round(160+(220+(7-s["row"]+.5)*174)*2/3)); print(*point(p[0]),*point(p[1]))' "$RUNNER_TEMP/smoke/profile-wave-6.json")
+            read -r x1 y1 x2 y2 < <(python -c 'import json,sys; d=json.load(open(sys.argv[1])); p=d["deployment"]; point=lambda s:(round((266+(s["col"]+.5)*160)*2/3),round(160+(276+(7-s["row"]+.5)*160)*2/3)); print(*point(p[0]),*point(p[1]))' "$RUNNER_TEMP/smoke/profile-wave-6.json")
             adb shell input swipe "$x1" "$y1" 80 1000 800
             sleep 1
             adb shell input swipe "$x2" "$y2" 80 1000 800

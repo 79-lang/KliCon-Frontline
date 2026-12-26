@@ -23,11 +23,11 @@ func run():
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH+".tmp"))
 	var ui=open_game()
 	var old_pos=ui.point(0.5,1.5)
-	var new_pos=ui.point(3.5,3.5)
+	var new_pos=ui.point(4.5,3.5)
 	ui.touch(0,true,old_pos)
 	ui.pressed-=200
 	ui.touch(0,false,new_pos)
-	assert(ui.at(Vector2i(3,3))>=0 and ui.at(Vector2i(0,1))==-1)
+	assert(ui.at(Vector2i(4,3))>=0 and ui.at(Vector2i(0,1))==-1)
 	var moved=ui.team.duplicate(true)
 	ui.free()
 	ui=open_game()
@@ -88,7 +88,7 @@ func run():
 	# Malformed placements must not erase valid wallet, levels or campaign progress.
 	for invalid in [
 		[{"class_id":"infantry","col":0,"row":1},{"class_id":"infantry","col":0,"row":1}],
-		[{"class_id":"infantry","col":4,"row":1}],
+		[{"class_id":"infantry","col":5,"row":1}],
 		[{"class_id":"infantry","col":1.5,"row":1}],
 		[{"class_id":"tanks","col":0,"row":1}],
 		[{"class_id":"infantry","col":0,"row":1},{"class_id":"infantry","col":1,"row":1},{"class_id":"infantry","col":2,"row":1},{"class_id":"infantry","col":3,"row":1}],

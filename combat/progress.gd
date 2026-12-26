@@ -85,13 +85,13 @@ func decode_deployment(value,r):
 		var y=item.get("row")
 		if typeof(x) not in [TYPE_INT,TYPE_FLOAT] or typeof(y) not in [TYPE_INT,TYPE_FLOAT]:
 			return null
-		if x<0 or x>3 or y<0 or y>3 or float(x)!=floorf(float(x)) or float(y)!=floorf(float(y)):
+		if x<0 or x>=Form.COLS or y<0 or y>=Form.ROWS or float(x)!=floorf(float(x)) or float(y)!=floorf(float(y)):
 			return null
 		var key=item.class_id
 		var level=levels.get(key,0)
 		if level<=0 or not r.classes.get(key,{}).has(str(level)):
 			return null
-		team.append({"side":0,"class_id":key,"level":level,"col":int(x),"row":int(y),"squad_id":int(y)*4+int(x)})
+		team.append({"side":0,"class_id":key,"level":level,"col":int(x),"row":int(y),"squad_id":Form.cell_id(int(x),int(y))})
 	if not team.is_empty() and not Form.player(team,0,r,int(HQ.data.capacity[hq-1]),levels):
 		return null
 	return team

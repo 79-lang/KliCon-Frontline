@@ -27,7 +27,7 @@ func run():
 	data.coins=73
 	data.cleared=2
 	data.levels.infantry=2
-	data.deployment=[{"class_id":"infantry","row":2,"col":3}]
+	data.deployment=[{"class_id":"infantry","row":2,"col":4}]
 	var raw=JSON.stringify(data)
 	# Cancel uses the actual modal action and never writes.
 	assert(ui.transfer.preview_text(ui,raw))

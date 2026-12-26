@@ -88,8 +88,9 @@ func run():
 		assert(ui.REMOVE_ZONE.end.y<ui.FIGHT.position.y and ui.slot(0).end.y<ui.FIGHT.position.y)
 		assert(box.grow(1).encloses(Rect2(ui.to_global(ui.nav_rect().position),ui.nav_rect().size*ui.scale)))
 		assert(ui.nav_rect().end.y>=1920 and absf(ui.to_global(ui.nav_rect().end).y-box.end.y)<1.1 if box.size.y/box.size.x>=1920.0/1080 else ui.setup_growth==0)
-		assert(ui.SETUP_CELL==174 if box.size.y/box.size.x>=2.2 else ui.SETUP_CELL>=152)
-		for x in 4:
+		assert(ui.SETUP_CELL==160 if box.size.y/box.size.x>=2.2 else ui.SETUP_CELL>=152)
+		assert(ui.SETUP_GRID.x>=ui.REMOVE_ZONE.end.x and ui.SETUP_GRID.x+ui.Form.COLS*ui.SETUP_CELL<=1080)
+		for x in ui.Form.COLS:
 			for y in 8:
 				assert(ui.cell(ui.point(x+0.5,y+0.5))==Vector2i(x,y))
 		tap(Vector2(324,ui.nav_rect().get_center().y))
