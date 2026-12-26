@@ -1,0 +1,143 @@
+name: Frontline Android emulator smoke (experimental)
+
+on:
+  push:
+    branches: ['overnight/v0.2']
+    paths:
+      - '.github/workflows/android-emulator-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check hardware virtualization before using emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -e /dev/kvm ]; then
+            echo "KVM unavailable on this runner. Android smoke not run."
+            exit 1
+          fi
+          sudo chmod a+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          test -d "$ANDROID_HOME"
+          command -v sdkmanager
+          command -v adb
+      - name: Install matching Godot and Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          url=https://github.com/godotengine/godot/releases/download/4.8-stable
+          dir="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$dir" build
+          cd "$RUNNER_TEMP"
+          for f in Godot_v4.8-stable_linux.x86_64.zip Godot_v4.8-stable_export_templates.tpz SHA512-SUMS.txt; do
+            curl -fsSL --retry 3 "$url/$f" -o "$f"
+          done
+          grep -F 'Godot_v4.8-stable_linux.x86_64.zip' SHA512-SUMS.txt
+          grep -F 'Godot_v4.8-stable_export_templates.tpz' SHA512-SUMS.txt
+          sha512sum --ignore-missing -c SHA512-SUMS.txt
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          sudo install -m755 Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
+          unzip -jo Godot_v4.8-stable_export_templates.tpz 'templates/android_*.apk' -d "$dir"
+          godot --version
+          test -f "$dir/android_debug.apk"
+      - name: Install emulator and API 35 system image
+        shell: bash
+        run: |
+          set -euo pipefail
+          image='system-images;android-35;google_apis;x86_64'
+          sdkmanager --install emulator "$image"
+          printf 'no\n' | avdmanager create avd --force --name frontline-smoke --package "$image"
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+      - name: Export isolated x86_64 smoke APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' project.godot
+          godot --headless --import
+          cfg="$HOME/.config/godot/editor_settings-4.8.tres"
+          mkdir -p "$(dirname "$cfg")"
+          if [ ! -f "$cfg" ]; then
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n' > "$cfg"
+          fi
+          sed -i '/^export\/android\/android_sdk_path =/d; /^export\/android\/java_sdk_path =/d' "$cfg"
+          printf 'export/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" >> "$cfg"
+          sed -i 's|^package/unique_name=.*|package/unique_name="com.klicon.frontline.emulatorsmoke"|; s|^architectures/arm64-v8a=true|architectures/arm64-v8a=false|; /^architectures\/armeabi-v7a=/a architectures/x86_64=true' export_presets.cfg
+          key="$RUNNER_TEMP/smoke-debug.jks"
+          trap 'rm -f "$key"' EXIT
+          keytool -genkeypair -keystore "$key" -storetype JKS -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Android Debug,O=Android,C=US" -noprompt
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$key"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          godot --headless --export-debug Android build/frontline-smoke.apk
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          "$aapt" dump badging build/frontline-smoke.apk | tee "$RUNNER_TEMP/smoke-badging.txt"
+          grep -F "native-code: 'x86_64'" "$RUNNER_TEMP/smoke-badging.txt"
+          grep -F "name='com.klicon.frontline.emulatorsmoke'" "$RUNNER_TEMP/smoke-badging.txt"
+      - name: Boot Android and execute launch/interaction smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/smoke"
+          "$ANDROID_HOME/emulator/emulator" -avd frontline-smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on >"$RUNNER_TEMP/smoke/emulator.log" 2>&1 &
+          emu=$!
+          trap 'adb emu kill >/dev/null 2>&1 || true; kill "$emu" 2>/dev/null || true' EXIT
+          timeout 180 adb wait-for-device
+          booted=false
+          for i in $(seq 1 90); do
+            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then
+              booted=true
+              break
+            fi
+            sleep 2
+          done
+          test "$booted" = true
+          adb shell wm size 720x1600
+          adb shell wm density 320
+          adb shell input keyevent 82
+          adb install build/frontline-smoke.apk | tee "$RUNNER_TEMP/smoke/install.txt"
+          grep -Fx Success "$RUNNER_TEMP/smoke/install.txt"
+          pkg=com.klicon.frontline.emulatorsmoke
+          adb logcat -c
+          adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
+          sleep 6
+          adb shell pidof "$pkg" | tee "$RUNNER_TEMP/smoke/pid.txt"
+          test -s "$RUNNER_TEMP/smoke/pid.txt"
+          adb exec-out screencap -p > "$RUNNER_TEMP/smoke/01-home.png"
+          adb shell input tap 504 1385
+          sleep 2
+          adb exec-out screencap -p > "$RUNNER_TEMP/smoke/02-after-frontline-tap.png"
+          adb shell input tap 360 1375
+          sleep 12
+          adb exec-out screencap -p > "$RUNNER_TEMP/smoke/03-after-fight-tap.png"
+          adb shell pidof "$pkg"
+          adb shell dumpsys activity activities > "$RUNNER_TEMP/smoke/activity.txt"
+          adb logcat -d -v threadtime > "$RUNNER_TEMP/smoke/logcat.txt"
+          if grep -A 15 'FATAL EXCEPTION' "$RUNNER_TEMP/smoke/logcat.txt" | grep -F "$pkg"; then
+            echo "Application fatal exception detected"
+            exit 1
+          fi
+          grep -E 'topResumedActivity|mResumedActivity' "$RUNNER_TEMP/smoke/activity.txt" | grep -F "$pkg"
+          echo "PASS installed, launched and remained foreground on Android x86_64 emulator; inspect screenshots for taps"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Frontline-android-emulator-evidence
+          path: |
+            ${{ runner.temp }}/smoke/
+            ${{ runner.temp }}/smoke-badging.txt
+          if-no-files-found: warn
+          retention-days: 14
