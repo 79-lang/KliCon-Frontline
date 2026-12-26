@@ -260,6 +260,7 @@ jobs:
           done
           tap 360 1043
           tap 353 819
+          tutorial_wait facility 200 1040
           snap 07-hq-offer
           tap 360 873
           tap 360 935

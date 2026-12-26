@@ -2,7 +2,6 @@ extends RefCounted
 # The officer only teaches the current screen. Real navigation and placement use normal game input.
 const NEXT=Rect2(530,1260,450,120)
 const SKIP=Rect2(100,1260,400,120)
-const EARLY_WINS=3
 const LESSONS={
 	"base":[
 		{"ru":["Добро пожаловать, командир!","Это наш маленький пограничный пост.","Меня зовут лейтенант Мира.","Вместе защитим дорогу и вырастим гарнизон."],"en":["Welcome, commander!","This is our small frontier outpost.","I'm Lieutenant Mira.","Together we'll protect the road and grow our garrison."]},
@@ -19,10 +18,10 @@ const LESSONS={
 		{"ru":["Новые классы","Повышай звание, чтобы открывать классы.","Когда класс станет доступен, открой его здесь.","Затем его можно поставить на поле."],"en":["New classes","Raise your rank to gain access to new classes.","Unlock an available class here first.","Then place it on the battlefield."]}
 	],
 	"development":[
-		{"ru":["Развитие","На базе обслуживай армию: лечи и пополняй.","Гараж откроется после покупки техники.","Улучшения открываются постепенно."],"en":["Development","Use Base to heal and restock your army.","The garage opens after buying a vehicle.","Facility upgrades unlock as you progress."]}
+		{"ru":["Развитие","На базе идёт лечение и пополнение по времени.","Гараж откроется после покупки техники.","Улучшения открываются постепенно."],"en":["Development","Healing and resupply happen over time at Base.","The garage opens after buying a vehicle.","Facility upgrades unlock as you progress."]}
 	],
 	"facility":[
-		{"ru":["Штаб","Уровень штаба определяет лимит отрядов.","Здесь нанимают людей в свободные места лагеря.","Улучшение расширяет лагерь и число отрядов."],"en":["Headquarters","HQ level determines your squad limit.","Recruit people into available camp spaces here.","Upgrades expand your camp and squad slots."]}
+		{"ru":["Штаб","Уровень штаба определяет лимит отрядов.","Свободные места лагеря пополняются со временем.","Улучшение расширяет лагерь и число отрядов."],"en":["Headquarters","HQ level determines your squad limit.","Free camp spaces fill with recruits over time.","Upgrades expand your camp and squad slots."]}
 	]
 }
 var active=false
@@ -85,8 +84,6 @@ func start(c):
 
 func maybe_start(c,key):
 	if (not auto_enabled and not manual_replay) or active or not LESSONS.has(key) or seen.get(key,false):
-		return false
-	if c.progress.cleared>=EARLY_WINS and not manual_replay:
 		return false
 	if (key=="facility" and (c.screen!="base" or c.modal!="Headquarters")) or (key!="facility" and (c.screen!=key or c.modal!="")):
 		return false
@@ -265,6 +262,8 @@ func draw(c):
 	c.draw_line(Vector2(text_x,card.position.y+121),Vector2(card.end.x-26,card.position.y+121),Color("485d72"),3)
 	var y=card.position.y+(150 if lesson=="deploy" and stage==0 else 168 if compact else 265)
 	var lines=page.slice(1)
+	if lesson=="base" and stage==1:
+		lines[1]=("Camp: %d people. Squad slots: %d." if lang=="en" else "Лагерь: %d бойцов. Мест отрядов: %d.")%[c.progress.logistics.personnel,c.capacity()]
 	if lesson=="deploy" and stage==1 and c.team.size()>=c.capacity():
 		lines=["Your squad slots are full.","Drag an existing Infantry to a free blue cell."] if lang=="en" else ["Места заняты. Перетащи пехоту","с поля на свободную синюю клетку."]
 	for line in lines:

@@ -20,6 +20,13 @@ func open_game():
 
 func fight(ui):
 	assert(ui.screen=="deploy")
+	# Camp services can now require waiting. Use the deterministic clock entry
+	# rather than silently minting supplies between UI-driven battles.
+	var p=ui.progress
+	var now=int(Time.get_unix_time_from_system())
+	p.logistics.restart_recovery_clocks(now-86400,p.hq)
+	p.refresh_logistics(now)
+	p.logistics.perform(p,"Garage")
 	tap(ui,ui.FIGHT.get_center())
 	assert(ui.screen=="battle")
 	ui.sim.update(61)

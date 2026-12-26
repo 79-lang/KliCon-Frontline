@@ -36,7 +36,8 @@ func run():
 	# HQ II is required, even when the player can afford the offer.
 	ui.progress.hq=1
 	ui.click(ui.Upgrades.row_action(1).get_center())
-	assert(ui.modal=="" and ui.progress.coins==100)
+	assert(ui.modal=="upgrade_info_tanks" and ui.progress.coins==100 and not ui.Service.quote(ui.progress,ui.r,"tanks").eligible)
+	ui.click(ui.Upgrades.INFO_CLOSE.get_center())
 	assert(ui.Nav.badge(ui,"Upgrades")=="")
 	ui.progress.hq=2
 	ui.progress.coins=39

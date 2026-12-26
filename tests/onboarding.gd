@@ -136,6 +136,20 @@ func run():
 	assert(ui.team==initial and ui.progress.deployment==null and not ui.onboarding.active)
 	ui.free()
 	clean(path)
+	# First contextual visit still gets the relevant lesson after several wins.
+	ui=make(path)
+	start_frontline(ui)
+	tap(ui,ui.onboarding.skip_rect().get_center())
+	ui.progress.cleared=5
+	assert(ui.progress.save())
+	ui.free()
+	ui=make(path)
+	assert(not ui.onboarding.active)
+	tab(ui,"Upgrades")
+	assert(ui.onboarding.active and ui.onboarding.lesson=="upgrades")
+	tap(ui,ui.onboarding.skip_rect().get_center())
+	ui.free()
+	clean(path)
 	# Old progressed profiles without v2 markers bypass all beginner lessons.
 	ui=make(path)
 	ui.progress.cleared=3
