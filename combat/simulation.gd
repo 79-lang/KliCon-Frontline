@@ -15,6 +15,8 @@ var stream:Callable
 var rules
 var config
 var accumulated=0.0
+var next_squad_id=0
+const APC_DISEMBARK_HP=20.0
 
 func setup(cfg,r,random_stream=Callable()):
 	if config!=null or cfg.mode not in ["Defense","Attack"] or cfg.player_side not in [0,1] or cfg.teams.size()!=2:
@@ -33,6 +35,7 @@ func setup(cfg,r,random_stream=Callable()):
 		var ordered=team.duplicate()
 		ordered.sort_custom(func(a,b):return Form.cell_id(a.col,a.row)<Form.cell_id(b.col,b.row))
 		for s in ordered:
+			next_squad_id=maxi(next_squad_id,int(s.squad_id)+1)
 			var level=r.classes[s.class_id][str(s.level)]
 			var body=r.bodies[level.body].duplicate()
 			var gun=r.weapons[body.weapon].duplicate()
@@ -83,8 +86,12 @@ func step():
 		shots.append(event)
 		log_entries.append(event)
 	var counts=[0,0]
+	var disembark=[]
 	for f in live:
 		f.hp=maxf(0,f.hp-pending.get(f.id,0))
+		if f.class_id=="apc" and not f.passengers_released and f.hp<=APC_DISEMBARK_HP:
+			f.passengers_released=true
+			disembark.append(f)
 		if f.hp<=0:
 			fallen.append(f.id)
 			continue
@@ -92,6 +99,9 @@ func step():
 		if moves.has(f.id):
 			f.x=moves[f.id][0]
 			f.y=moves[f.id][1]
+	# Insert only after simultaneous damage/movement so passengers act next tick.
+	for transport in disembark:
+		counts[transport.side]+=release_passengers(transport)
 	if not counts[0] or not counts[1]:
 		if counts==[0,0]:
 			finish(null,"mutual_elimination")
@@ -101,6 +111,24 @@ func step():
 		tick+=1
 		if tick>=rules.ticks:
 			finish(null,"timeout")
+
+# A transport carries one (level I) or two (level II) abstract infantry figures.
+# This is a battle-only squad; never changes persistent deployment or coins.
+func release_passengers(transport):
+	var level=clampi(transport.level,1,2)
+	var spec=rules.classes.infantry[str(level)]
+	var body=rules.bodies[spec.body].duplicate(true)
+	var gun=rules.weapons[body.weapon].duplicate(true)
+	var squad={"side":transport.side,"squad_id":next_squad_id,
+		"class_id":"infantry","level":level,"col":0,"row":0}
+	next_squad_id+=1
+	for offset in spec.offsets:
+		var passenger=Fighter.new(fighters.size(),squad,offset,body.duplicate(true),gun.duplicate(true))
+		passenger.x=clampf(transport.x+passenger.x-0.5,0.1,Form.COLS-0.1)
+		passenger.y=clampf(transport.y+passenger.y-0.5,0.1,Form.TOTAL_ROWS-0.1)
+		passenger.ready=tick+1
+		fighters.append(passenger)
+	return spec.offsets.size()
 
 func finish(winner,reason):
 	result={"winner_side":winner,"reason":reason,"elapsed_ticks":tick,"spent":spent.duplicate(),
