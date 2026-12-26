@@ -7,7 +7,7 @@ const NEXT=Rect2(744,1535,240,98)
 const PAGE_SIZE=50
 
 static func pages(c):
-	return maxi(1,ceili(c.r.waves.size()/50.0))
+	return maxi(2,ceili(c.r.waves.size()/50.0))
 
 static func box(i):
 	var j=i%PAGE_SIZE
