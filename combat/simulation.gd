@@ -16,6 +16,42 @@ var rules
 var config
 var accumulated=0.0
 var next_squad_id=0
+# Fictional shared campaign tokens, never real-world ammunition specifications.
+# A negative value preserves the isolated legacy simulator and lab scenarios.
+const SUPPLY_COST={"infantry":1,"tanks":3,"apc":2,"artillery":3,"helicopters":3,"aircraft":4}
+var shared_supply=-1
+var shared_initial=-1
+var shared_spent=0
+var retreating=false
+var retreat_ticks=0
+
+static func action_cost(key):
+	return int(SUPPLY_COST.get(key,1))
+
+func shared_for(f):
+	return shared_supply>=0 and f.side==config.player_side
+
+func can_afford_action():
+	for f in fighters:
+		if f.hp>0 and shared_for(f) and shared_supply>=action_cost(f.class_id):
+			return true
+	return false
+
+# Visually withdraw living game figures to their own edge; no more actions are
+# processed for either side during the brief end-of-battle presentation.
+func retreat_step():
+	shots=[]
+	var own_edge=0.1 if config.player_side==0 else Form.TOTAL_ROWS-0.1
+	var all_home=true
+	for f in fighters:
+		f.target=-1
+		if f.hp>0 and shared_for(f):
+			f.y=move_toward(f.y,own_edge,8.0*rules.dt)
+			all_home=all_home and is_equal_approx(f.y,own_edge)
+	retreat_ticks+=1
+	tick+=1
+	if all_home or retreat_ticks>=20:
+		finish(1-config.player_side,"supply_exhausted")
 const APC_DISEMBARK_HP=20.0
 
 func setup(cfg,r,random_stream=Callable()):
@@ -28,6 +64,8 @@ func setup(cfg,r,random_stream=Callable()):
 		elif not Form.valid(cfg.teams[side],side,r):
 			return false
 	config=cfg.duplicate(true)
+	shared_supply=maxi(-1,int(cfg.get("shared_supply",-1)))
+	shared_initial=shared_supply
 	rules=r
 	stream=random_stream
 	rng.seed=cfg.seed
@@ -58,6 +96,13 @@ func update(delta):
 func step():
 	if not result.is_empty():
 		return
+	if retreating:
+		retreat_step()
+		return
+	if shared_supply>=0 and not can_afford_action():
+		retreating=true
+		retreat_step()
+		return
 	shots=[]
 	var live=fighters.filter(func(f):return f.hp>0)
 	var moves={}
@@ -71,11 +116,18 @@ func step():
 			moves[f.id]=AI.advance(f,enemy,d,rules.dt)
 		else:
 			f.target=enemy.id
-			if tick>=f.ready and f.ammo>0:
+			if tick>=f.ready and (shared_supply>=action_cost(f.class_id) if shared_for(f) else f.ammo>0):
 				firing.append(f)
 	for f in firing:
 		var t=fighters[f.target]
-		f.ammo-=1
+		if shared_for(f):
+			var cost=action_cost(f.class_id)
+			if shared_supply<cost:
+				continue
+			shared_supply-=cost
+			shared_spent+=cost
+		else:
+			f.ammo-=1
 		spent[f.side]+=1
 		f.ready=tick+int(f.gun.period)
 		var u=roll()
@@ -109,7 +161,9 @@ func step():
 			finish(0 if counts[0] else 1,"elimination")
 	else:
 		tick+=1
-		if tick>=rules.ticks:
+		if shared_supply>=0 and not can_afford_action():
+			retreating=true
+		elif tick>=rules.ticks:
 			finish(null,"timeout")
 
 # A transport carries one (level I) or two (level II) abstract infantry figures.
@@ -133,4 +187,7 @@ func release_passengers(transport):
 func finish(winner,reason):
 	result={"winner_side":winner,"reason":reason,"elapsed_ticks":tick,"spent":spent.duplicate(),
 		"fallen":fallen.duplicate(),"fighters":fighters.map(func(f):return f.snapshot())}
+	if shared_supply>=0:
+		result["supply_remaining"]=shared_supply
+		result["supply_spent"]=shared_spent
 	ended.emit(result)

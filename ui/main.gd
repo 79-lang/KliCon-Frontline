@@ -158,17 +158,16 @@ func deploy(i):
 func campaign_foes(i):
 	return preload("../combat/campaign.gd").enemies(r,i)
 
-# Training and replay battles provide emergency minimum resources. New
-# chapters after wave 20 require the player to visit free base services.
+# Camp services are free, but no resources are fabricated at launch.
 func training_recovery():
-	return wave<20 or wave<progress.cleared
+	return false
 
 func preparation_facility():
 	var l=progress.logistics
 	var needed=l.squad_personnel(team,r)
 	if l.ready_personnel()<needed:
 		return "Headquarters" if l.personnel<needed else "Medical"
-	if l.supplies<mini(100,5*needed):
+	if l.supplies<maxi(5,5*needed):
 		return "Warehouse"
 	return "Garage"
 
@@ -177,18 +176,13 @@ func begin():
 		hint="Перенесите пехоту на поле"
 		return
 	if not progress.logistics.can_deploy(team,r,progress.hq):
-		if not training_recovery():
-			screen="base"
-			modal=preparation_facility()
-			hint=""
-			queue_redraw()
-			return
-		if not progress.logistics.emergency_prepare(progress,team,r):
-			hint="Недостаточно готовых людей или запасов" if locale.language=="ru" else "Not enough ready personnel or supplies"
-			queue_redraw()
-			return
+		screen="base"
+		modal=preparation_facility()
+		hint=""
+		queue_redraw()
+		return
 	sim=Sim.new()
-	if sim.setup({"mode":"Defense","player_side":0,"teams":[team,foes],"capacity":capacity(),"levels":progress.levels,"seed":seed_rng.randi()},r):
+	if sim.setup({"mode":"Defense","player_side":0,"teams":[team,foes],"capacity":capacity(),"levels":progress.levels,"seed":seed_rng.randi(),"shared_supply":progress.logistics.supplies},r):
 		clear_view()
 		view=View.new()
 		add_child(view)
@@ -702,15 +696,22 @@ func draw_setup():
 		panel(Rect2(185,152,850,64),Color("401e29"),RED)
 		label(185,198,850,note,34,RED)
 	var reserve=progress.logistics.squad_personnel(team,r)
-	var readiness=("На поле %d чел. • Запасы %d/%d" if locale.language=="ru" else "Field %d personnel • Supplies %d/%d")%[reserve,progress.logistics.supplies,progress.logistics.supply_capacity()]
-	if not team.is_empty() and not progress.logistics.can_deploy(team,r,progress.hq):
-		readiness=(("На поле %d чел. • Бесплатная подготовка" if locale.language=="ru" else "Field %d personnel • Free preparation") if training_recovery() else ("На поле %d чел. • Пополни на базе бесплатно" if locale.language=="ru" else "Field %d personnel • Free base service required"))%reserve
-	label(36,1488+setup_growth,1008,readiness if not team.is_empty() else deployment_help(),30,BLUE)
+	var readiness=("На поле %d чел. • Боезапас %d/%d" if locale.language=="ru" else "Field %d personnel • Ammo %d/%d")%[reserve,progress.logistics.supplies,progress.logistics.supply_capacity()]
+	var ammo_color=BLUE
+	if progress.logistics.supplies<120:
+		ammo_color=GOLD
+	if not team.is_empty():
+		if not progress.logistics.can_deploy(team,r,progress.hq):
+			readiness+=(" • Нужна подготовка" if locale.language=="ru" else " • Prepare camp")
+			ammo_color=RED
+		elif progress.logistics.supplies<120:
+			readiness+=(" • Мало запаса" if locale.language=="ru" else " • Low ammo")
+	label(36,1488+setup_growth,1008,readiness if not team.is_empty() else deployment_help(),30,ammo_color)
 	for i in 3:
 		label(i*360,1542+setup_growth,360,["Отряды: %d/%d"%[counts[0],counts[1]],("Бойцы: %d" % infantry_count if vehicle_count==0 else "Пехота %d • Техника %d"%[infantry_count,vehicle_count]),("Готовы: %d" if locale.language=="ru" else "Ready: %d")%progress.logistics.ready_personnel()][i],42)
 	if team.is_empty():
 		tile(FIGHT,"РАЗМЕСТИ ОТРЯД",false,false,47)
-	elif not training_recovery() and not progress.logistics.can_deploy(team,r,progress.hq):
+	elif not progress.logistics.can_deploy(team,r,progress.hq):
 		tile(FIGHT,"НА БАЗУ • ПОДГОТОВКА" if locale.language=="ru" else "BASE • PREPARE",true,true,47)
 	else:
 		draw_texture_rect(preload("res://art/living/deployment/GoldAction.png"),FIGHT,false)
@@ -747,7 +748,10 @@ func clock_text():
 func draw_battle():
 	strip(0,156)
 	label(0,100,520,"ВОЛНА  %02d"%(wave+1),51,GOLD)
-	label(520,100,560,clock_text(),54)
+	label(520,85,560,clock_text(),46)
+	if sim.shared_supply>=0:
+		var status=("RETREAT" if locale.language=="en" else "ОТСТУПЛЕНИЕ") if sim.retreating else ("Ammo: %d" if locale.language=="en" else "Боезапас: %d")%sim.shared_supply
+		label(520,137,560,status,32,RED if sim.retreating or sim.shared_supply<sim.shared_initial/4 else BLUE)
 	var field=Rect2(GRID,Vector2(CELL*Form.COLS,CELL*Form.TOTAL_ROWS))
 	draw_rect(field,Color("0e2d4759"))
 	draw_rect(field,Color("56839a"),false,3)
@@ -814,6 +818,8 @@ func milestone_message():
 	return []
 
 func result_help():
+	if sim.result.reason=="supply_exhausted":
+		return ("Ammo depleted. Your troops retreated." if locale.language=="en" else "Боеприпасы закончились. Отряд отступил.") if sim.shared_supply==0 else ("Insufficient ammo. Your troops retreated." if locale.language=="en" else "Боеприпасов не хватило. Отряд отступил.")
 	if sim.result.winner_side==0:
 		var chapter=preload("../combat/campaign.gd").chapter_message(wave)
 		if first_victory() and chapter!="":
@@ -838,6 +844,8 @@ func draw_result():
 		label(x,622,410,["Свои","Противник"][i],42,[BLUE,RED][i])
 		label(x,693,410,"Выжили   %d"%t.alive[i],39)
 		label(x,758,410,"Потери   %d"%t.lost[i],39)
+	if sim.shared_supply>=0:
+		label(92,838,896,("Ammo spent %d • left %d" if locale.language=="en" else "Боезапас: −%d • остаток %d")%[sim.shared_spent,sim.shared_supply],34,RED if sim.result.reason=="supply_exhausted" else BLUE)
 	label(92,895,896,("%s    +%d XP"%[progress.rank_name(locale.language),Progress.XP_PER_WAVE if first_victory() else 0]),40,GOLD if progress.reward>0 else BLUE)
 	label(92,945,896,"НАГРАДА: +%d ●"%progress.reward,34,GOLD if progress.reward>0 else BLUE)
 	if can_next():

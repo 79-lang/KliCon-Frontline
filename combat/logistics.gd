@@ -100,7 +100,7 @@ func apply_battle(sim,team,r,side):
 	var vacancies=mini(affected,defeated/3)
 	personnel-=vacancies
 	wounded=clampi(wounded+affected-vacancies,0,personnel)
-	var used=mini(25,3+ceili(float(sim.spent[side])*0.5))
+	var used=int(sim.shared_spent) if sim.shared_supply>=0 else mini(25,3+ceili(float(sim.spent[side])*0.5))
 	supplies=maxi(0,supplies-used)
 	if vehicles>0:
 		vehicle_readiness=maxi(0,vehicle_readiness-ceili((40.0 if garage_level==1 else 30.0)*damage/vehicles))
