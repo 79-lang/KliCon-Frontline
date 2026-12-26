@@ -13,7 +13,7 @@ func run():
 	ui.screen="upgrades"
 	assert(ui.Upgrades.visible(ui,"infantry"))
 	for key in ["tanks","apc","artillery","helicopters","aircraft"]:
-		assert(not ui.Upgrades.visible(ui,key))
+		assert(ui.Upgrades.visible(ui,key) and ui.Upgrades.is_locked(ui,key))
 	ui.click(ui.Upgrades.card(0).get_center())
 	assert(ui.screen=="upgrades" and ui.modal=="upgrade_info_infantry")
 	var first=ui.Upgrades.stats(ui,"infantry",1)
@@ -39,7 +39,7 @@ func run():
 	ui.click(ui.Upgrades.INFO_CLOSE.get_center())
 	# The new rank makes the shop offer visible, not a usable unit yet.
 	ui.progress.cleared=5
-	assert(ui.Upgrades.visible(ui,"tanks") and not ui.Upgrades.visible(ui,"apc"))
+	assert(ui.Upgrades.visible(ui,"tanks") and not ui.Upgrades.is_locked(ui,"tanks") and ui.Upgrades.is_locked(ui,"apc"))
 	assert(ui.progress.levels.tanks==0 and not ui.Rail.visible_class(ui,1))
 	ui.click(ui.Upgrades.card(1).get_center())
 	assert(ui.modal=="upgrade_info_tanks")

@@ -14,9 +14,10 @@ static func row_action(i):
 	return Rect2(box.end.x-244,box.position.y+13,226,88)
 
 static func visible(c,key):
-	# Rank-locked and unfinished classes are not shown. Earned but unowned
-	# units appear only when the real shop has an offer for their first level.
-	return c.progress.levels.get(key,0)>0 or not Service.quote(c.progress,c.r,key).is_empty()
+	return key in Rail.ORDER.data.order
+
+static func is_locked(c,key):
+	return c.progress.levels.get(key,0)<=0 and Service.quote(c.progress,c.r,key).is_empty()
 
 static func click(c,p):
 	if c.BACK.has_point(p):
@@ -64,7 +65,13 @@ static func draw_info(c):
 	c.label(98,440,884,"ИНФОРМАЦИЯ",42,c.BLUE)
 	c.label(98,515,884,Rail.NAMES[i],58,c.GOLD)
 	var count_label="Бойцов в отряде: %d" if key=="infantry" else "Машин в отряде: %d"
-	if now.is_empty() and not after.is_empty():
+	if is_locked(c,key):
+		var grey=Color("91a0ad")
+		Rail.icon(c,Vector2(540,677),i,grey,160)
+		c.label(98,806,884,Rail.unlock_message(c,i),44,grey)
+		var en=c.locale.language=="en"
+		c.label(98,868,884,"Available after unlock" if en else "Доступен после открытия",32,grey)
+	elif now.is_empty() and not after.is_empty():
 		c.label(98,600,884,"Доступен для покупки",38,c.BLUE)
 		c.label(98,686,884,"Уровень %d"%offer.level,43)
 		c.label(98,754,884,count_label%after.count,40)
@@ -97,13 +104,19 @@ static func draw_screen(c):
 		var box=card(i)
 		var level=c.progress.levels.get(id,0)
 		var owned=level>0
-		var ink=c.GOLD if owned else c.BLUE
-		c.panel(box,Color("172d43") if owned else Color("0e283d"),ink)
+		var locked=is_locked(c,id)
+		var ink=Color("8996a5") if locked else (c.GOLD if owned else c.BLUE)
+		c.panel(box,Color("222b36") if locked else (Color("172d43") if owned else Color("0e283d")),ink)
 		var badge=box.position+Vector2(68,57)
 		c.draw_circle(badge,49,Color("09182b"))
 		c.draw_arc(badge,48,0,TAU,40,ink,3,true)
 		Rail.icon(c,badge,i,ink)
-		c.label(188,box.position.y+46,392,Rail.NAMES[i],38,c.WHITE)
+		c.label(188,box.position.y+46,392,Rail.NAMES[i],38,ink if locked else c.WHITE)
+		if locked:
+			c.label(168,box.position.y+91,416,Rail.unlock_message(c,i),32,ink)
+			c.label(565,box.position.y+46,215,"LOCKED" if c.locale.language=="en" else "ЗАКРЫТ",30,ink)
+			c.label(565,box.position.y+91,215,"Информация ↗",26,ink)
+			continue
 		for segment in 10:
 			var bar=Rect2(201+segment*35,box.position.y+70,26,13)
 			c.draw_rect(bar,c.GOLD if segment<level else Color("344f69"))
