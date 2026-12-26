@@ -27,7 +27,7 @@ The owner approved temporary focus on visual quality instead of adding many new 
 
 ## Current handoff
 
-See `docs/NIGHTLY_DEV_HANDOFF_RU.md` for the verified prototype scope and unresolved decisions. See `docs/NIGHTLY_PHONE_TEST_RU.md` for phone acceptance. The current 12-wave experiment uses infantry I–III and HQ I–II; no additional classes are playable. Do not mislabel provisional balance as an approved final design.
+See `docs/TASK_BOARD_RU.md` for the PM/Artist/UI/UX/Balance/Dev responsibility split, gated task queue, and single-task template. See `docs/NIGHTLY_DEV_HANDOFF_RU.md` for the verified prototype scope and unresolved decisions. See `docs/NIGHTLY_PHONE_TEST_RU.md` for phone acceptance. The current 12-wave experiment uses infantry I–III and HQ I–II; no additional classes are playable. Do not mislabel provisional balance as an approved final design.
 
 ## Verification and delivery
 
