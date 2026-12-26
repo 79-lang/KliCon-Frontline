@@ -81,3 +81,8 @@ godot --headless -s tests/compare.gd -- cases.jsonl
 ```
 
 Отчёт load_test измеряет только CPU симуляции, включая поиск цели. Сценарий 256 стрелков добавляет размер группы 8 только внутри измерения. Время не является оценкой FPS телефона.
+
+
+## v0.5 development
+
+See [v0.5 Russian handoff](docs/V05_DEV_RU.md) for owner-tested feedback, current game balance, APC disembark, gray locked catalog, milestone letters, base facilities, Chapter III and save transfer. Debug development branch only; previous versions remain intact.

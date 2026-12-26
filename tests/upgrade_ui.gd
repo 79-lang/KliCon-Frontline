@@ -13,7 +13,7 @@ func run():
 	ui.screen="upgrades"
 	assert(ui.Upgrades.visible(ui,"infantry"))
 	for key in ["tanks","apc","artillery","helicopters","aircraft"]:
-		assert(not ui.Upgrades.visible(ui,key))
+		assert(ui.Upgrades.visible(ui,key) and ui.Upgrades.is_locked(ui,key))
 	ui.click(ui.Upgrades.card(0).get_center())
 	assert(ui.screen=="upgrades" and ui.modal=="upgrade_info_infantry")
 	var first=ui.Upgrades.stats(ui,"infantry",1)
@@ -39,15 +39,15 @@ func run():
 	ui.click(ui.Upgrades.INFO_CLOSE.get_center())
 	# The new rank makes the shop offer visible, not a usable unit yet.
 	ui.progress.cleared=5
-	assert(ui.Upgrades.visible(ui,"tanks") and not ui.Upgrades.visible(ui,"apc"))
+	assert(ui.Upgrades.visible(ui,"tanks") and not ui.Upgrades.is_locked(ui,"tanks") and ui.Upgrades.is_locked(ui,"apc"))
 	assert(ui.progress.levels.tanks==0 and not ui.Rail.visible_class(ui,1))
 	ui.click(ui.Upgrades.card(1).get_center())
 	assert(ui.modal=="upgrade_info_tanks")
 	assert(ui.Upgrades.stats(ui,"tanks",0).is_empty())
 	var tank=ui.Upgrades.stats(ui,"tanks",1)
 	var tank2=ui.Upgrades.stats(ui,"tanks",2)
-	assert(tank.count==1 and tank.hp==220 and tank.damage==36)
-	assert(tank2.hp==255 and tank2.damage==42)
+	assert(tank.count==1 and tank.hp==340 and tank.damage==48)
+	assert(tank2.hp==390 and tank2.damage==57)
 	await process_frame
 	ui.click(ui.Upgrades.INFO_CLOSE.get_center())
 	var coins=ui.progress.coins
@@ -85,7 +85,7 @@ func run():
 	ui.locale.language="en"
 	assert(ui.locale.text("Информация ↗")=="Info ↗")
 	assert(ui.locale.text("Общее HP: 100 → 200 (+100)")=="Total HP: 100 → 200 (+100)")
-	assert(ui.locale.text("HP: 220 → 255 • Урон: 36 → 42")=="HP: 220 → 255 • Damage: 36 → 42")
+	assert(ui.locale.text("HP: 340 → 390 • Урон: 48 → 57")=="HP: 340 → 390 • Damage: 48 → 57")
 	ui.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
 	print("PASS upgrade information current/next stats, max-level info, rank-gated visibility, cancel and first-level purchase, base HQ purchase, RU/EN")

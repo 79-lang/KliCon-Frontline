@@ -16,7 +16,7 @@ func run():
 		var v=View.new()
 		root.add_child(v)
 		v.setup(s,func(x,y):return Vector2(x,y))
-		assert(v.squads.size()==6)
+		assert(v.squads.size()==cfg.teams[0].size()+cfg.teams[1].size())
 		for a in v.actors:
 			for state in ["Idle","Walk","Aim","Shoot","Reload","Hit","Death","Victory"]:
 				assert(a.sprite_frames.has_animation(state))

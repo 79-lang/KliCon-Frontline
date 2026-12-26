@@ -53,7 +53,7 @@ func run():
 		ui.seed_rng.seed=33
 		ui.begin()
 		assert(not ui.set_level("infantry",3-level))
-		assert(ui.sim.fighters.size()==level*3+4)
+		assert(ui.sim.fighters.size()==level*3+enemy.reduce(func(n,s): return n+ui.r.classes[s.class_id][str(s.level)].offsets.size(),0))
 		var a=ui.view.actors[0]
 		var bank=a.sprite_frames
 		for clip in ["Idle_NE","Walk_NE","Aim_NE","Shoot_NE"]:
@@ -84,5 +84,5 @@ func run():
 		assert(rects[2].position.y>rects[0].position.y if vertical else rects[2].position.y==rects[0].position.y)
 		assert(is_equal_approx(rects[0].size.x,55.3))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	print("PASS schema migration; level persistence 1/2, move, limit, hidden locked classes, independent waves; frames, pivot, muzzle, recoil, FX counts and layouts")
+	print("PASS schema migration; level persistence 1/2, move, limit, locked classes cannot deploy, independent waves; frames, pivot, muzzle, recoil, FX counts and layouts")
 	quit()

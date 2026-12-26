@@ -7,11 +7,16 @@ const AREAS={
  "Headquarters":[Rect2(370,1046,319,198),Rect2(464,930,131,116)],
  "Settings":[Rect2(925,0,155,125)]
 }
+const MEDICAL_AREA=[Rect2(74,1090,265,185),Rect2(137,982,131,108)]
 const TEXT={
  "Headquarters":["Штаб","Командный пункт базы."]
 }
 
-static func hit(p):
+static func hit(p,profile=null):
+	if profile!=null:
+		for box in MEDICAL_AREA:
+			if box.has_point(p):
+				return "Medical"
 	for key in AREAS:
 		for box in AREAS[key]:
 			if box.has_point(p):
@@ -76,6 +81,12 @@ static func draw_hq_growth(c,level):
 	c.draw_polyline(edge,Color("302b2a"),3,true)
 	c.draw_line(Vector2(639,998),Vector2(658,1003),Color("f1b54c"),5)
 	c.draw_line(Vector2(658,1003),Vector2(639,1008),Color("f1b54c"),5)
+	if level>=3:
+		c.draw_rect(Rect2(594,1097,28,22),Color("7299a6"))
+		c.draw_rect(Rect2(594,1097,28,22),Color("352c29"),false,3)
+	if level>=4:
+		c.draw_line(Vector2(678,1065),Vector2(678,1010),Color("352c29"),5)
+		c.draw_line(Vector2(664,1026),Vector2(692,1026),Color("352c29"),4)
 
 static func draw_hq_badge(c):
 	var p=AREAS.Headquarters[1].get_center()
@@ -86,6 +97,43 @@ static func draw_hq_badge(c):
 	c.draw_polyline(edge,c.WHITE,4,true)
 	draw_briefcase(c,Rect2(p-Vector2(37,40),Vector2(74,74)),c.GOLD)
 
+static func draw_medical_icon(c,box,tint):
+	var p=box.position
+	var s=box.size
+	c.draw_rect(Rect2(p+s*Vector2(0.37,0.13),s*Vector2(0.26,0.74)),tint)
+	c.draw_rect(Rect2(p+s*Vector2(0.13,0.37),s*Vector2(0.74,0.26)),tint)
+
+static func draw_medical_growth(c,level):
+	if level==0: return
+	var roof=PackedVector2Array([Vector2(282,1188),Vector2(319,1172),Vector2(349,1193),Vector2(313,1208)])
+	var front=PackedVector2Array([Vector2(282,1188),Vector2(313,1208),Vector2(313,1251),Vector2(282,1235)])
+	var side=PackedVector2Array([Vector2(313,1208),Vector2(349,1193),Vector2(349,1235),Vector2(313,1251)])
+	c.draw_colored_polygon(front,Color("eee0c7"))
+	c.draw_colored_polygon(side,Color("ad9a7e"))
+	c.draw_colored_polygon(roof,Color("fde6c4"))
+	for polygon in [roof,front,side]:
+		var edge=polygon.duplicate()
+		edge.append(edge[0])
+		c.draw_polyline(edge,Color("594a40"),3,true)
+	draw_medical_icon(c,Rect2(292,1206,18,22),Color("b54f45"))
+	if level>=2:
+		c.draw_rect(Rect2(95,1210,40,28),Color("86a6a5"))
+		c.draw_rect(Rect2(95,1210,40,28),Color("3e504d"),false,3)
+		c.draw_line(Vector2(95,1220),Vector2(135,1220),Color("3e504d"),3)
+		draw_medical_icon(c,Rect2(105,1222,18,15),Color("fff3d7"))
+		c.draw_rect(Rect2(137,1218,30,20),Color("c3b19b"))
+		c.draw_rect(Rect2(137,1218,30,20),Color("594a40"),false,3)
+
+static func draw_medical_badge(c):
+	var p=MEDICAL_AREA[1].get_center()
+	c.draw_circle(p,50,Color("0b172a"))
+	c.draw_arc(p,50,0,TAU,40,c.WHITE,4,true)
+	draw_medical_icon(c,Rect2(p-Vector2(35,35),Vector2(70,70)),Color("86949d") if not c.progress.medical_available() else (c.GOLD if c.progress.medical==0 else c.BLUE))
+	var badge=Rect2(p+Vector2(-83,53),Vector2(166,40))
+	c.draw_rect(badge,Color("0b172a"))
+	var text=("WAVE %d" if c.locale.language=="en" else "ВОЛНА %d")%c.Progress.MEDICAL_UNLOCK if not c.progress.medical_available() else (("LV. %d" if c.locale.language=="en" else "УР. %d")%c.progress.medical)
+	c.label(badge.position.x,badge.end.y-9,badge.size.x,text,25,Color("a8b5bb") if not c.progress.medical_available() else c.WHITE)
+
 static func draw_base(c,key):
 	c.draw_texture_rect(BACKGROUND,Rect2(0,0,1080,1920),false)
 	draw_hq_growth(c,c.progress.hq)
@@ -93,6 +141,8 @@ static func draw_base(c,key):
 	var region=Rect2(0,0,1080,120)
 	c.draw_texture_rect_region(HUD,region,region)
 	draw_hq_badge(c)
+	draw_medical_growth(c,c.progress.medical)
+	draw_medical_badge(c)
 	for rect in [Rect2(293,12,216,94),Rect2(665,12,248,94)]:
 		c.draw_rect(rect,Color("0b172a"))
 	c.label(293,80,216,str(c.progress.coins),49)
@@ -103,8 +153,8 @@ static func draw_base(c,key):
 			var box=Rect2(center-Vector2(49,49),Vector2(98,98))
 			c.draw_rect(box,Color("0b172a"))
 			c.draw_texture_rect(c.Nav.ICONS[name],box,false,c.GOLD)
-	if AREAS.has(key):
-		var box=AREAS[key].back().grow(-6)
+	if AREAS.has(key) or key=="Medical":
+		var box=(MEDICAL_AREA if key=="Medical" else AREAS[key]).back().grow(-6)
 		c.draw_rect(box,Color("ffcb6338"))
 		for x in [box.position.x,box.end.x]:
 			for y in [box.position.y,box.end.y]:

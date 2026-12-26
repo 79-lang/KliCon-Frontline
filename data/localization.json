@@ -170,7 +170,7 @@
     "БАЗА": "BASE",
     "ФРОНТ": "FRONTLINE",
     "МИР": "WORLD",
-    "Быстрый транспорт • пока без перевозки.": "Fast transport • carrying troops not implemented yet.",
+    "Высадка пехоты при 20 HP.": "Deploys infantry at 20 HP.",
     "Уровень I • доступен в Frontline": "Level I • available in Frontline",
     "Откроется после волны #": "Unlocks after wave #",
     "ПРОТИВНИК • # HP/боец": "ENEMY • # HP/fighter",
@@ -218,6 +218,9 @@
     "Машин: # → #": "Vehicles: # → #",
     "Общее HP: # → # (+#)": "Total HP: # → # (+#)",
     "Открыть уровень #": "Unlock level #",
-    "Улучшение недоступно": "Upgrade unavailable"
+    "Улучшение недоступно": "Upgrade unavailable",
+    "КОНВОЙ СПАСЁН • Глава III: Долина света": "CONVOY SAVED • Chapter III: Valley of Light",
+    "РЕЛЕЙНАЯ СТАНЦИЯ ВОССТАНОВЛЕНА": "RELAY STATION RESTORED",
+    "ДОЛИНА СВЕТА • Связь восстановлена": "VALLEY OF LIGHT • Communications restored"
   }
 }

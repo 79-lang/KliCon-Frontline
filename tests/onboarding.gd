@@ -96,6 +96,25 @@ func run():
 	assert(ui.onboarding.active and ui.onboarding.lesson=="deploy")
 	tap(ui,ui.onboarding.skip_rect().get_center())
 	assert(not ui.onboarding.active and ui.screen=="deploy")
+	# Even a partial marker must not interrupt experienced players with late lessons.
+	ui.progress.cleared=3
+	assert(ui.progress.save())
+	ui.free()
+	ui=make(path)
+	tab(ui,"Upgrades")
+	assert(not ui.onboarding.active)
+	tab(ui,"Development")
+	assert(not ui.onboarding.active)
+	tab(ui,"Base")
+	tap(ui,ui.Map.AREAS.Headquarters[0].get_center())
+	assert(not ui.onboarding.active)
+	# Explicit replay remains available even after the introductory stage.
+	ui.replay_tutorial()
+	assert(ui.onboarding.active and ui.onboarding.lesson=="base")
+	finish(ui)
+	tab(ui,"Frontline")
+	assert(ui.onboarding.active and ui.onboarding.lesson=="deploy")
+	finish(ui)
 	# Old progressed profiles without v2 markers bypass all beginner lessons.
 	clean(path)
 	ui.progress.cleared=3

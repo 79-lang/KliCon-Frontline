@@ -33,6 +33,10 @@ func run():
 	ui.set_physics_process(false)
 	ui.seed_rng.seed=175
 	await snap("01_Base")
+	tap(ui.Map.MEDICAL_AREA[1].get_center())
+	assert(ui.modal=="Medical")
+	await snap("32_Medical_Locked")
+	tap(ui.Info.CLOSE.get_center())
 	ui.onboarding.auto_enabled=true
 	ui.replay_tutorial()
 	assert(ui.onboarding.active)
@@ -183,5 +187,17 @@ func run():
 	assert(ui.transfer.preview_text(ui,JSON.stringify(ui.transfer.payload(ui))))
 	await snap("24_Save_Transfer_Preview")
 	tap(ui.transfer.CANCEL.get_center())
+	ui.modal=""
+	ui.screen="base"
+	ui.progress.coins=100
+	tap(ui.Map.MEDICAL_AREA[1].get_center())
+	assert(ui.modal=="Medical")
+	await snap("33_Medical_Available")
+	tap(ui.Info.HQ_ACTION.get_center())
+	assert(ui.Purchase.active(ui))
+	await snap("34_Medical_Confirm")
+	tap(ui.Purchase.CONFIRM.get_center())
+	assert(ui.progress.medical==1)
+	await snap("35_Medical_Improved")
 	print("PASS graphical captures")
 	quit()

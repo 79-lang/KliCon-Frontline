@@ -13,6 +13,9 @@ const RANKS=[
 	{"id":"lieutenant","ru":"Лейтенант","en":"Lieutenant","xp":1200},
 	{"id":"captain","ru":"Капитан","en":"Captain","xp":1600}
 ]
+const MEDICAL_UNLOCK=6
+const MEDICAL_UPGRADE=10
+var medical=0
 var hq=1
 var sandbox=false
 var cleared=0
@@ -24,6 +27,12 @@ var writable=true
 # null = an old profile with no recorded formation; [] = an intentionally empty army.
 var deployment=null
 var recovered_deployment=false
+
+func medical_available():
+	return cleared>=MEDICAL_UNLOCK
+
+func medical_bonus():
+	return medical*2
 
 func experience():
 	return maxi(0,cleared)*XP_PER_WAVE
@@ -47,6 +56,7 @@ func next_rank_xp():
 
 func restore(r):
 	hq=int(HQ.data.default_level)
+	medical=0
 	coins=int(r.coins)
 	cleared=0
 	reward=0
@@ -75,6 +85,12 @@ func restore(r):
 			writable=false
 			return
 		hq=int(d.hq)
+	if d.has("medical"):
+		var m=d.medical
+		if typeof(m) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(m)) or m!=floorf(float(m)) or m<0 or m>2 or (m>0 and not medical_available()) or (m==2 and cleared<MEDICAL_UPGRADE):
+			writable=false
+			return
+		medical=int(m)
 	# Schema 1 and partially populated old profiles began with infantry II.
 	if d.schema==1:
 		levels["infantry"]=2
@@ -147,7 +163,7 @@ func save():
 	var f=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not f:
 		return false
-	var payload={"schema":3,"hq":hq,"cleared":cleared,"coins":coins,"levels":levels}
+	var payload={"schema":3,"hq":hq,"medical":medical,"cleared":cleared,"coins":coins,"levels":levels}
 	if deployment!=null:
 		payload["deployment"]=deployment
 	f.store_string(JSON.stringify(payload))
@@ -165,6 +181,8 @@ func accept(result,wave,side,r):
 	var old_coins=coins
 	var old_cleared=cleared
 	reward=int(r.repeat_reward) if wave<cleared else int(r.first_reward+(wave+1)*r.get("reward_wave_step",0))
+	if wave==cleared:
+		reward+=medical_bonus()
 	coins+=maxi(0,reward)
 	cleared=maxi(cleared,wave+1)
 	if (coins!=old_coins or cleared!=old_cleared) and not save():

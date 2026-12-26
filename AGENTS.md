@@ -43,3 +43,8 @@ Arman tested v0.2 on his actual Android phone and approved continuing. This bran
 
 ## v0.4 owner-tested v0.3 feedback (16:31, Yerevan)
 Preserve dev/v0.3; current development dev/v0.4. Contextual onboarding independently per screen, no initial wave/upgrades tutorial before entering. Rank/experience derived from unique cleared waves, 100 per first victory; tank purchase eligible after 5, APC after 8, first-level prices 15/24 provisional; no auto ownership or use before purchase. Keep old earned vehicles when restoring/transferring v0.3. Show only playable/eligible upgrades, replace player-facing style test with stats and next-level info, no technical prototype wording. Hide locked World, unavailable facility interactions and player-facing shot count; consistent bottom safe-area navigation on all four active screens; no wave number badge. Base HQ facility uses briefcase icon, direct coin-gated purchase and visible growth upon upgrade. Do not sell upgrades without functional effects; medical, warehouse and other facility mechanics deferred. Existing 5×4 board, 16 campaign waves, HQ capacity and prior stable branches preserved. v0.4 separate package `com.klicon.frontline.v04` avoids transient-signature conflict. See docs/V04_DEV_RU.md.
+
+
+## v0.5: обратная связь реального игрока (26 декабря)
+
+Арман прошёл 16/16 в v0.4. Новая ветка `dev/v0.5`: более лёгкое начало, различающиеся формации, баланс игровой техники, высадка из БТР при 20 HP, имена отрядов и направление иконок, серые закрытые классы и условия покупки, сообщения о новых возможностях, развитие базы и медпункт. Не заменять стабильные ветки. Поддерживать перенос сохранения из v0.4; глава III, волны 17–24, дополнительно проверяется с импортом старого прогресса. См. `docs/V05_DEV_RU.md`.

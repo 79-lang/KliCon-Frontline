@@ -2,6 +2,7 @@ extends RefCounted
 # Each lesson belongs to its current screen. It never navigates or changes progress.
 const NEXT=Rect2(530,1260,450,120)
 const SKIP=Rect2(100,1260,400,120)
+const EARLY_WINS=3
 const LESSONS={
 	"base":[
 		{"ru":["Добро пожаловать!","Твой гарнизон охраняет дорогу через каньон.","Развивай базу и открой путь конвою."],"en":["Welcome!","Your garrison guards the canyon road.","Develop your base and open the convoy route."]},
@@ -29,11 +30,13 @@ var lesson="base"
 var completed=false
 var marker=""
 var auto_enabled=false
+var manual_replay=false
 var seen={}
 
 func restore(c, allow_auto=true):
 	marker=c.progress.path+".tutorial-v2"
 	auto_enabled=allow_auto
+	manual_replay=false
 	active=false
 	seen.clear()
 	var loaded=false
@@ -68,6 +71,7 @@ func persist(c):
 
 # Explicit replay re-enables later lessons but immediately shows only the main menu.
 func start(c):
+	manual_replay=true
 	seen.clear()
 	completed=false
 	persist(c)
@@ -77,7 +81,9 @@ func start(c):
 	show_lesson(c,"base")
 
 func maybe_start(c,key):
-	if not auto_enabled or active or not LESSONS.has(key) or seen.get(key,false):
+	if (not auto_enabled and not manual_replay) or active or not LESSONS.has(key) or seen.get(key,false):
+		return false
+	if c.progress.cleared>=EARLY_WINS and not manual_replay:
 		return false
 	if (key=="facility" and (c.screen!="base" or c.modal!="Headquarters")) or (key!="facility" and (c.screen!=key or c.modal!="")):
 		return false

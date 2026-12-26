@@ -32,6 +32,8 @@ func run():
 	ui.click(ui.Upgrades.INFO_CLOSE.get_center())
 	assert(ui.screen=="upgrades" and ui.modal=="")
 	ui.click(ui.Upgrades.card(3).get_center())
+	assert(ui.modal=="upgrade_info_artillery")
+	ui.click(ui.Upgrades.INFO_CLOSE.get_center())
 	assert(ui.modal=="")
 	ui.click(ui.Upgrades.ACTION.get_center())
 	ui.click(ui.Purchase.CONFIRM.get_center())
@@ -72,7 +74,7 @@ func run():
 	assert(not Sim.new().setup(cfg,ui.r))
 	assert(not Form.valid(Lab.line(0,1,17),0,ui.r))
 	ui.begin()
-	assert(ui.screen=="battle" and ui.view.squads.size()==19 and not ui.debug_hq(1))
+	assert(ui.screen=="battle" and ui.view.squads.size()==16+enemy.size() and not ui.debug_hq(1))
 	var boxes=[]
 	for i in 16:
 		var box=ui.view.group_box(0,i,16)
@@ -88,7 +90,7 @@ func run():
 	for n in [3,4,6]:
 		assert(debug.set_level("infantry",n))
 		debug.begin()
-		assert(debug.sim.fighters.size()==3*n+6)
+		assert(debug.sim.fighters.size()==3*n+debug.foes.reduce(func(total,s): return total+debug.r.classes[s.class_id][str(s.level)].offsets.size(),0))
 		var coords=[]
 		for actor in debug.sim.fighters:
 			var v=Vector2(actor.x,actor.y)

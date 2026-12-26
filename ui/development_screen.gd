@@ -1,6 +1,7 @@
 extends RefCounted
 const Service=preload("../combat/upgrades.gd")
 const Map=preload("base_map.gd")
+const MEDICAL_CARD=Rect2(48,1190,984,318)
 const ACTION=Rect2(70,1020,940,128)
 const MINUS=Rect2(660,1534,140,128)
 const PLUS=Rect2(861,1534,140,128)
@@ -8,6 +9,10 @@ const PLUS=Rect2(861,1534,140,128)
 static func click(c,p):
 	if c.BACK.has_point(p):
 		c.screen="base"
+		return
+	if MEDICAL_CARD.has_point(p):
+		c.modal="Medical"
+		c.queue_redraw()
 		return
 	if ACTION.has_point(p):
 		var offer=Service.hq_quote(c.progress)
@@ -36,4 +41,13 @@ static func draw_screen(c):
 		c.label(48,944,984,"Уровень %d  •  Отряды %d → %d"%[offer.level,c.capacity(),offer.capacity],41)
 		c.label(48,993,984,"Стоимость: %d монет"%offer.cost,34,c.GOLD)
 		c.tile(ACTION,"ПОВЫСИТЬ ШТАБ  •  %d ●"%offer.cost if offer.affordable else "НЕ ХВАТАЕТ МОНЕТ",offer.affordable,offer.affordable)
+	if offer.is_empty() and Service.hq_unlock_wave(c.progress.hq+1)>c.progress.cleared:
+		var n=c.progress.hq+1
+		c.label(48,944,984,("Level %d • Squads %d → %d" if c.locale.language=="en" else "Уровень %d • Отряды %d → %d")%[n,c.capacity(),Service.capacity(n)],40)
+		c.label(48,1009,984,("Unlocks after wave %d" if c.locale.language=="en" else "Откроется после волны %d")%Service.hq_unlock_wave(n),34,c.BLUE)
+	c.panel(MEDICAL_CARD,Color("0d2037"),Color("435e78"))
+	Map.draw_medical_icon(c,Rect2(100,1255,144,144),c.GOLD if c.progress.medical_available() else Color("86949d"))
+	c.label(265,1295,710,("MEDICAL • LEVEL %d" if c.locale.language=="en" else "МЕДПУНКТ • УРОВЕНЬ %d")%c.progress.medical,42,c.GOLD)
+	c.label(265,1360,710,("Supply grant: +%d ●" if c.locale.language=="en" else "Бонус снабжения: +%d ●")%c.progress.medical_bonus() if c.progress.medical_available() else (("Unlocks after wave %d" if c.locale.language=="en" else "Откроется после волны %d")%c.Progress.MEDICAL_UNLOCK),37,c.BLUE)
+	c.label(265,1425,710,"DETAILS ›" if c.locale.language=="en" else "ПОДРОБНЕЕ ›",36)
 	if c.hint!="": c.label(40,1705,1000,c.hint,32,c.RED)

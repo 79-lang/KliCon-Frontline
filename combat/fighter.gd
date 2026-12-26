@@ -12,6 +12,7 @@ var gun:Dictionary
 var ammo:int
 var target := -1
 var ready := 0
+var passengers_released := false
 
 func _init(index, squad, offset, stats, weapon):
 	id=index

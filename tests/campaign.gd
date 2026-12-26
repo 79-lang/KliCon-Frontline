@@ -10,9 +10,9 @@ func run():
 	ui.progress.sandbox=true
 	root.add_child(ui)
 	ui.set_physics_process(false)
-	assert(ui.r.waves.size()==16)
+	assert(ui.r.waves.size()==24)
 	assert(ui.progress.coins==10 and ui.progress.cleared==0)
-	for i in ui.r.waves.size():
+	for i in 16:
 		ui.deploy(i)
 		var start_coins=ui.progress.coins
 		var wins=0
@@ -107,6 +107,9 @@ func run():
 	ui.click(ui.Waves.PREV.get_center())
 	assert(ui.wave_page==0)
 	ui.click(ui.Waves.CLOSE.get_center())
+	assert(ui.can_next()) # old ending now opens wave 17
+	ui.progress.cleared=24
+	ui.deploy(23)
 	assert(not ui.can_next())
 	ui.sim=Sim.new()
 	ui.sim.result={"winner_side":0}

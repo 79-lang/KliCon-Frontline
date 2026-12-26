@@ -17,7 +17,7 @@ static func integer(n,lo,hi):
 
 static func payload(c):
 	var p=c.progress
-	return {"format":FORMAT,"version":VERSION,"schema":3,"hq":p.hq,"coins":p.coins,"cleared":p.cleared,"levels":p.levels.duplicate(true),"deployment":p.encode_deployment(c.team)}
+	return {"format":FORMAT,"version":VERSION,"schema":3,"hq":p.hq,"medical":p.medical,"coins":p.coins,"cleared":p.cleared,"levels":p.levels.duplicate(true),"deployment":p.encode_deployment(c.team)}
 
 func open(c):
 	pending={}
@@ -30,13 +30,16 @@ static func decode(c,raw):
 	if raw.is_empty() or raw.to_utf8_buffer().size()>MAX_BYTES:
 		return {}
 	var d=JSON.parse_string(raw)
-	if not d is Dictionary or d.size()!=8:
+	if not d is Dictionary or d.size()!=(9 if d.has("medical") else 8):
 		return {}
 	if d.get("format")!=FORMAT or not integer(d.get("version"),VERSION,VERSION) or not integer(d.get("schema"),3,3):
 		return {}
 	if not integer(d.get("hq"),1,Progress.HQ.data.capacity.size()) or not integer(d.get("coins"),0,1000000000) or not integer(d.get("cleared"),0,c.r.waves.size()):
 		return {}
 	if not d.get("levels") is Dictionary or d.levels.size()!=Progress.ARMY.data.order.size() or not d.get("deployment") is Array:
+		return {}
+	var medical=d.get("medical",0)
+	if not integer(medical,0,2) or (medical>0 and d.cleared<Progress.MEDICAL_UNLOCK) or (medical==2 and d.cleared<Progress.MEDICAL_UPGRADE):
 		return {}
 	var levels={}
 	for key in Progress.ARMY.data.order:
@@ -61,7 +64,7 @@ static func decode(c,raw):
 	if team==null:
 		return {}
 	var placements=check.encode_deployment(team)
-	return {"format":FORMAT,"version":VERSION,"schema":3,"hq":int(d.hq),"coins":int(d.coins),"cleared":int(d.cleared),"levels":levels,"deployment":placements}
+	return {"format":FORMAT,"version":VERSION,"schema":3,"hq":int(d.hq),"medical":int(medical),"coins":int(d.coins),"cleared":int(d.cleared),"levels":levels,"deployment":placements}
 
 func preview_text(c,raw):
 	pending=decode(c,raw)
@@ -80,8 +83,9 @@ func commit_pending(c):
 	if not p.writable:
 		status="failed"
 		return false
-	var old={"hq":p.hq,"coins":p.coins,"cleared":p.cleared,"reward":p.reward,"levels":p.levels,"deployment":p.deployment,"recovered":p.recovered_deployment}
+	var old={"hq":p.hq,"medical":p.medical,"coins":p.coins,"cleared":p.cleared,"reward":p.reward,"levels":p.levels,"deployment":p.deployment,"recovered":p.recovered_deployment}
 	p.hq=pending.hq
+	p.medical=pending.medical
 	p.coins=pending.coins
 	p.cleared=pending.cleared
 	p.levels=pending.levels.duplicate(true)
@@ -91,6 +95,7 @@ func commit_pending(c):
 	# Existing atomic temp/rename writer leaves the old profile untouched if persistence fails.
 	if not p.save():
 		p.hq=old.hq
+		p.medical=old.medical
 		p.coins=old.coins
 		p.cleared=old.cleared
 		p.reward=old.reward
@@ -140,7 +145,7 @@ static func loc(c,ru,en):
 	return en if c.locale.language=="en" else ru
 
 static func summary(c,d):
-	return loc(c,"Штаб %d • Монеты %d • Волн %d","HQ %d • Coins %d • Cleared %d")%[d.hq,d.coins,d.cleared]
+	return loc(c,"Штаб %d • Медпункт %d • Монеты %d • Волн %d","HQ %d • Medical %d • Coins %d • Cleared %d")%[d.hq,d.medical,d.coins,d.cleared]
 
 static func levels_summary(c,d):
 	return loc(c,"Пех. %d • Танк %d • БТР %d • Отряды %d","Inf. %d • Tank %d • APC %d • Squads %d")%[d.levels.infantry,d.levels.tanks,d.levels.apc,d.deployment.size()]

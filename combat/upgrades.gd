@@ -1,4 +1,5 @@
 extends RefCounted
+const Progress=preload("progress.gd")
 const HQ=preload("../data/headquarters.json")
 const OFFERS=preload("../data/upgrades.json")
 const Form=preload("formation.gd")
@@ -22,12 +23,41 @@ static func apply_debug(c,key,n):
 		return false
 	return apply_change(c,key,n,0)
 
+static func hq_unlock_wave(level):
+	return int(HQ.data.get("after_waves",{}).get(str(level),0))
+
 static func hq_quote(profile):
 	var n=profile.hq+1
 	var cost=HQ.data.get("offers",{}).get(str(n))
-	if capacity(n)==0 or cost==null or int(cost)<0:
+	if profile.cleared<int(HQ.data.get("after_waves",{}).get(str(n),0)) or capacity(n)==0 or cost==null or int(cost)<0:
 		return {}
 	return {"level":n,"cost":int(cost),"capacity":capacity(n),"affordable":profile.coins>=int(cost)}
+
+static func medical_quote(profile):
+	var n=profile.medical+1
+	if not profile.medical_available() or n>2 or (n==2 and profile.cleared<Progress.MEDICAL_UPGRADE):
+		return {}
+	var cost=12 if n==1 else 18
+	return {"level":n,"cost":cost,"bonus":n*2,"affordable":profile.coins>=cost}
+
+static func purchase_medical(c):
+	if c.screen not in ["base","development"] or c.modal!="" or not c.progress.writable:
+		return false
+	var p=c.progress
+	var offer=medical_quote(p)
+	if offer.is_empty() or not offer.affordable:
+		return false
+	var old=p.medical
+	var coins=p.coins
+	p.medical=offer.level
+	p.coins-=offer.cost
+	if not p.save_team(c.team,c.r):
+		p.medical=old
+		p.coins=coins
+		return false
+	c.hint=""
+	c.queue_redraw()
+	return true
 
 static func purchase_hq(c):
 	if c.screen not in ["base","development"] or c.modal!="":

@@ -1,8 +1,8 @@
-name: Frontline v0.4 Android emulator smoke
+name: Frontline v0.5 Android emulator smoke
 
 on:
   push:
-    branches: ['dev/v0.4']
+    branches: ['dev/v0.5']
     paths:
       - '.github/workflows/android-emulator-smoke.yml'
   workflow_dispatch:
@@ -100,7 +100,7 @@ jobs:
           fi
           sed -i '/^export\/android\/android_sdk_path =/d; /^export\/android\/java_sdk_path =/d' "$cfg"
           printf 'export/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" >> "$cfg"
-          sed -i 's|^package/unique_name=.*|package/unique_name="com.klicon.frontline.v04emulatorsmoke"|; s|^architectures/arm64-v8a=true|architectures/arm64-v8a=false|; /^architectures\/armeabi-v7a=/a architectures/x86_64=true' export_presets.cfg
+          sed -i 's|^package/unique_name=.*|package/unique_name="com.klicon.frontline.v05emulatorsmoke"|; s|^architectures/arm64-v8a=true|architectures/arm64-v8a=false|; /^architectures\/armeabi-v7a=/a architectures/x86_64=true' export_presets.cfg
           key="$RUNNER_TEMP/smoke-debug.jks"
           trap 'rm -f "$key"' EXIT
           keytool -genkeypair -keystore "$key" -storetype JKS -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Android Debug,O=Android,C=US" -noprompt
@@ -111,7 +111,7 @@ jobs:
           aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
           "$aapt" dump badging build/frontline-smoke.apk | tee "$RUNNER_TEMP/smoke-badging.txt"
           grep -F "native-code: 'x86_64'" "$RUNNER_TEMP/smoke-badging.txt"
-          grep -F "name='com.klicon.frontline.v04emulatorsmoke'" "$RUNNER_TEMP/smoke-badging.txt"
+          grep -F "name='com.klicon.frontline.v05emulatorsmoke'" "$RUNNER_TEMP/smoke-badging.txt"
       - name: Boot Android and execute launch/interaction smoke
         shell: bash
         run: |
@@ -142,7 +142,7 @@ jobs:
           sleep 4
           adb install build/frontline-smoke.apk | tee "$RUNNER_TEMP/smoke/install.txt"
           grep -Fx Success "$RUNNER_TEMP/smoke/install.txt"
-          pkg=com.klicon.frontline.v04emulatorsmoke
+          pkg=com.klicon.frontline.v05emulatorsmoke
           adb logcat -c
           adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
           # A freshly booted emulator can take longer than 12 seconds to launch Godot.
@@ -513,6 +513,19 @@ jobs:
                 sleep 2
                 adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-apc-purchased.json"
                 python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["apc"]==1 and d["coins"]==17' "$RUNNER_TEMP/smoke/profile-apc-purchased.json"
+                adb shell input tap 90 1540
+                sleep 2
+                adb shell input tap 135 851
+                sleep 2
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-medical-available.png"
+                adb shell input tap 360 873
+                sleep 2
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-medical-confirm.png"
+                adb shell input tap 360 935
+                sleep 2
+                adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-medical-purchased.json"
+                python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["medical"]==1 and d["coins"]==5 and d["cleared"]==10' "$RUNNER_TEMP/smoke/profile-medical-purchased.json"
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-medical-improved.png"
                 adb shell input tap 630 1540
                 sleep 2
               else
@@ -546,7 +559,7 @@ jobs:
             adb shell input tap 360 1375
             sleep 2
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/20-mixed-battle.png"
-            echo "PASS actual Android rank-gated purchases of tank/APC, direct HQ upgrade, deploy mixed army and begin battle"
+            echo "PASS actual Android rank-gated purchases of tank/APC, direct HQ and medical upgrade, deploy mixed army and begin battle"
 
           fi
           adb shell pidof "$pkg"
@@ -561,7 +574,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Frontline-v04-android-emulator-evidence
+          name: Frontline-v05-android-emulator-evidence
           path: |
             ${{ runner.temp }}/smoke/
             ${{ runner.temp }}/smoke-badging.txt
