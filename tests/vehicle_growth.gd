@@ -27,8 +27,8 @@ func run():
 	assert(ui.Nav.badge(ui,"Upgrades")=="↑")
 	# Body of a vehicle row opens info; its button opens confirmation.
 	ui.click(Vector2(300,ui.Upgrades.card(1).get_center().y))
-	assert(ui.modal=="Танки")
-	ui.click(ui.Info.CLOSE.get_center())
+	assert(ui.modal=="upgrade_info_tanks")
+	ui.click(ui.Upgrades.INFO_CLOSE.get_center())
 	ui.click(ui.Upgrades.row_action(1).get_center())
 	assert(ui.modal=="purchase_tanks" and ui.Purchase.active(ui))
 	ui.click(ui.Purchase.CANCEL.get_center())

@@ -1,61 +1,110 @@
 extends RefCounted
-# A profile-scoped walkthrough; no tutorial action changes campaign progression.
+# Each lesson belongs to its current screen. It never navigates or changes progress.
 const NEXT=Rect2(530,1260,450,120)
 const SKIP=Rect2(100,1260,400,120)
-const PAGES=[
-	{"ru":["Добро пожаловать!","Твой гарнизон охраняет дорогу через каньон.","Развивай базу и открой путь конвою.","Начни с первой волны."],"en":["Welcome!","Your garrison guards the canyon road.","Develop your base and open the convoy route.","Start with the first wave."]},
-	{"ru":["Монеты","Число рядом с золотым значком — баланс.","Победы над новыми волнами дают монеты.","На них можно улучшать войска и штаб."],"en":["Coins","The number next to the gold icon is your balance.","New wave victories earn coins.","Spend them to improve troops and headquarters."]},
-	{"ru":["Вместимость армии","Число рядом со шлемом — отряды / лимит.","Штаб определяет лимит отрядов,","а каждый отряд может включать несколько бойцов."],"en":["Army capacity","The helmet shows squads / capacity.","Headquarters sets your squad capacity.","A squad may contain several fighters."]},
-	{"ru":["Навигация","Нижняя панель ведёт в основные разделы.","Улучшения — войска; развитие — штаб.","Фронт открывает поле и волны."],"en":["Navigation","The bottom bar opens the main sections.","Upgrades improves troops; Development improves HQ.","Frontline opens the field and waves."]},
-	{"ru":["Расстановка","Слева находятся доступные отряды.","Перетащи отряд на свободную синюю клетку.","Зажми отряд на поле, чтобы переместить или снять.","Короткое касание покажет характеристики."],"en":["Deployment","Available squads are on the left.","Drag a squad to a free blue cell.","Hold a placed squad to move or remove it.","Tap a squad to view its details."]},
-	{"ru":["Первая волна","Когда отряды готовы, нажми «В бой».","Бой идёт автоматически. Победа открывает","следующую волну; повтор не стоит монет."],"en":["First wave","When your squads are ready, tap Fight.","Combat runs automatically. A victory opens","the next wave; retries cost no coins."]},
-	{"ru":["Улучшения","После победы загляни в раздел улучшений.","Монеты помогут усилить доступные войска.","Штаб в разделе развития увеличивает лимит."],"en":["Upgrades","Visit Upgrades after a victory.","Coins improve available units.","Headquarters upgrades increase squad capacity."]}
-]
+const LESSONS={
+	"base":[
+		{"ru":["Добро пожаловать!","Твой гарнизон охраняет дорогу через каньон.","Развивай базу и открой путь конвою."],"en":["Welcome!","Your garrison guards the canyon road.","Develop your base and open the convoy route."]},
+		{"ru":["Монеты и армия","Слева вверху — баланс монет.","Справа — число отрядов и их лимит.","Штаб поможет увеличить вместимость.","Под монетами — звание и опыт."],"en":["Coins and army","Your coin balance is in the upper left.","On the right: squads and their capacity.","Headquarters can raise the capacity.","Your rank and XP are shown below."]},
+		{"ru":["Главное меню","Нижняя панель открывает разделы игры.","Коснись объекта базы, чтобы узнать о нём.","Другие возможности откроются позже."],"en":["Main menu","The bottom bar opens the game sections.","Tap a base facility to learn about it.","New features will become available later."]}
+	],
+	"deploy":[
+		{"ru":["Расстановка","Слева находятся доступные отряды.","Перетащи отряд на свободную синюю клетку.","Удерживай отряд, чтобы переместить или снять.","Короткое касание покажет характеристики."],"en":["Deployment","Available squads are on the left.","Drag a squad to a free blue cell.","Hold a squad to move or remove it.","Tap a squad to view its details."]},
+		{"ru":["Волны","Нажми «В бой», когда армия готова.","Бой идёт автоматически, первая победа","даёт монеты и опыт; повтор бесплатный.","После первой победы доступен выбор волн."],"en":["Waves","Tap Fight when your army is ready.","Combat runs automatically. A first victory","earns coins and XP; retries are free.","The wave selector opens after the first win."]}
+	],
+	"upgrades":[
+		{"ru":["Улучшения войск","Здесь открывают и усиливают отряды.","Коснись информации, чтобы сравнить уровни.","На улучшения тратятся монеты."],"en":["Unit upgrades","Unlock and improve squads here.","Tap information to compare levels.","Upgrades cost coins."]},
+		{"ru":["Новые классы","Повышай звание, чтобы открывать классы.","Когда класс станет доступен, открой его здесь.","Затем его можно поставить на поле."],"en":["New classes","Raise your rank to gain access to new classes.","Unlock an available class here first.","Then place it on the battlefield."]}
+	],
+	"development":[
+		{"ru":["Развитие","Здесь появятся новые возможности базы.","Становись сильнее и открывай новые разделы."],"en":["Development","New base features will appear here.","Become stronger and discover more sections."]}
+	],
+	"facility":[
+		{"ru":["Штаб","Уровень штаба определяет лимит отрядов.","Коснись улучшения, когда хватает монет.","После повышения можно выставить больше войск."],"en":["Headquarters","HQ level determines your squad limit.","Upgrade when you have enough coins.","A higher level lets you deploy more squads."]}
+	]
+}
 var active=false
 var stage=0
+var lesson="base"
 var completed=false
 var marker=""
-var previous_screen="base"
+var auto_enabled=false
+var seen={}
 
 func restore(c, allow_auto=true):
-	marker=c.progress.path+".tutorial-v1"
-	completed=FileAccess.file_exists(marker) if not c.progress.sandbox else false
-	# A progressed older save is never forced into a beginner tutorial.
-	if c.progress.cleared>0 or c.progress.hq>1:
-		completed=true
-	if allow_auto and not completed:
-		start(c)
+	marker=c.progress.path+".tutorial-v2"
+	auto_enabled=allow_auto
+	active=false
+	seen.clear()
+	var loaded=false
+	if not c.progress.sandbox and FileAccess.file_exists(marker):
+		var saved=JSON.parse_string(FileAccess.get_file_as_string(marker))
+		if saved is Dictionary:
+			for key in LESSONS:
+				if saved.get(key,false)==true:
+					seen[key]=true
+			loaded=true
+	# v1 taught all screens at once; an established profile is not forced to repeat it.
+	# A valid v2 marker takes priority: a player might have won before visiting Upgrades.
+	if not loaded and (c.progress.cleared>0 or c.progress.hq>1 or (not c.progress.sandbox and FileAccess.file_exists(c.progress.path+".tutorial-v1"))):
+		for key in LESSONS:
+			seen[key]=true
+	completed=seen.size()==LESSONS.size()
+	if allow_auto:
+		maybe_start(c,"base")
 
+func persist(c):
+	if c.progress.sandbox or marker.is_empty():
+		return
+	var f=FileAccess.open(marker+".tmp",FileAccess.WRITE)
+	if f==null:
+		return
+	f.store_string(JSON.stringify(seen))
+	f.flush()
+	var ok=f.get_error()==OK
+	f.close()
+	if ok:
+		DirAccess.rename_absolute(ProjectSettings.globalize_path(marker+".tmp"),ProjectSettings.globalize_path(marker))
+
+# Explicit replay re-enables later lessons but immediately shows only the main menu.
 func start(c):
-	previous_screen=c.screen
+	seen.clear()
+	completed=false
+	persist(c)
 	c.cancel_drag()
 	c.modal=""
 	c.screen="base"
-	active=true
+	show_lesson(c,"base")
+
+func maybe_start(c,key):
+	if not auto_enabled or active or not LESSONS.has(key) or seen.get(key,false):
+		return false
+	if (key=="facility" and (c.screen!="base" or c.modal!="Headquarters")) or (key!="facility" and (c.screen!=key or c.modal!="")):
+		return false
+	show_lesson(c,key)
+	return true
+
+func show_lesson(c,key):
+	c.cancel_drag()
+	lesson=key
 	stage=0
+	active=true
 	c.queue_redraw()
 
-func finish(c, go_to_field=false):
+func finish(c):
 	active=false
-	completed=true
-	if not c.progress.sandbox and not marker.is_empty():
-		var f=FileAccess.open(marker+".tmp",FileAccess.WRITE)
-		if f!=null:
-			f.store_string("1")
-			f.flush()
-			var ok=f.get_error()==OK
-			f.close()
-			if ok:
-				DirAccess.rename_absolute(ProjectSettings.globalize_path(marker+".tmp"),ProjectSettings.globalize_path(marker))
-	if go_to_field:
-		c.deploy(mini(c.progress.cleared,c.r.waves.size()-1))
-	else:
-		c.screen=previous_screen if previous_screen in ["base","upgrades","development"] else "base"
+	seen[lesson]=true
+	completed=seen.size()==LESSONS.size()
+	persist(c)
+	# Preserve the screen and any facility panel so the user can act immediately.
 	c.cancel_drag()
 	c.queue_redraw()
 
+func page_count():
+	return LESSONS[lesson].size()
+
 func card_offset():
-	return Vector2(0,-210) if stage in [4,5] else Vector2.ZERO
+	return Vector2(0,-210) if lesson=="deploy" else Vector2.ZERO
 
 func next_rect():
 	return Rect2(NEXT.position+card_offset(),NEXT.size)
@@ -69,14 +118,10 @@ func click(c,p):
 	if skip_rect().has_point(p):
 		finish(c)
 	elif next_rect().has_point(p):
-		if stage==PAGES.size()-1:
-			finish(c,true)
+		if stage==page_count()-1:
+			finish(c)
 			return
 		stage+=1
-		if stage==4:
-			c.deploy(mini(c.progress.cleared,c.r.waves.size()-1))
-		elif stage==6:
-			c.screen="upgrades"
 		c.queue_redraw()
 
 func language(c):
@@ -88,23 +133,25 @@ func draw(c):
 	if not active:
 		return
 	var lang=language(c)
-	var page=PAGES[stage][lang]
-	# Dim background without intercepting drawing; input is isolated in Main.
+	var page=LESSONS[lesson][stage][lang]
 	c.draw_rect(c.modal_backdrop(),Color("01091485"))
 	var focus=Rect2()
-	match stage:
-		1: focus=Rect2(190,8,322,108)
-		2: focus=Rect2(550,8,365,108)
-		3: focus=Rect2(5,1730,1070,184)
-		4: focus=c.slot(0)
-		5: focus=c.FIGHT
-		6: focus=c.Upgrades.row_action(0)
+	match lesson:
+		"base":
+			if stage==1: focus=Rect2(190,8,725,108)
+			elif stage==2: focus=c.nav_rect()
+		"deploy":
+			focus=c.slot(0) if stage==0 else c.FIGHT
+		"upgrades":
+			if stage==0: focus=c.Upgrades.row_action(0)
+		"development":
+			focus=c.nav_rect()
 	if focus.has_area():
 		c.draw_rect(focus.grow(8),c.GOLD,false,8)
 	var offset=card_offset().y
 	var card=Rect2(70,625+offset,940,815)
 	c.panel(card,Color("09182b"),c.GOLD)
-	c.label(94,710+offset,892,("%d / %d"%[stage+1,PAGES.size()]),35,c.BLUE)
+	c.label(94,710+offset,892,("%d / %d"%[stage+1,page_count()]),35,c.BLUE)
 	c.label(94,830+offset,892,page[0],55,c.GOLD)
 	c.draw_line(Vector2(160,875+offset),Vector2(920,875+offset),Color("485d72"),3)
 	var y=963+offset
@@ -113,6 +160,6 @@ func draw(c):
 		y+=72
 	c.tile(skip_rect(),"Skip" if lang=="en" else "Пропустить",false,true,38)
 	var next_text="Next" if lang=="en" else "Далее"
-	if stage==PAGES.size()-1:
-		next_text="Frontline"
+	if stage==page_count()-1:
+		next_text="Done" if lang=="en" else "Готово"
 	c.tile(next_rect(),next_text,true,true,42)

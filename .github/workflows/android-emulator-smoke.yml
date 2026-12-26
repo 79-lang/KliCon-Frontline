@@ -1,8 +1,8 @@
-name: Frontline v0.3 Android emulator smoke
+name: Frontline v0.4 Android emulator smoke
 
 on:
   push:
-    branches: ['dev/v0.3']
+    branches: ['dev/v0.4']
     paths:
       - '.github/workflows/android-emulator-smoke.yml'
   workflow_dispatch:
@@ -100,7 +100,7 @@ jobs:
           fi
           sed -i '/^export\/android\/android_sdk_path =/d; /^export\/android\/java_sdk_path =/d' "$cfg"
           printf 'export/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" >> "$cfg"
-          sed -i 's|^package/unique_name=.*|package/unique_name="com.klicon.frontline.v03emulatorsmoke"|; s|^architectures/arm64-v8a=true|architectures/arm64-v8a=false|; /^architectures\/armeabi-v7a=/a architectures/x86_64=true' export_presets.cfg
+          sed -i 's|^package/unique_name=.*|package/unique_name="com.klicon.frontline.v04emulatorsmoke"|; s|^architectures/arm64-v8a=true|architectures/arm64-v8a=false|; /^architectures\/armeabi-v7a=/a architectures/x86_64=true' export_presets.cfg
           key="$RUNNER_TEMP/smoke-debug.jks"
           trap 'rm -f "$key"' EXIT
           keytool -genkeypair -keystore "$key" -storetype JKS -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Android Debug,O=Android,C=US" -noprompt
@@ -111,7 +111,7 @@ jobs:
           aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
           "$aapt" dump badging build/frontline-smoke.apk | tee "$RUNNER_TEMP/smoke-badging.txt"
           grep -F "native-code: 'x86_64'" "$RUNNER_TEMP/smoke-badging.txt"
-          grep -F "name='com.klicon.frontline.v03emulatorsmoke'" "$RUNNER_TEMP/smoke-badging.txt"
+          grep -F "name='com.klicon.frontline.v04emulatorsmoke'" "$RUNNER_TEMP/smoke-badging.txt"
       - name: Boot Android and execute launch/interaction smoke
         shell: bash
         run: |
@@ -142,7 +142,7 @@ jobs:
           sleep 4
           adb install build/frontline-smoke.apk | tee "$RUNNER_TEMP/smoke/install.txt"
           grep -Fx Success "$RUNNER_TEMP/smoke/install.txt"
-          pkg=com.klicon.frontline.v03emulatorsmoke
+          pkg=com.klicon.frontline.v04emulatorsmoke
           adb logcat -c
           adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
           # A freshly booted emulator can take longer than 12 seconds to launch Godot.
@@ -188,7 +188,7 @@ jobs:
           for attempt in 1 2 3 4; do
             adb shell input tap 200 1040
             sleep 3
-            if adb shell run-as "$pkg" cat files/frontline.json.tutorial-v1 > "$RUNNER_TEMP/smoke/tutorial-marker.txt" 2>/dev/null && grep -Fx 1 "$RUNNER_TEMP/smoke/tutorial-marker.txt"; then
+            if adb shell run-as "$pkg" cat files/frontline.json.tutorial-v2 > "$RUNNER_TEMP/smoke/tutorial-marker.txt" 2>/dev/null && python -c 'import json,sys; assert json.load(open(sys.argv[1]))=={"base":True}' "$RUNNER_TEMP/smoke/tutorial-marker.txt"; then
               tutorial_done=true
               break
             fi
@@ -213,8 +213,13 @@ jobs:
           adb shell input tap 360 952
           sleep 2
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/01-home.png"
-          adb shell input tap 504 1385
-          sleep 4
+          adb shell input tap 630 1540
+          sleep 3
+          adb exec-out screencap -p > "$RUNNER_TEMP/smoke/02-frontline-tutorial.png"
+          adb shell input tap 200 900
+          sleep 2
+          adb shell run-as "$pkg" cat files/frontline.json.tutorial-v2 > "$RUNNER_TEMP/smoke/tutorial-deploy.json"
+          python -c 'import json,sys; assert json.load(open(sys.argv[1]))=={"base":True,"deploy":True}' "$RUNNER_TEMP/smoke/tutorial-deploy.json"
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/02-frontline.png"
           # Actual short taps open enemy/ally read-only cards, then close.
           adb shell input tap 231 504
@@ -258,7 +263,17 @@ jobs:
           if [ -f "$RUNNER_TEMP/smoke/profile-before-purchase.json" ]; then
             adb shell input tap 360 1128
             sleep 3
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/05-upgrades-tutorial.png"
+            adb shell input tap 200 1040
+            sleep 2
+            adb shell run-as "$pkg" cat files/frontline.json.tutorial-v2 > "$RUNNER_TEMP/smoke/tutorial-upgrades.json"
+            python -c 'import json,sys; assert json.load(open(sys.argv[1]))=={"base":True,"deploy":True,"upgrades":True}' "$RUNNER_TEMP/smoke/tutorial-upgrades.json"
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/05-upgrades.png"
+            adb shell input tap 360 318
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/05-infantry-info.png"
+            adb shell input tap 360 952
+            sleep 2
             adb shell input tap 600 318
             sleep 2
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/06-confirm.png"
@@ -276,7 +291,7 @@ jobs:
             echo "PASS actual Android first victory, confirmed purchase, and persisted profile after relaunch"
             # Real touch swipes: move an existing squad, remove it, place a new one.
             # Coordinates correspond to the fixed 720x1600 immersive emulator view.
-            adb shell input tap 504 1385
+            adb shell input tap 630 1540
             sleep 3
             read -r sx sy tx ty col row < <(python -c 'import json,sys; d=json.load(open(sys.argv[1])); p=d["deployment"]; s=p[0]; occupied={(q["col"],q["row"]) for q in p}; c,r=next((4,r) for r in range(4) if (4,r) not in occupied); point=lambda c,r:(round((266+(c+.5)*160)*2/3),round(160+(276+(7-r+.5)*160)*2/3)); print(*point(s["col"],s["row"]),*point(c,r),c,r)' "$RUNNER_TEMP/smoke/profile-after-relaunch.json")
             adb shell input swipe "$sx" "$sy" "$tx" "$ty" 800
@@ -297,7 +312,7 @@ jobs:
             adb shell am force-stop "$pkg"
             adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
             sleep 12
-            adb shell input tap 504 1385
+            adb shell input tap 630 1540
             sleep 3
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/12-placement-relaunch.png"
             adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-placement-relaunch.json"
@@ -322,7 +337,7 @@ jobs:
             sleep 2
             adb shell input tap 360 952
             sleep 2
-            adb shell input tap 504 1385
+            adb shell input tap 630 1540
             sleep 2
             adb shell input swipe "$tx" "$ty" 80 1000 800
             sleep 2
@@ -346,7 +361,7 @@ jobs:
             sleep 2
             adb shell input tap 360 952
             sleep 2
-            adb shell input tap 504 1385
+            adb shell input tap 630 1540
             sleep 2
             echo "PASS actual Android clipboard save export, preview, cancel, separate edit and confirmed restore"
 
@@ -360,42 +375,48 @@ jobs:
             sleep 2
             adb shell run-as "$pkg" cat files/frontline-settings.cfg > "$RUNNER_TEMP/smoke/settings-relaunch.cfg"
             cmp "$RUNNER_TEMP/smoke/settings-russian.cfg" "$RUNNER_TEMP/smoke/settings-relaunch.cfg"
-            # Tap through the actual art decision preview and HQ screen; keep the profile read-only.
-            adb shell input tap 68 215
+            # Check the actual four-tab menu on both aspect ratios. No profile writes.
+            adb shell input tap 450 1540
             sleep 2
-            adb shell input tap 72 1385
+            adb shell input tap 90 1540
             sleep 2
-            adb shell input tap 215 318
-            sleep 3
-            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/13-art-preview-20x9.png"
-            adb shell input tap 68 215
+            adb shell input tap 360 318
             sleep 2
-            adb shell input tap 216 1385
-            sleep 3
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/13-infantry-info-20x9.png"
+            adb shell input tap 360 952
+            sleep 2
+            adb shell input tap 270 1540
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/14-development-tutorial.png"
+            adb shell input tap 200 1040
+            sleep 2
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/14-development-20x9.png"
-            adb shell input tap 360 1385
+            adb shell input tap 450 1540
             sleep 2
             adb shell wm size 720x1280
             sleep 5
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/15-base-16x9.png"
-            adb shell input tap 72 1225
+            adb shell input tap 90 1225
             sleep 2
-            adb shell input tap 215 158
-            sleep 3
-            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/16-art-preview-16x9.png"
-            adb shell input tap 68 55
+            adb shell input tap 360 158
             sleep 2
-            adb shell input tap 360 1225
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/16-infantry-info-16x9.png"
+            adb shell input tap 360 792
+            sleep 2
+            adb shell input tap 450 1225
             sleep 2
             adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-after-visual-check.json"
             cmp "$RUNNER_TEMP/smoke/profile-placed.json" "$RUNNER_TEMP/smoke/profile-after-visual-check.json"
-            echo "Captured Android art preview and HQ screens, verified no profile change; visually inspect both aspect ratios."
+            echo "PASS real Android context tutorials, Info dialog and nav on both aspect ratios, no profile change."
             # Continue genuinely through the new-class unlocks. No injected profile.
             adb shell wm size 720x1600
             sleep 5
-            adb shell input tap 504 1385
+            adb shell input tap 630 1540
             sleep 2
-            for wave in 2 3 4 5 6; do
+            # Fifth-column persistence was verified; return squad to its original default cell
+            adb shell input swipe "$tx" "$ty" "$sx" "$sy" 800
+            sleep 2
+            for wave in 2 3 4 5 6 7 8 9 10; do
               won=false
               for attempt in 1 2 3 4 5 6; do
                 adb shell input tap 360 1375
@@ -421,8 +442,7 @@ jobs:
               sleep 2
               cp "$RUNNER_TEMP/smoke/campaign-current.json" "$RUNNER_TEMP/smoke/profile-wave-$wave.json"
               if [ "$wave" = 4 ]; then
-                python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["tanks"]==1 and d["coins"]==39' "$RUNNER_TEMP/smoke/profile-wave-4.json"
-                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-tank-unlocked.png"
+                python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["tanks"]==0 and d["coins"]==39' "$RUNNER_TEMP/smoke/profile-wave-4.json"
                 adb shell input tap 360 1128
                 sleep 2
                 adb shell input tap 600 318
@@ -431,19 +451,74 @@ jobs:
                 sleep 2
                 adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-infantry-3.json"
                 python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["infantry"]==3 and d["coins"]==0' "$RUNNER_TEMP/smoke/profile-infantry-3.json"
-                adb shell input tap 504 1385
+                adb shell input tap 630 1540
+                sleep 2
+              elif [ "$wave" = 5 ]; then
+                python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["tanks"]==0 and d["coins"]==15' "$RUNNER_TEMP/smoke/profile-wave-5.json"
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-rank-corporal.png"
+                adb shell input tap 360 1128
+                sleep 2
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-tank-unpurchased.png"
+                adb shell input tap 360 402
+                sleep 2
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-tank-info.png"
+                adb shell input tap 360 952
+                sleep 2
+                adb shell input tap 600 402
+                sleep 2
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-tank-purchase.png"
+                adb shell input tap 360 935
+                sleep 2
+                adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-tank-purchased.json"
+                python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["tanks"]==1 and d["coins"]==0' "$RUNNER_TEMP/smoke/profile-tank-purchased.json"
+                adb shell input tap 630 1540
+                sleep 2
+              elif [ "$wave" = 8 ]; then
+                python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["tanks"]==1 and d["levels"]["apc"]==0 and d["coins"]==51' "$RUNNER_TEMP/smoke/profile-wave-8.json"
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-rank-sergeant.png"
+                adb shell input tap 360 1043
+                sleep 2
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-hq-before.png"
+                adb shell input tap 353 818
+                sleep 2
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-hq-tutorial.png"
+                adb shell input tap 200 1040
+                sleep 2
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-hq-direct.png"
+                adb shell input tap 360 873
+                sleep 2
+                adb shell input tap 360 935
+                sleep 2
+                adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-hq-purchased.json"
+                python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["hq"]==2 and d["coins"]==2' "$RUNNER_TEMP/smoke/profile-hq-purchased.json"
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-hq-after.png"
+                adb shell input tap 630 1540
+                sleep 2
+                adb shell input swipe 46 1192 551 1037 800
+                sleep 2
+                adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-four-squads.json"
+                python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert len(d["deployment"])==4' "$RUNNER_TEMP/smoke/profile-four-squads.json"
+              elif [ "$wave" = 10 ]; then
+                python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["apc"]==0 and d["coins"]==41' "$RUNNER_TEMP/smoke/profile-wave-10.json"
+                adb shell input tap 360 1128
+                sleep 2
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-apc-unpurchased.png"
+                adb shell input tap 600 486
+                sleep 2
+                adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-apc-purchase.png"
+                adb shell input tap 360 935
+                sleep 2
+                adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-apc-purchased.json"
+                python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["apc"]==1 and d["coins"]==17' "$RUNNER_TEMP/smoke/profile-apc-purchased.json"
+                adb shell input tap 630 1540
                 sleep 2
               else
-                if [ "$wave" = 6 ]; then
-                  adb exec-out screencap -p > "$RUNNER_TEMP/smoke/17-apc-unlocked.png"
-                fi
                 adb shell input tap 360 847
                 sleep 2
               fi
             done
-            python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["tanks"]==1 and d["levels"]["apc"]==1' "$RUNNER_TEMP/smoke/profile-wave-6.json"
-            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/18-wave7-classes.png"
-            read -r x1 y1 x2 y2 < <(python -c 'import json,sys; d=json.load(open(sys.argv[1])); p=d["deployment"]; point=lambda s:(round((266+(s["col"]+.5)*160)*2/3),round(160+(276+(7-s["row"]+.5)*160)*2/3)); print(*point(p[0]),*point(p[1]))' "$RUNNER_TEMP/smoke/profile-wave-6.json")
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/18-wave11-classes.png"
+            read -r x1 y1 x2 y2 < <(python -c 'import json,sys; d=json.load(open(sys.argv[1])); p=d["deployment"]; point=lambda s:(round((266+(s["col"]+.5)*160)*2/3),round(160+(276+(7-s["row"]+.5)*160)*2/3)); print(*point(p[0]),*point(p[1]))' "$RUNNER_TEMP/smoke/profile-apc-purchased.json")
             adb shell input swipe "$x1" "$y1" 80 1000 800
             sleep 1
             adb shell input swipe "$x2" "$y2" 80 1000 800
@@ -453,7 +528,7 @@ jobs:
             adb shell input swipe 46 1105 "$x2" "$y2" 800
             sleep 2
             adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-mixed-vehicles.json"
-            python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["cleared"]==6 and len(d["deployment"])==3 and {s["class_id"] for s in d["deployment"]}=={"infantry","tanks","apc"}' "$RUNNER_TEMP/smoke/profile-mixed-vehicles.json"
+            python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["cleared"]==10 and len(d["deployment"])==4 and {s["class_id"] for s in d["deployment"]}=={"infantry","tanks","apc"}' "$RUNNER_TEMP/smoke/profile-mixed-vehicles.json"
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/19-mixed-army.png"
             adb shell input tap "$x1" "$y1"
             sleep 2
@@ -464,7 +539,7 @@ jobs:
             adb shell input tap 360 1375
             sleep 2
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/20-mixed-battle.png"
-            echo "PASS actual Android unlock of tanks/APCs, deploy both and begin mixed battle"
+            echo "PASS actual Android rank-gated purchases of tank/APC, direct HQ upgrade, deploy mixed army and begin battle"
 
           fi
           adb shell pidof "$pkg"
@@ -479,7 +554,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Frontline-v03-android-emulator-evidence
+          name: Frontline-v04-android-emulator-evidence
           path: |
             ${{ runner.temp }}/smoke/
             ${{ runner.temp }}/smoke-badging.txt

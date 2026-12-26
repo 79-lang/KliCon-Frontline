@@ -10,7 +10,12 @@ static func merge(base):
 static func unlock_after(key):
 	return int(DATA.data.unlock_after.get(key,0))
 
-static func unlock(profile,r):
-	for key in DATA.data.unlock_after:
-		if profile.cleared>=unlock_after(key) and r.classes.get(key,{}).has("1"):
-			profile.levels[key]=maxi(1,profile.levels.get(key,0))
+# Rank eligibility is separate from ownership. Buy level I to deploy it.
+static func eligible(profile,key):
+	var wave=unlock_after(key)
+	return wave>0 and profile.cleared>=wave
+
+# Earlier v0.3 profiles could already own tanks/APCs at waves 4/6. Accept
+# those legitimate owned classes without granting anything new on restore.
+static func legacy_owned_after(key):
+	return int(DATA.data.legacy_owned_after.get(key,0))

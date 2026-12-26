@@ -1,6 +1,7 @@
 extends RefCounted
 const Service=preload("../combat/upgrades.gd")
-const TABS=["Upgrades","Development","Base","Frontline","World"]
+const TABS=["Upgrades","Development","Base","Frontline"]
+const TAB_WIDTH=270.0
 const BAR=Rect2(0,1740,1080,180)
 const ICONS={
 	"Upgrades":preload("res://art/living/icons/Upgrades.png"),
@@ -19,7 +20,11 @@ const ICONS={
 	"Infantry":preload("res://art/living/icons/Infantry.png")
 }
 static func hit(p,offset=0.0):
-	return TABS[int(p.x/216)] if Rect2(BAR.position+Vector2(0,offset),BAR.size).has_point(p) else ""
+	return TABS[int(p.x/TAB_WIDTH)] if Rect2(BAR.position+Vector2(0,offset),BAR.size).has_point(p) else ""
+
+static func tab_center(key,offset=0.0):
+	var i=TABS.find(key)
+	return Vector2((i+0.5)*TAB_WIDTH,BAR.get_center().y+offset) if i>=0 else Vector2(-1,-1)
 
 # Pure status indicators: they never purchase, unlock, or change the hit area.
 static func badge(c,key):
@@ -34,7 +39,7 @@ static func badge(c,key):
 			var offer=Service.hq_quote(c.progress)
 			return "↑" if not offer.is_empty() and offer.affordable else ""
 		"Frontline":
-			return "✓" if c.progress.cleared>=c.r.waves.size() else "%02d"%(c.progress.cleared+1)
+			return ""
 	return ""
 
 static func draw_bar(c,active,pressed,offset=0.0):
@@ -42,16 +47,16 @@ static func draw_bar(c,active,pressed,offset=0.0):
 	c.draw_rect(Rect2(0,1740+offset,1080,4),c.GOLD)
 	for i in TABS.size():
 		var key=TABS[i]
-		var x=216*i
+		var x=TAB_WIDTH*i
 		var current=active==key
-		var locked=i==4
+		var locked=false
 		var ink=Color("0b172a") if current else (Color("ccd4df") if locked else c.WHITE)
 		if current or pressed==key:
 			var style=StyleBoxFlat.new()
 			style.set_corner_radius_all(22)
 			style.bg_color=c.GOLD if current else Color("344662")
-			c.draw_style_box(style,Rect2(x+7,1754+offset,202,154))
-		var p=Vector2(x+108,1805+offset+(4 if pressed==key else 0))
+			c.draw_style_box(style,Rect2(x+7,1754+offset,TAB_WIDTH-14,154))
+		var p=Vector2(x+TAB_WIDTH/2,1805+offset+(4 if pressed==key else 0))
 		if ICONS.has(key):
 			c.draw_texture_rect(ICONS[key],Rect2(p-Vector2(45,45),Vector2(90,90)),false,ink)
 		else:
@@ -66,9 +71,9 @@ static func draw_bar(c,active,pressed,offset=0.0):
 				marker.set_border_width_all(3)
 				marker.bg_color=c.GOLD if not current else Color("0b172a")
 				marker.border_color=Color("0b172a") if not current else c.GOLD
-				c.draw_style_box(marker,Rect2(x+157,1760+offset,45,40))
-				c.label(x+157,1790+offset,45,status,25,Color("0b172a") if not current else c.GOLD)
-		c.label(x,1890+offset,216,key,29 if i==1 else 34,ink)
+				c.draw_style_box(marker,Rect2(x+TAB_WIDTH-59,1760+offset,45,40))
+				c.label(x+TAB_WIDTH-59,1790+offset,45,status,25,Color("0b172a") if not current else c.GOLD)
+		c.label(x,1890+offset,TAB_WIDTH,key,29 if i==1 else 34,ink)
 
 static func icon(c,p,i,color):
 	match i:

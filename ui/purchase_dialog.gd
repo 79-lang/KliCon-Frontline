@@ -13,7 +13,7 @@ static func quote(c,key):
 static func request(c,key):
 	var offer=quote(c,key)
 	if offer.is_empty():
-		c.hint="Следующий уровень пока недоступен"
+		c.hint="Улучшение недоступно"
 	elif not offer.get("eligible",true):
 		c.hint="Требуется более высокий уровень штаба"
 	elif not offer.affordable:
@@ -37,21 +37,24 @@ static func click(c,p):
 static func draw_dialog(c):
 	var key=c.modal.trim_prefix("purchase_")
 	var offer=quote(c,key)
-	c.draw_rect(Rect2(0,0,1080,1920),Color("010914d9"))
+	c.draw_rect(c.modal_backdrop(),Color("010914d9"))
 	c.panel(Rect2(78,490,924,940),Color("0b192d"))
 	c.label(95,585,890,"ПОДТВЕРЖДЕНИЕ",49,c.GOLD)
 	c.label(95,672,890,TITLES[key],55)
 	if not offer.is_empty():
 		var old=c.progress.hq if key=="hq" else c.progress.levels[key]
-		c.label(95,755,890,"Уровень %d → %d"%[old,offer.level],51,c.GOLD)
+		c.label(95,755,890,"Открыть уровень %d"%offer.level if old==0 else "Уровень %d → %d"%[old,offer.level],51,c.GOLD)
 		if key in ["hq","infantry"]:
 			var before=c.capacity() if key=="hq" else c.r.classes.infantry[str(old)].offsets.size()
 			var after=offer.capacity if key=="hq" else c.r.classes.infantry[str(offer.level)].offsets.size()
 			c.label(95,844,890,("Отрядов: " if key=="hq" else "Бойцов в отряде: ")+"%d → %d"%[before,after],43)
 		else:
-			var before=c.r.bodies[c.r.classes[key][str(old)].body]
 			var after=c.r.bodies[c.r.classes[key][str(offer.level)].body]
-			c.label(95,844,890,"HP: %d → %d • Урон: %d → %d"%[before.hp,after.hp,c.r.weapons[before.weapon].damage,c.r.weapons[after.weapon].damage],41)
+			if old==0:
+				c.label(95,844,890,"HP: %d • Урон: %d"%[after.hp,c.r.weapons[after.weapon].damage],41)
+			else:
+				var before=c.r.bodies[c.r.classes[key][str(old)].body]
+				c.label(95,844,890,"HP: %d → %d • Урон: %d → %d"%[before.hp,after.hp,c.r.weapons[before.weapon].damage,c.r.weapons[after.weapon].damage],41)
 		c.label(95,938,890,"Стоимость: %d ●"%offer.cost,45,c.GOLD)
 		c.label(95,1016,890,"Баланс после покупки: %d ●"%(c.progress.coins-int(offer.cost)),36,c.BLUE)
 		c.tile(CONFIRM,"КУПИТЬ • %d ●"%offer.cost,true,offer.affordable and offer.get("eligible",true),44)

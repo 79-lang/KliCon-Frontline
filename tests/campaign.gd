@@ -38,7 +38,13 @@ func run():
 			for j in previous.size():
 				assert(ui.team[j].col==previous[j].col and ui.team[j].row==previous[j].row)
 			assert(ui.progress.levels.infantry==(2 if i==0 else 3))
+		if i==4:
+			assert(ui.progress.levels.tanks==0 and ui.progress.rank()=="corporal")
+			ui.screen="upgrades"
+			assert(ui.Service.purchase(ui,"tanks"))
+			assert(ui.progress.levels.tanks==1)
 		if i==7:
+			assert(ui.progress.levels.apc==0 and ui.progress.rank()=="sergeant")
 			ui.screen="development"
 			assert(ui.Service.purchase_hq(ui))
 			assert(ui.capacity()==4 and ui.team.size()==3)
@@ -46,8 +52,11 @@ func run():
 			ui.touch(0,true,ui.slot(0).get_center())
 			ui.touch(0,false,ui.point(3.5,1.5))
 			assert(ui.team.size()==4)
+		if i==9:
+			ui.screen="upgrades"
+			assert(ui.Service.purchase(ui,"apc"))
 		if i==11:
-			assert(ui.progress.coins==99 and ui.progress.cleared==12)
+			assert(ui.progress.coins==60 and ui.progress.cleared==12)
 			assert(ui.progress.levels.tanks==1 and ui.progress.levels.apc==1)
 			ui.deploy(12)
 			for j in [0,3]:
@@ -58,7 +67,7 @@ func run():
 				ui.touch(0,true,ui.slot(pair[0]).get_center())
 				ui.touch(0,false,ui.point(pair[1]+0.5,1.5))
 			assert(ui.team.size()==4 and ui.team[ui.at(Vector2i(0,1))].class_id=="tanks" and ui.team[ui.at(Vector2i(3,1))].class_id=="apc")
-	assert(ui.progress.coins==197 and ui.progress.cleared==16)
+	assert(ui.progress.coins==158 and ui.progress.cleared==16)
 	# Level selector is hidden until first clear; locked slots cannot be selected.
 	ui.progress.cleared=0
 	ui.deploy(0)

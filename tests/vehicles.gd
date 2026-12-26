@@ -26,10 +26,16 @@ func run():
 	var ui=open_game()
 	ui.deploy(0)
 	assert(not ui.Rail.visible_class(ui,1) and not ui.Rail.visible_class(ui,2))
-	for i in 6:
+	for i in 8:
 		assert(ui.progress.accept({"winner_side":0},i,0,ui.r))
-		assert(ui.progress.levels.tanks==(1 if i>=3 else 0))
-		assert(ui.progress.levels.apc==(1 if i>=5 else 0))
+		assert(ui.progress.levels.tanks==0 and ui.progress.levels.apc==0)
+		assert(ui.progress.experience()==(i+1)*100)
+		assert(ui.Service.quote(ui.progress,ui.r,"tanks").is_empty()==(i<4))
+		assert(ui.Service.quote(ui.progress,ui.r,"apc").is_empty()==(i<7))
+		assert(not ui.Rail.visible_class(ui,1) and not ui.Rail.visible_class(ui,2))
+	ui.screen="upgrades"
+	assert(ui.Service.purchase(ui,"tanks") and ui.Service.purchase(ui,"apc"))
+	ui.deploy(0)
 	assert(ui.Rail.visible_class(ui,1) and ui.Rail.visible_class(ui,2))
 	var wallet=ui.progress.coins
 	remove_at(ui,Vector2i(0,1))
@@ -77,15 +83,17 @@ func run():
 	ui.sim.update(61)
 	assert(ui.screen=="result" and not ui.sim.result.is_empty())
 	ui.free()
-	# Old schema-3 saves from v0.2 already past both milestones.
+	# Old schema-3 saves that never owned vehicles must not obtain them for free.
 	var f=FileAccess.open(PATH,FileAccess.WRITE)
 	f.store_string(JSON.stringify({"schema":3,"hq":1,"cleared":8,"coins":42,"levels":{"infantry":3,"tanks":0,"apc":0},"deployment":[{"class_id":"infantry","col":1,"row":1}]}))
 	f.close()
 	ui=open_game()
-	assert(ui.progress.levels.tanks==1 and ui.progress.levels.apc==1 and ui.progress.levels.infantry==3)
+	assert(ui.progress.levels.tanks==0 and ui.progress.levels.apc==0 and ui.progress.levels.infantry==3)
+	assert(ui.progress.experience()==800 and ui.progress.rank()=="sergeant")
+	assert(not ui.Service.quote(ui.progress,ui.r,"tanks").is_empty() and not ui.Service.quote(ui.progress,ui.r,"apc").is_empty())
 	assert(ui.progress.coins==42 and ui.team.size()==1 and ui.team[0].col==1)
 	ui.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
 	await process_frame
-	print("PASS prototype tanks/APC unlock, drag, move, saved formation and real mixed-class battle; old save migration")
+	print("PASS vehicle ranks, explicit level-I purchases, drag, move, saved formation and real mixed-class battle; old unowned levels preserved")
 	quit()

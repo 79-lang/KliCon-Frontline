@@ -200,6 +200,24 @@
     "Уровень # • доступен на Фронте": "Level # • available in Frontline",
     "HP: # • Урон: #": "HP: # • Damage: #",
     "HP: # → # • Урон: # → #": "HP: # → # • Damage: # → #",
-    "Касание: характеристики • удержание: перемещение или снятие": "Tap: details • hold: move or remove"
+    "Касание: характеристики • удержание: перемещение или снятие": "Tap: details • hold: move or remove",
+    "ИНФОРМАЦИЯ": "INFORMATION",
+    "Информация ↗": "Info ↗",
+    "ДОСТУПЕН": "AVAILABLE",
+    "КУПИТЬ # ●": "BUY # ●",
+    "Доступен для покупки": "Available to purchase",
+    "Уровень #": "Level #",
+    "Бойцов в отряде: #": "Fighters per squad: #",
+    "Машин в отряде: #": "Vehicles per squad: #",
+    "HP единицы: #": "HP per unit: #",
+    "Урон единицы: #": "Damage per unit: #",
+    "HP единицы: # • Урон единицы: #": "HP per unit: # • Damage per unit: #",
+    "Общее HP: #": "Total HP: #",
+    "СЛЕДУЮЩИЙ УРОВЕНЬ #": "NEXT LEVEL #",
+    "Бойцов: # → #": "Fighters: # → #",
+    "Машин: # → #": "Vehicles: # → #",
+    "Общее HP: # → # (+#)": "Total HP: # → # (+#)",
+    "Открыть уровень #": "Unlock level #",
+    "Улучшение недоступно": "Upgrade unavailable"
   }
 }

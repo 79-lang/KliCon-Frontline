@@ -29,7 +29,7 @@ var rail_press=false
 var buildings=Node2D.new()
 const PARTS={}
 const View=preload("battle_view.gd")
-const FRONT=Rect2(648,1734,216,186)
+const FRONT=Rect2(810,1734,270,186)
 var view
 var celebration=0.0
 const INK=Color("09182bf5")
@@ -124,7 +124,10 @@ func fit_box(box):
 	queue_redraw()
 
 func nav_offset():
-	return setup_nav_shift if screen=="deploy" else 0.0
+	return setup_nav_shift if screen in ["base","upgrades","development","deploy"] else 0.0
+
+func nav_point(key):
+	return Nav.tab_center(key,nav_offset())
 
 func nav_rect():
 	return Rect2(Nav.BAR.position+Vector2(0,nav_offset()),Nav.BAR.size)
@@ -149,6 +152,7 @@ func deploy(i):
 	screen="deploy"
 	sim=null
 	hint="Расстановка восстановлена по умолчанию" if progress.recovered_deployment else ""
+	onboarding.maybe_start(self,"deploy")
 	queue_redraw()
 
 func campaign_foes(i):
@@ -371,7 +375,9 @@ func click(p):
 		onboarding.click(self,p)
 		return
 	if modal!="":
-		if modal=="unit_inspection":
+		if Upgrades.info_active(self):
+			Upgrades.click_info(self,p)
+		elif modal=="unit_inspection":
 			Inspection.click(self,p)
 		elif modal=="wave_picker":
 			Waves.click(self,p)
@@ -381,6 +387,8 @@ func click(p):
 			transfer.click(self,p)
 		elif Purchase.active(self):
 			Purchase.click(self,p)
+		elif modal=="Headquarters":
+			Info.click(self,p)
 		elif Info.CLOSE.has_point(p):
 			modal=""
 		queue_redraw()
@@ -400,6 +408,7 @@ func click(p):
 					deploy(mini(progress.cleared,r.waves.size()-1))
 			else:
 				modal=action
+			onboarding.maybe_start(self,screen)
 			queue_redraw()
 			return
 	match screen:
@@ -412,6 +421,8 @@ func click(p):
 				screen="upgrades"
 		"base":
 			modal=Map.hit(p)
+			if modal=="Headquarters":
+				onboarding.maybe_start(self,"facility")
 			queue_redraw()
 		"deploy":
 			if BACK.has_point(p):
@@ -427,6 +438,7 @@ func click(p):
 				clear_view()
 				screen=invest.screen
 				hint=""
+				onboarding.maybe_start(self,screen)
 				queue_redraw()
 			elif AGAIN.has_point(p):
 				deploy(wave)
@@ -445,6 +457,12 @@ func recommended_investment():
 	var base=Service.hq_quote(progress)
 	if not base.is_empty() and base.affordable:
 		return {"screen":"development","label":"ПОВЫСИТЬ ШТАБ • %d УР. • %d ●"%[base.level,base.cost]}
+	for key in ["tanks","apc"]:
+		if progress.levels.get(key,0)==0:
+			var offer=Service.quote(progress,r,key)
+			if not offer.is_empty() and offer.eligible and offer.affordable:
+				var title=("BUY TANK" if key=="tanks" else "BUY APC") if locale.language=="en" else ("КУПИТЬ ТАНК" if key=="tanks" else "КУПИТЬ БТР")
+				return {"screen":"upgrades","label":"%s • %d ●"%[title,offer.cost]}
 	return {}
 
 func can_next():
@@ -498,6 +516,7 @@ func _draw():
 	buildings.visible=screen=="base" and modal==""
 	if screen=="base":
 		Map.draw_base(self,modal if modal!="" else focus_key)
+		draw_rank_hud()
 	elif screen=="upgrades":
 		Upgrades.draw_screen(self)
 	elif screen=="development":
@@ -514,7 +533,9 @@ func _draw():
 			draw_result()
 	if screen in ["base","upgrades","development","deploy"]:
 		Nav.draw_bar(self,{"base":"Base","upgrades":"Upgrades","development":"Development","deploy":"Frontline"}[screen],focus_key,nav_offset())
-	if modal=="unit_inspection":
+	if Upgrades.info_active(self):
+		Upgrades.draw_info(self)
+	elif modal=="unit_inspection":
 		Inspection.draw_dialog(self)
 	elif modal=="wave_picker":
 		Waves.draw_dialog(self)
@@ -528,6 +549,20 @@ func _draw():
 		Info.show_info(self,modal)
 	if onboarding.active:
 		onboarding.draw(self)
+
+func draw_rank_hud():
+	var experience=progress.experience()
+	var next_threshold=progress.next_rank_xp()
+	var label_text=progress.rank_name(locale.language)
+	panel(Rect2(25,142,430,136),Color("0b172aea"),Color("485d72"))
+	label(34,190,412,label_text,36,GOLD)
+	var xp_text=("%d / %d XP"%[experience,next_threshold]) if next_threshold>0 else ("%d XP"%experience)
+	label(34,230,412,xp_text,28,WHITE)
+	var track=Rect2(46,245,388,12)
+	draw_rect(track,Color("344f69"))
+	var previous=Progress.RANKS[progress.rank_index()].xp
+	var amount=clampf(float(experience-previous)/maxf(1,next_threshold-previous),0,1) if next_threshold>0 else 1.0
+	draw_rect(Rect2(track.position,Vector2(track.size.x*amount,track.size.y)),GOLD)
 
 func strip(y,h):
 	draw_rect(Rect2(0,y,1080,h),Color("09182b"))
@@ -665,9 +700,9 @@ func draw_battle():
 	label(0,985,245,"СВОИ",35,BLUE)
 	strip(1650,270)
 	var t=totals()
-	for i in 3:
-		label(i*360,1750,360,["Свои","Противник","Выстрелы"][i],41,[BLUE,RED,WHITE][i])
-		label(i*360,1859,360,str([t.alive[0],t.alive[1],t.shots][i]),76)
+	for i in 2:
+		label(i*540,1750,540,["Свои","Противник"][i],41,[BLUE,RED][i])
+		label(i*540,1859,540,str(t.alive[i]),76)
 
 func result_help():
 	if sim.result.winner_side==0:
@@ -675,9 +710,9 @@ func result_help():
 		if progress.reward>0 and chapter!="":
 			return chapter
 		if progress.reward>0 and wave+1==VehicleRules.unlock_after("tanks"):
-			return "НОВЫЙ КЛАСС: ТАНКИ • доступны на Frontline"
+			return "TANKS AVAILABLE IN UPGRADES" if locale.language=="en" else "ТАНКИ ДОСТУПНЫ В УЛУЧШЕНИЯХ"
 		if progress.reward>0 and wave+1==VehicleRules.unlock_after("apc"):
-			return "НОВЫЙ КЛАСС: БТР • доступны на Frontline"
+			return "APCs AVAILABLE IN UPGRADES" if locale.language=="en" else "БТР ДОСТУПНЫ В УЛУЧШЕНИЯХ"
 		return "Бойцы восстановлены • повтор бесплатный"
 	if team.size()<capacity():
 		return "Добавь отряды: свободно %d • повтор бесплатный"%(capacity()-team.size())
@@ -698,12 +733,12 @@ func draw_result():
 		label(x,622,410,["Свои","Противник"][i],42,[BLUE,RED][i])
 		label(x,693,410,"Выжили   %d"%t.alive[i],39)
 		label(x,758,410,"Потери   %d"%t.lost[i],39)
-	label(92,895,896,"Всего выстрелов    %d"%t.shots,43)
+	label(92,895,896,("%s    +%d XP"%[progress.rank_name(locale.language),Progress.XP_PER_WAVE if progress.reward>0 else 0]),40,GOLD if progress.reward>0 else BLUE)
 	label(92,945,896,"НАГРАДА: +%d ●"%progress.reward,34,GOLD if progress.reward>0 else BLUE)
 	if can_next():
 		tile(NEXT,"СЛЕДУЮЩАЯ ВОЛНА",true)
 	elif campaign_complete():
-		tile(NEXT,"ДЕМО ПРОЙДЕНО • %d/%d"%[progress.cleared,r.waves.size()],false,true,37)
+		tile(NEXT,("CAMPAIGN COMPLETE" if locale.language=="en" else "КАМПАНИЯ ПРОЙДЕНА")+" • %d/%d"%[progress.cleared,r.waves.size()],false,true,37)
 	tile(AGAIN,"ПОВТОРИТЬ",not can_next())
 	tile(HOME,"НА БАЗУ",false)
 	var invest=recommended_investment()

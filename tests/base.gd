@@ -40,26 +40,28 @@ func run():
 				send(p,false)
 				assert(ui.modal==key)
 				await process_frame
-				tap(ui.FRONT.get_center())
+				tap(ui.nav_point("Frontline"))
 				assert(ui.modal==key and ui.screen=="base")
 				tap(ui.Info.CLOSE.get_center())
 				assert(ui.modal=="")
 		for screen in ["base"]:
 			assert(ui.screen==screen)
-			tap(Vector2(324,1830))
+			for tab in ui.Nav.TABS:
+				tap(ui.nav_point(tab))
+				assert(absf(ui.to_global(ui.nav_rect().end).y-box.end.y)<1.1 if box.size.y/box.size.x>=1920.0/1080 else true)
+				tap(ui.nav_point("Base"))
+			tap(ui.nav_point("Development"))
 			assert(ui.screen=="development")
-			tap(Vector2(540,1830))
+			tap(ui.nav_point("Base"))
 			assert(ui.screen=="base")
-			tap(Vector2(972,1830))
-			assert(ui.modal=="World")
-			tap(ui.Info.CLOSE.get_center())
-			tap(ui.FRONT.get_center())
+			assert("World" not in ui.Nav.TABS and ui.Nav.badge(ui,"Frontline")=="")
+			tap(ui.nav_point("Frontline"))
 			assert(ui.screen=="deploy")
 		var p=ui.point(0.5,1.5)
 		tap(p)
 		assert(ui.modal=="unit_inspection" and ui.inspected.side==0 and ui.inspected.level==2)
 		assert(ui.inspected.count==2 and ui.inspected.hp==100 and ui.inspected.total_hp==200)
-		tap(Vector2(324,ui.nav_rect().get_center().y))
+		tap(ui.nav_point("Development"))
 		assert(ui.modal=="unit_inspection" and ui.screen=="deploy")
 		tap(ui.Inspection.CLOSE.get_center())
 		var enemy=ui.foes[0]
@@ -93,9 +95,9 @@ func run():
 		for x in ui.Form.COLS:
 			for y in 8:
 				assert(ui.cell(ui.point(x+0.5,y+0.5))==Vector2i(x,y))
-		tap(Vector2(324,ui.nav_rect().get_center().y))
+		tap(ui.nav_point("Development"))
 		assert(ui.screen=="development")
-		tap(ui.FRONT.get_center())
+		tap(ui.nav_point("Frontline"))
 		assert(ui.screen=="deploy")
 		await process_frame
 		tap(ui.BACK.get_center())

@@ -1,7 +1,7 @@
 {
   "unlock_after": {
-    "tanks": 4,
-    "apc": 6
+    "tanks": 5,
+    "apc": 8
   },
   "classes": {
     "tanks": {
@@ -100,5 +100,9 @@
       "spread": 0.2,
       "armor_scale": 100
     }
+  },
+  "legacy_owned_after": {
+    "tanks": 4,
+    "apc": 6
   }
 }
