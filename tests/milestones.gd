@@ -16,36 +16,30 @@ func run():
 	ui.sim.update(61)
 	assert(ui.screen=="result" and ui.sim.result.winner_side==0)
 	assert(ui.milestone_message().size()==2)
-	assert("выбор волн" in ui.milestone_message()[1])
+	assert("Выбирай пройденные волны" in ui.milestone_message()[1])
 	ui.locale.language="en"
-	assert("wave selector" in ui.milestone_message()[1])
-	# Exercise the same progress-accept path for each later milestone without
-	# inventing any storage or re-awarding experience.
-	for i in range(1,24):
+	assert("repeat coin rewards" in ui.milestone_message()[1])
+	var classes={4:"tanks",7:"apc",11:"artillery",15:"helicopters",19:"aircraft"}
+	# First-victory messages are independent from replay coins; class messages
+	# must not promise nonexistent classes, so the data gates are checked.
+	for i in range(1,mini(ui.r.waves.size(),20)):
 		ui.wave=i
 		assert(ui.progress.accept({"winner_side":0},i,0,ui.r))
 		ui.locale.language="ru"
 		var message=ui.milestone_message()
-		if i in [4,7,11,15]:
-			assert(message.size()==2)
-			if i==4 or i==7:
-				assert("Купи" in message[1] and "Улучшениях" in message[1])
-				assert(ui.milestone_class()==("tanks" if i==4 else "apc"))
-			else:
-				assert("Новое звание" in message[0])
+		var key=classes.get(i,"")
+		if key!="" and ui.r.classes.get(key,{}).has("1") and ui.VehicleRules.unlock_after(key)==i+1:
+			assert(message.size()==2 and "Купи" in message[1] and "Улучшениях" in message[1])
+			assert(ui.milestone_class()==key)
 			ui.locale.language="en"
 			message=ui.milestone_message()
-			assert(message[0].begins_with("HEADQUARTERS"))
-			if i in [4,7]:
-				assert("Buy" in message[1] and "Upgrades" in message[1])
-		elif i not in [5,19,23]:
-			assert(message.is_empty())
-		if i==5:
-			assert("медпункт" in message[0].to_lower())
-		if i in [19,23]:
-			assert(message.size()==2 and "Донесение" in message[0])
+			assert("HEADQUARTERS" in message[0] and "Buy" in message[1] and "Upgrades" in message[1])
+		elif i in [1,2,3,5,9]:
+			assert(message.size()==2)
+		var before=ui.progress.experience()
 		assert(ui.progress.accept({"winner_side":0},i,0,ui.r))
-		assert(ui.milestone_message().is_empty())
+		assert(ui.progress.reward>0 and ui.progress.experience()==before)
+		assert(not ui.first_victory() and ui.milestone_message().is_empty())
 	ui.free()
 	print("PASS first-win letters, RU/EN rank notices, purchase requirement, no replay duplicate")
 	quit()

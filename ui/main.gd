@@ -704,16 +704,16 @@ func draw_battle():
 		label(i*540,1750,540,["Свои","Противник"][i],41,[BLUE,RED][i])
 		label(i*540,1859,540,str(t.alive[i]),76)
 
-# First-win notifications are derived from the durable cleared counter plus the
-# reward for this battle. A replay, loss or failed save cannot repeat a letter.
+# Progress marks a successfully saved unique victory; repeat coins never award XP
+# or repeat a milestone letter.
 func first_victory():
-	return sim!=null and sim.result.get("winner_side") == 0 and progress.reward>0 and progress.cleared==wave+1
+	return sim!=null and sim.result.get("winner_side")==0 and progress.first_victory
 
 func milestone_class():
 	if not first_victory():
 		return ""
-	for key in ["tanks","apc"]:
-		if wave+1==VehicleRules.unlock_after(key) and progress.levels.get(key,0)==0:
+	for key in ["tanks","apc","artillery","helicopters","aircraft"]:
+		if wave+1==VehicleRules.unlock_after(key) and progress.levels.get(key,0)==0 and r.classes.get(key,{}).has("1"):
 			return key
 	return ""
 
@@ -722,16 +722,30 @@ func milestone_message():
 		return []
 	var en=locale.language=="en"
 	var key=milestone_class()
-	if key=="tanks":
-		return ["HEADQUARTERS • New class: Tanks","Buy Tank I in Upgrades to deploy it."] if en else ["ШТАБ • Новый класс: танки","Купи танк I в Улучшениях, чтобы выставить его."]
-	if key=="apc":
-		return ["HEADQUARTERS • New class: APCs","Buy APC I in Upgrades to deploy it."] if en else ["ШТАБ • Новый класс: БТР","Купи БТР I в Улучшениях, чтобы выставить его."]
-	if wave==0:
-		return ["HEADQUARTERS • First victory","The wave selector is now available."] if en else ["ШТАБ • Первая победа","Теперь доступен выбор волн."]
-	if wave+1==Progress.MEDICAL_UNLOCK:
-		return ["HEADQUARTERS • Medical station unlocked","Visit Base to open a supply grant per new victory."] if en else ["ШТАБ • Доступен медпункт","Открой на базе: бонус снабжения за новые победы."]
-	if wave+1==Progress.MEDICAL_UPGRADE and progress.medical==1:
-		return ["HEADQUARTERS • Medical station II","A new supply upgrade is available at Base."] if en else ["ШТАБ • Медпункт II","На базе доступно улучшение снабжения."]
+	match key:
+		"tanks":
+			return ["HEADQUARTERS • Tanks unlocked","Buy Tank I in Upgrades; this opens the garage."] if en else ["ШТАБ • Доступны танки","Купи танк I в Улучшениях: откроется гараж."]
+		"apc":
+			return ["HEADQUARTERS • APCs unlocked","Buy APC I in Upgrades to deploy it."] if en else ["ШТАБ • Доступны БТР","Купи БТР I в Улучшениях, чтобы выставить его."]
+		"artillery":
+			return ["HEADQUARTERS • Artillery unlocked","Buy Artillery I in Upgrades to deploy it."] if en else ["ШТАБ • Доступна артиллерия","Купи артиллерию I в Улучшениях."]
+		"helicopters":
+			return ["HEADQUARTERS • Helicopters unlocked","Buy Helicopter I in Upgrades to deploy it."] if en else ["ШТАБ • Доступны вертолёты","Купи вертолёт I в Улучшениях."]
+		"aircraft":
+			return ["HEADQUARTERS • Aircraft unlocked","Buy Aircraft I in Upgrades to deploy it."] if en else ["ШТАБ • Доступны самолёты","Купи самолёт I в Улучшениях."]
+	match wave+1:
+		1:
+			return ["HEADQUARTERS • First victory","Choose past waves for repeat coin rewards."] if en else ["ШТАБ • Первая победа","Выбирай пройденные волны и получай монеты."]
+		2:
+			return ["HEADQUARTERS • Manage your camp","30 people ≠ 3 slots. Three Infantry III use 9."] if en else ["ШТАБ • Лагерь и отряды","30 людей ≠ 3 места. Три пехоты III = 9 бойцов."]
+		3:
+			return ["HEADQUARTERS • Resupply","Medical station heals; warehouse restocks."] if en else ["ШТАБ • Снабжение","Медпункт лечит, склад пополняет запасы."]
+		4:
+			return ["HEADQUARTERS • Recruitment","Recruit at HQ; upgrades increase capacity."] if en else ["ШТАБ • Пополнение армии","Нанимай в штабе; улучшай вместимость."]
+		6:
+			return ["HEADQUARTERS • Medical upgrade","Learn more at the medical station on Base."] if en else ["ШТАБ • Улучшение медпункта","Узнай подробности в медпункте на базе."]
+		10:
+			return ["HEADQUARTERS • Facility upgrades","HQ II enables medical station II."] if en else ["ШТАБ • Развитие базы","Штаб II открывает медпункт II."]
 	var chapter=preload("../combat/campaign.gd").chapter_message(wave)
 	var rank=Progress.RANKS[progress.rank_index()]
 	if rank.xp>0 and progress.experience()==rank.xp:
@@ -745,7 +759,7 @@ func result_help():
 		var chapter=preload("../combat/campaign.gd").chapter_message(wave)
 		if first_victory() and chapter!="":
 			return chapter
-		return "Бойцы восстановлены • повтор бесплатный"
+		return "Repeat wins earn coins without XP." if locale.language=="en" else "За повторную победу — монеты, без опыта."
 	if team.size()<capacity():
 		return "Добавь отряды: свободно %d • повтор бесплатный"%(capacity()-team.size())
 	if not recommended_investment().is_empty():
@@ -765,7 +779,7 @@ func draw_result():
 		label(x,622,410,["Свои","Противник"][i],42,[BLUE,RED][i])
 		label(x,693,410,"Выжили   %d"%t.alive[i],39)
 		label(x,758,410,"Потери   %d"%t.lost[i],39)
-	label(92,895,896,("%s    +%d XP"%[progress.rank_name(locale.language),Progress.XP_PER_WAVE if progress.reward>0 else 0]),40,GOLD if progress.reward>0 else BLUE)
+	label(92,895,896,("%s    +%d XP"%[progress.rank_name(locale.language),Progress.XP_PER_WAVE if first_victory() else 0]),40,GOLD if progress.reward>0 else BLUE)
 	label(92,945,896,"НАГРАДА: +%d ●"%progress.reward,34,GOLD if progress.reward>0 else BLUE)
 	if can_next():
 		tile(NEXT,"СЛЕДУЮЩАЯ ВОЛНА",true)
