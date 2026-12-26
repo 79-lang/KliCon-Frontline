@@ -47,16 +47,33 @@ func run():
 	ui=open_game()
 	ui.deploy(0)
 	assert(ui.team==saved and ui.progress.coins==wallet)
+	var squad_stats={}
+	for squad in ui.team+ui.foes:
+		var info=ui.Inspection.data(ui.r,squad)
+		squad_stats["%d:%d"%[squad.side,squad.squad_id]]={"info":info,"actual_count":0,"actual_hp":0.0}
+		if squad.side==0 and squad.class_id!="infantry":
+			var p=ui.point(squad.col+0.5,squad.row+0.5)
+			ui.touch(0,true,p)
+			ui.touch(0,false,p)
+			assert(ui.modal=="unit_inspection" and ui.inspected==info)
+			assert(info.count==1 and info.hp==info.total_hp)
+			ui.click(ui.Inspection.CLOSE.get_center())
 	ui.seed_rng.seed=123
 	ui.begin()
 	assert(ui.screen=="battle")
 	var classes=[]
 	for f in ui.sim.fighters:
+		var entry=squad_stats["%d:%d"%[f.side,f.squad_id]]
+		assert(is_equal_approx(float(entry.info.hp),f.hp))
+		entry.actual_count+=1
+		entry.actual_hp+=f.hp
 		if f.side==0:
 			classes.append(f.class_id)
 			if f.class_id!="infantry":
 				assert(ui.view.actors[f.id] is Node2D and ui.view.actors[f.id].class_id==f.class_id)
 	assert("tanks" in classes and "apc" in classes and "infantry" in classes)
+	for entry in squad_stats.values():
+		assert(entry.actual_count==entry.info.count and is_equal_approx(entry.actual_hp,float(entry.info.total_hp)))
 	ui.sim.update(61)
 	assert(ui.screen=="result" and not ui.sim.result.is_empty())
 	ui.free()

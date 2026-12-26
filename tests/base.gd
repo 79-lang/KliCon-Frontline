@@ -56,6 +56,26 @@ func run():
 			tap(ui.FRONT.get_center())
 			assert(ui.screen=="deploy")
 		var p=ui.point(0.5,1.5)
+		tap(p)
+		assert(ui.modal=="unit_inspection" and ui.inspected.side==0 and ui.inspected.level==2)
+		assert(ui.inspected.count==2 and ui.inspected.hp==100 and ui.inspected.total_hp==200)
+		tap(Vector2(324,ui.nav_rect().get_center().y))
+		assert(ui.modal=="unit_inspection" and ui.screen=="deploy")
+		tap(ui.Inspection.CLOSE.get_center())
+		var enemy=ui.foes[0]
+		var enemy_point=ui.point(enemy.col+0.5,enemy.row+0.5)
+		send(enemy_point,true)
+		ui.pressed-=210
+		send(enemy_point,false)
+		assert(ui.modal=="")
+		send(p,true)
+		ui.pointer_moved=true
+		send(p,false)
+		assert(ui.modal=="")
+		tap(enemy_point)
+		assert(ui.modal=="unit_inspection" and ui.inspected.side==1)
+		assert(ui.inspected.hp==enemy.upgrades.body.hp)
+		tap(ui.Inspection.CLOSE.get_center())
 		send(p,true)
 		ui.pressed-=210
 		send(ui.REMOVE_ZONE.get_center(),false)
