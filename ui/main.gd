@@ -10,6 +10,8 @@ const Progress=preload("../combat/progress.gd")
 const Map=preload("base_map.gd")
 const Nav=preload("navigation.gd")
 const Waves=preload("wave_selector.gd")
+const Inspection=preload("unit_inspection.gd")
+var inspected={}
 const Info=preload("info_window.gd")
 const LocalePrefs=preload("locale.gd")
 const SettingsDialog=preload("settings_dialog.gd")
@@ -67,6 +69,7 @@ var drag=0
 var drag_class="infantry"
 var source=-1
 var pressed=0
+var pointer_moved=false
 var held=false
 var remove_alpha=0.0
 var hint=""
@@ -197,6 +200,7 @@ func _notification(what):
 		cancel_drag()
 
 func cancel_drag():
+	pointer_moved=false
 	rail_press=false
 	pointer=-1
 	focus_key=""
@@ -224,6 +228,8 @@ func _input(e):
 		touch(99,e.pressed,to_local(e.position))
 	elif (e is InputEventScreenDrag and e.index==pointer) or (e is InputEventMouseMotion and pointer==99):
 		finger=to_local(e.position)
+		if finger.distance_to(origin)>=30:
+			pointer_moved=true
 		queue_redraw()
 
 func reset_team():
@@ -273,6 +279,8 @@ func touch(id,down,p):
 		if pointer!=-1 or screen=="battle" or celebration>0:
 			return
 		pointer=id
+		pressed=Time.get_ticks_msec()
+		pointer_moved=false
 		origin=p
 		finger=p
 		if modal!="" or onboarding.active:
@@ -300,11 +308,16 @@ func touch(id,down,p):
 				drag_class=team[source].class_id
 				pressed=Time.get_ticks_msec()
 	elif pointer==id:
+		var quick=not pointer_moved and origin.distance_to(p)<30 and Time.get_ticks_msec()-pressed<180
+		var same_cell=cell(origin)==cell(p)
 		if drag:
 			if held or Time.get_ticks_msec()-pressed>=180:
 				drop(p)
+			elif quick and same_cell and source>=0:
+				Inspection.open(self,cell(p))
 		elif not rail_press and origin.distance_to(p)<55:
-			click(p)
+			if not (screen=="deploy" and modal=="" and not onboarding.active and quick and same_cell and Inspection.open(self,cell(p))):
+				click(p)
 		cancel_drag()
 	queue_redraw()
 
@@ -356,7 +369,9 @@ func click(p):
 		onboarding.click(self,p)
 		return
 	if modal!="":
-		if modal=="wave_picker":
+		if modal=="unit_inspection":
+			Inspection.click(self,p)
+		elif modal=="wave_picker":
 			Waves.click(self,p)
 		elif modal=="Settings":
 			SettingsDialog.click(self,p)
@@ -497,7 +512,9 @@ func _draw():
 			draw_result()
 	if screen in ["base","upgrades","development","deploy"]:
 		Nav.draw_bar(self,{"base":"Base","upgrades":"Upgrades","development":"Development","deploy":"Frontline"}[screen],focus_key,nav_offset())
-	if modal=="wave_picker":
+	if modal=="unit_inspection":
+		Inspection.draw_dialog(self)
+	elif modal=="wave_picker":
 		Waves.draw_dialog(self)
 	elif modal=="Settings":
 		SettingsDialog.draw_dialog(self)

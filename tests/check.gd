@@ -78,7 +78,8 @@ func run():
 	var p=ui.point(0.5,1.5)
 	ui.touch(0,true,p)
 	ui.touch(0,false,p)
-	assert(ui.team.size()==3)
+	assert(ui.team.size()==3 and ui.modal=="unit_inspection")
+	ui.click(ui.Inspection.CLOSE.get_center())
 	ui.touch(0,true,p)
 	ui.pressed-=200
 	ui.touch(0,false,ui.REMOVE_ZONE.get_center())
