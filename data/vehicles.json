@@ -10,11 +10,23 @@
         "offsets": [
           0
         ]
+      },
+      "2": {
+        "body": "tank_token_ii",
+        "offsets": [
+          0
+        ]
       }
     },
     "apc": {
       "1": {
         "body": "apc_token",
+        "offsets": [
+          0
+        ]
+      },
+      "2": {
+        "body": "apc_token_ii",
         "offsets": [
           0
         ]
@@ -33,6 +45,18 @@
       "armor": 5,
       "speed": 1.15,
       "weapon": "apc_game"
+    },
+    "tank_token_ii": {
+      "hp": 255,
+      "armor": 12,
+      "speed": 0.8,
+      "weapon": "tank_game_ii"
+    },
+    "apc_token_ii": {
+      "hp": 172,
+      "armor": 5,
+      "speed": 1.15,
+      "weapon": "apc_game_ii"
     }
   },
   "weapons": {
@@ -48,6 +72,26 @@
     },
     "apc_game": {
       "damage": 22,
+      "accuracy": 0.8,
+      "period": 18,
+      "range": 2,
+      "ammo": 60,
+      "low": 0.9,
+      "spread": 0.2,
+      "armor_scale": 100
+    },
+    "tank_game_ii": {
+      "damage": 42,
+      "accuracy": 0.75,
+      "period": 24,
+      "range": 2,
+      "ammo": 60,
+      "low": 0.9,
+      "spread": 0.2,
+      "armor_scale": 100
+    },
+    "apc_game_ii": {
+      "damage": 26,
       "accuracy": 0.8,
       "period": 18,
       "range": 2,

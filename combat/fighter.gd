@@ -3,6 +3,7 @@ var id:int
 var side:int
 var squad_id
 var class_id:String
+var level:int
 var x:float
 var y:float
 var hp:float
@@ -17,6 +18,7 @@ func _init(index, squad, offset, stats, weapon):
 	side=squad.side
 	squad_id=squad.squad_id
 	class_id=squad.class_id
+	level=int(squad.level)
 	x=squad.col+0.5+(offset[0] if offset is Array else offset)
 	y=squad.row+0.5+(offset[1]*(1 if side==0 else -1) if offset is Array else 0.0)
 	body=stats

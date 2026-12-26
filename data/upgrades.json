@@ -1,1 +1,1 @@
-{"infantry":{"2":{"required_hq":1,"cost":21},"3":{"required_hq":1,"cost":39}}}
+{"infantry":{"2":{"required_hq":1,"cost":21},"3":{"required_hq":1,"cost":39}},"tanks":{"2":{"required_hq":2,"cost":55}},"apc":{"2":{"required_hq":2,"cost":40}}}

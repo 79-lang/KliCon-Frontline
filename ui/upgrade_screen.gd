@@ -15,9 +15,11 @@ static func click(c,p):
 	if c.BACK.has_point(p):
 		c.screen="base"
 		return
-	if row_action(0).has_point(p):
-		c.Purchase.request(c,"infantry")
-		return
+	for i in 3:
+		var key=Rail.ORDER.data.order[i]
+		if row_action(i).has_point(p) and c.progress.levels.get(key,0)>0:
+			c.Purchase.request(c,key)
+			return
 	if card(0).has_point(p):
 		c.hint=""
 		c.screen="art_preview"
@@ -51,13 +53,13 @@ static func draw_screen(c):
 			c.draw_rect(bar,c.GOLD if segment<level else Color("344f69"))
 		if unlocked:
 			c.label(565,box.position.y+46,215,"УР. %d / 10"%level,30,c.GOLD)
-			c.label(565,box.position.y+91,215,"Стиль ↗" if i==0 else "Прототип",26,c.BLUE)
+			c.label(565,box.position.y+91,215,"Стиль ↗" if i==0 else "Подробнее ↗",26,c.BLUE)
 			var offer=Service.quote(c.progress,c.r,id)
 			if not offer.is_empty() and offer.cost!=null:
 				var enabled=offer.eligible and offer.affordable
-				c.tile(row_action(i),"↑ %d ●"%offer.cost,enabled,enabled,38)
+				c.tile(row_action(i),"↑ %d ●"%offer.cost if offer.eligible else "ШТАБ %d"%offer.hq,enabled,enabled,38 if offer.eligible else 28)
 			else:
-				c.tile(row_action(i),"ПРЕДЕЛ",false,false,27)
+				c.tile(row_action(i),"ПОЗЖЕ",false,false,27)
 		else:
 			c.lock(box.end-Vector2(52,57))
 			var unlock=Vehicles.unlock_after(id)

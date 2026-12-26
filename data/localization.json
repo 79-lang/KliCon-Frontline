@@ -193,6 +193,12 @@
     "ПЕХ. # HP/боец": "INF. # HP/fighter",
     "ТАНК # HP/ед.": "TANK # HP/unit",
     "БТР # HP/ед.": "APC # HP/unit",
-    "ТАНК # HP/ед. • БТР # HP/ед.": "TANK # HP/unit • APC # HP/unit"
+    "ТАНК # HP/ед. • БТР # HP/ед.": "TANK # HP/unit • APC # HP/unit",
+    "ТАНКИ": "TANKS",
+    "Подробнее ↗": "Details ↗",
+    "ПОЗЖЕ": "LATER",
+    "Уровень # • доступен на Фронте": "Level # • available in Frontline",
+    "HP: # • Урон: #": "HP: # • Damage: #",
+    "HP: # → # • Урон: # → #": "HP: # → # • Damage: # → #"
   }
 }

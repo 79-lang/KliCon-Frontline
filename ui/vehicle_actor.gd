@@ -3,6 +3,7 @@ extends Node2D
 var previous:Vector2
 var current:Vector2
 var class_id="tanks"
+var level=1
 var side=0
 var state="Idle"
 var facing=Vector2.RIGHT
@@ -16,7 +17,7 @@ var age=0.0
 static func pixel(c,p,k,box,tint):
 	c.draw_rect(Rect2(p+box.position*k,box.size*k),tint)
 
-static func draw_unit(c,pos,key,team,size):
+static func draw_unit(c,pos,key,team,size,unit_level=1):
 	var hi=Color("85d8fc") if team==0 else Color("ffb09a")
 	var mid=Color("4387b5") if team==0 else Color("c46a58")
 	var low=Color("244864") if team==0 else Color("703c39")
@@ -76,8 +77,15 @@ static func draw_unit(c,pos,key,team,size):
 		pixel(c,pos,k,Rect2(-4,5,2,1),hi)
 		pixel(c,pos,k,Rect2(2,5,2,1),hi)
 
+	# Level II has two bright identification squares and a brighter top stripe.
+	if unit_level>=2:
+		pixel(c,pos,k,Rect2(-4,-2,2,2),gleam)
+		pixel(c,pos,k,Rect2(2,-2,2,2),gleam)
+		pixel(c,pos,k,Rect2(-2,5,4,1),hi)
+
 func setup(f,p):
 	class_id=f.class_id
+	level=f.level
 	side=f.side
 	previous=p
 	current=p
@@ -125,4 +133,4 @@ func render(alpha,delta):
 	queue_redraw()
 
 func _draw():
-	draw_unit(self,Vector2.ZERO,class_id,side,0.85)
+	draw_unit(self,Vector2.ZERO,class_id,side,0.85,level)

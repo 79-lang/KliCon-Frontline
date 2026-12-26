@@ -25,8 +25,11 @@ static func hit(p):
 static func badge(c,key):
 	match key:
 		"Upgrades":
-			var offer=Service.quote(c.progress,c.r,"infantry")
-			return "↑" if not offer.is_empty() and offer.eligible and offer.affordable else ""
+			for class_key in ["infantry","tanks","apc"]:
+				var offer=Service.quote(c.progress,c.r,class_key)
+				if not offer.is_empty() and offer.eligible and offer.affordable:
+					return "↑"
+			return ""
 		"Development":
 			var offer=Service.hq_quote(c.progress)
 			return "↑" if not offer.is_empty() and offer.affordable else ""

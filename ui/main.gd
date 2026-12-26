@@ -436,7 +436,7 @@ func lock(p):
 
 func group(pos,level,side,key="infantry"):
 	if key!="infantry":
-		VehicleActor.draw_unit(self,pos,key,side,1.0)
+		VehicleActor.draw_unit(self,pos,key,side,1.0,level)
 		return
 	var n=r.classes.infantry[str(level)].offsets.size()
 	var tex=View.Actor.BANKS[side].get_frame_texture("Idle",0)
