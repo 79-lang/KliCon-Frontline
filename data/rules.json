@@ -140,6 +140,70 @@
           -0.3,
           0,
           0.3
+        ],
+        "members": [
+          "rifleman",
+          "rifleman",
+          "support"
+        ]
+      },
+      "4": {
+        "body": "rifleman",
+        "offsets": [
+          [
+            -0.18,
+            -0.12
+          ],
+          [
+            0.18,
+            -0.12
+          ],
+          [
+            -0.18,
+            0.12
+          ],
+          [
+            0.18,
+            0.12
+          ]
+        ],
+        "members": [
+          "rifleman",
+          "rifleman",
+          "support",
+          "specialist"
+        ]
+      },
+      "5": {
+        "body": "rifleman",
+        "offsets": [
+          [
+            -0.3,
+            -0.13
+          ],
+          [
+            0,
+            -0.13
+          ],
+          [
+            0.3,
+            -0.13
+          ],
+          [
+            -0.15,
+            0.13
+          ],
+          [
+            0.15,
+            0.13
+          ]
+        ],
+        "members": [
+          "rifleman",
+          "rifleman",
+          "rifleman",
+          "support",
+          "specialist"
         ]
       }
     }
@@ -150,6 +214,20 @@
       "armor": 0,
       "speed": 1,
       "weapon": "rifle"
+    },
+    "support": {
+      "hp": 100,
+      "armor": 0,
+      "speed": 1,
+      "weapon": "support_game",
+      "role": "support"
+    },
+    "specialist": {
+      "hp": 100,
+      "armor": 0,
+      "speed": 1,
+      "weapon": "specialist_game",
+      "role": "specialist"
     }
   },
   "weapons": {
@@ -162,6 +240,27 @@
       "low": 0.9,
       "spread": 0.2,
       "armor_scale": 100
+    },
+    "support_game": {
+      "damage": 13,
+      "accuracy": 0.75,
+      "period": 14,
+      "range": 2,
+      "ammo": 60,
+      "low": 0.9,
+      "spread": 0.2,
+      "armor_scale": 100
+    },
+    "specialist_game": {
+      "damage": 12,
+      "accuracy": 0.75,
+      "period": 20,
+      "range": 2,
+      "ammo": 60,
+      "low": 0.9,
+      "spread": 0.2,
+      "armor_scale": 100,
+      "armored_card_bonus": 2.5
     }
   },
   "campaign_enemy_hp": [

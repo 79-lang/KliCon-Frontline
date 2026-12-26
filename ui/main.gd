@@ -539,7 +539,10 @@ func group(pos,level,side,key="infantry"):
 	if key!="infantry":
 		VehicleActor.draw_unit(self,pos,key,side,SETUP_CELL/PREVIEW_REFERENCE_CELL if screen=="deploy" else 1.0,level)
 		return
-	var n=r.classes.infantry[str(level)].offsets.size()
+	var spec=r.classes.infantry[str(level)]
+	var n=spec.offsets.size()
+	var index=0
+	var roles=preload("infantry_roles.gd")
 	var tex=View.Actor.BANKS[side].get_frame_texture("Idle",0)
 	for original in Formation.layout(n):
 		var rect=Rect2(original.position*SETUP_CELL/PREVIEW_REFERENCE_CELL,original.size*SETUP_CELL/PREVIEW_REFERENCE_CELL) if screen=="deploy" else original
@@ -549,6 +552,8 @@ func group(pos,level,side,key="infantry"):
 			draw_set_transform(Vector2.ZERO)
 		else:
 			draw_texture_rect(tex,Rect2(pos+rect.position,rect.size),false)
+		roles.marker(self,pos+rect.get_center()+Vector2(0,-rect.size.y*0.37),roles.role_for(spec,index),0.9)
+		index+=1
 
 func _draw():
 	var full=Rect2(-position/scale,get_viewport_rect().size/scale)

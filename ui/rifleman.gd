@@ -17,9 +17,12 @@ var hurt=0.0
 var recoil=0.0
 var intensity=1.0
 var anchor=Vector2.ZERO
+var role=""
+const Roles=preload("infantry_roles.gd")
 
 func setup(f,p):
 	side=f.side
+	role=f.body.get("role","") if "body" in f else ""
 	sprite_frames=BANKS[side]
 	previous=p
 	current=p
@@ -93,6 +96,11 @@ func sample(f,p,fired,winner):
 	elif state in ["Walk","Idle","Aim"]:
 		select_clip()
 	last_hp=f.hp
+	queue_redraw()
+
+func _draw():
+	if last_hp>0:
+		Roles.marker(self,Vector2(0,-16),role,1.4)
 
 func muzzle():
 	var angle={"NW":"NE","SW":"SE","W":"E"}.get(heading,heading)

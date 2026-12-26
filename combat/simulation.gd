@@ -37,13 +37,14 @@ func setup(cfg,r,random_stream=Callable()):
 		for s in ordered:
 			next_squad_id=maxi(next_squad_id,int(s.squad_id)+1)
 			var level=r.classes[s.class_id][str(s.level)]
-			var body=r.bodies[level.body].duplicate()
-			var gun=r.weapons[body.weapon].duplicate()
 			var mods=s.get("upgrades",{})
-			body.merge(mods.get("body",{}),true)
-			gun.merge(mods.get("weapon",{}),true)
-			for offset in level.offsets:
-				fighters.append(Fighter.new(fighters.size(),s,offset,body,gun))
+			for i in level.offsets.size():
+				var member=level.get("members",[])[i] if level.has("members") else level.body
+				var body=r.bodies[member].duplicate()
+				var gun=r.weapons[body.weapon].duplicate()
+				body.merge(mods.get("body",{}),true)
+				gun.merge(mods.get("weapon",{}),true)
+				fighters.append(Fighter.new(fighters.size(),s,level.offsets[i],body,gun))
 	return true
 
 func roll():

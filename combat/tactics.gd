@@ -23,4 +23,5 @@ static func advance(f, enemy, d, dt):
 static func damage(gun,armor,u,v):
 	if u>=gun.accuracy:
 		return 0.0
-	return gun.damage*(gun.low+gun.spread*v)*(gun.armor_scale/(gun.armor_scale+armor))
+	var card_bonus=gun.get("armored_card_bonus",1.0) if armor>0 else 1.0
+	return gun.damage*(gun.low+gun.spread*v)*(gun.armor_scale/(gun.armor_scale+armor))*card_bonus

@@ -31,10 +31,10 @@ func run():
 	ui.click(ui.Upgrades.row_action(0).get_center())
 	ui.click(ui.Purchase.CONFIRM.get_center())
 	assert(ui.progress.levels.infantry==3)
-	# Max-level row remains information only, not a dead technical action.
+	# Gated next-level row remains information only until HQ and campaign requirements.
 	ui.click(ui.Upgrades.row_action(0).get_center())
 	assert(ui.screen=="upgrades" and ui.modal=="upgrade_info_infantry")
-	assert(ui.Service.quote(ui.progress,ui.r,"infantry").is_empty())
+	assert(ui.Service.quote(ui.progress,ui.r,"infantry").level==4 and not ui.Service.quote(ui.progress,ui.r,"infantry").eligible)
 	await process_frame
 	ui.click(ui.Upgrades.INFO_CLOSE.get_center())
 	# The new rank makes the shop offer visible, not a usable unit yet.

@@ -15,8 +15,9 @@ static func quote(profile,r,key):
 	if (level<=0 and not Vehicles.eligible(profile,key)) or offer.is_empty() or not options.has(str(level+1)):
 		return {}
 	var cost=offer.get("cost")
-	return {"level":level+1,"cost":cost,"hq":offer.required_hq,"eligible":profile.hq>=offer.required_hq,
-		"affordable":cost!=null and int(cost)>=0 and profile.coins>=int(cost),"rank_wave":Vehicles.unlock_after(key) if level==0 else 0}
+	var rank_wave=int(offer.get("required_wave",0))
+	return {"level":level+1,"cost":cost,"hq":offer.required_hq,"eligible":profile.hq>=offer.required_hq and profile.cleared>=rank_wave,
+		"affordable":cost!=null and int(cost)>=0 and profile.coins>=int(cost),"rank_wave":Vehicles.unlock_after(key) if level==0 else rank_wave}
 
 static func apply_debug(c,key,n):
 	if not OS.is_debug_build() or OS.get_name()=="Android":
