@@ -32,6 +32,7 @@ func run():
 	assert(ui.modal=="Headquarters" and ui.progress.coins==10)
 	ui.click(ui.Info.CLOSE.get_center())
 	assert(ui.modal=="")
+	ui.progress.cleared=5
 	ui.progress.coins=49
 	ui.click(ui.Map.AREAS.Headquarters[0].get_center())
 	assert(ui.modal=="Headquarters" and ui.screen=="base")
@@ -70,10 +71,10 @@ func run():
 	assert(ui.progress.medical==1 and ui.progress.coins==88 and ui.team==old_team)
 	assert(ui.Service.medical_quote(ui.progress).is_empty())
 	assert(ui.progress.accept({"winner_side":0},6,0,ui.r))
-	assert(ui.progress.reward==ui.r.first_reward+7*ui.r.reward_wave_step+2)
+	assert(ui.progress.reward==ui.Progress.first_win_reward(ui.r,6)+2)
 	var balance=ui.progress.coins
 	assert(ui.progress.accept({"winner_side":0},6,0,ui.r))
-	assert(ui.progress.coins==balance+ui.r.repeat_reward)
+	assert(ui.progress.coins==balance+ui.Progress.repeat_win_reward(6))
 	ui.progress.cleared=12
 	ui.click(ui.nav_point("Development"))
 	ui.click(ui.Development.MEDICAL_CARD.get_center())

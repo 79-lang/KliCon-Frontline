@@ -102,6 +102,7 @@ func run():
 	var before_reset_area=ui.team.duplicate(true)
 	ui.click(Vector2(100,1550))
 	assert(ui.team==before_reset_area)
+	var earned=0
 	ui.seed_rng.seed=16
 	for w in 3:
 		assert(ui.wave==w)
@@ -112,6 +113,7 @@ func run():
 		ui.sim.update(61)
 		ui._physics_process(1.0)
 		assert(ui.screen=="result")
+		earned+=ui.progress.reward
 		await process_frame
 		await process_frame
 		ui.click(ui.AGAIN.get_center())
@@ -119,6 +121,7 @@ func run():
 		ui.begin()
 		ui.sim.update(61)
 		ui._physics_process(1.0)
+		earned+=ui.progress.reward
 		if w<2:
 			ui.click(ui.NEXT.get_center())
 	ui.click(ui.HOME.get_center())
@@ -126,9 +129,6 @@ func run():
 	var saved=ui.Progress.new()
 	saved.path=ui.progress.path
 	saved.restore(r)
-	var earned=0
-	for w in saved.cleared:
-		earned+=11+w
 	assert(saved.cleared>=2 and saved.coins==137+earned)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(saved.path))
 	print("PASS combat, validation, drag, replay, save")

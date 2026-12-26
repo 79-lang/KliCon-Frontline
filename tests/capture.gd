@@ -122,6 +122,7 @@ func run():
 	tap(ui.onboarding.skip_rect().get_center())
 	await snap("07_Development")
 	tap(ui.nav_point("Base"))
+	ui.progress.cleared=5
 	ui.progress.coins=49
 	tap(ui.Map.AREAS.Headquarters[0].get_center())
 	assert(ui.onboarding.active and ui.onboarding.lesson=="facility")

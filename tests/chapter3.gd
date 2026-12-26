@@ -44,9 +44,9 @@ func run():
 			assert(ui.progress.coins==coins and ui.progress.cleared==i)
 			ui.deploy(i)
 		assert(won)
-		coins+=11+i
+		coins+=ui.Progress.first_win_reward(ui.r,i)
 		assert(ui.progress.cleared==i+1 and ui.progress.coins==coins)
-	assert(ui.campaign_complete() and coins==402)
+	assert(ui.campaign_complete() and coins==450)
 	assert(ui.result_help().begins_with("ДОЛИНА СВЕТА"))
 	ui.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))

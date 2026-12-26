@@ -29,13 +29,14 @@ static func hq_unlock_wave(level):
 static func hq_quote(profile):
 	var n=profile.hq+1
 	var cost=HQ.data.get("offers",{}).get(str(n))
-	if profile.cleared<int(HQ.data.get("after_waves",{}).get(str(n),0)) or capacity(n)==0 or cost==null or int(cost)<0:
+	var gate=hq_unlock_wave(n)
+	if profile.cleared<gate or profile.experience()<gate*Progress.XP_PER_WAVE or capacity(n)==0 or cost==null or int(cost)<0:
 		return {}
 	return {"level":n,"cost":int(cost),"capacity":capacity(n),"affordable":profile.coins>=int(cost)}
 
 static func medical_quote(profile):
 	var n=profile.medical+1
-	if not profile.medical_available() or n>2 or (n==2 and profile.cleared<Progress.MEDICAL_UPGRADE):
+	if not profile.medical_available() or n>2 or (n==2 and (profile.cleared<Progress.MEDICAL_UPGRADE or profile.hq<2)):
 		return {}
 	var cost=12 if n==1 else 18
 	return {"level":n,"cost":cost,"bonus":n*2,"affordable":profile.coins>=cost}

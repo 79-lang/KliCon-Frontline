@@ -56,7 +56,7 @@ func run():
 			ui.screen="upgrades"
 			assert(ui.Service.purchase(ui,"apc"))
 		if i==11:
-			assert(ui.progress.coins==60 and ui.progress.cleared==12)
+			assert(ui.progress.coins==132 and ui.progress.cleared==12)
 			assert(ui.progress.levels.tanks==1 and ui.progress.levels.apc==1)
 			ui.deploy(12)
 			for j in [0,3]:
@@ -67,7 +67,7 @@ func run():
 				ui.touch(0,true,ui.slot(pair[0]).get_center())
 				ui.touch(0,false,ui.point(pair[1]+0.5,1.5))
 			assert(ui.team.size()==4 and ui.team[ui.at(Vector2i(0,1))].class_id=="tanks" and ui.team[ui.at(Vector2i(3,1))].class_id=="apc")
-	assert(ui.progress.coins==158 and ui.progress.cleared==16)
+	assert(ui.progress.coins==254 and ui.progress.cleared==16)
 	# Level selector is hidden until first clear; locked slots cannot be selected.
 	ui.progress.cleared=0
 	ui.deploy(0)

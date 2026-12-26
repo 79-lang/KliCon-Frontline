@@ -4,14 +4,17 @@ const HQ=preload("../data/headquarters.json")
 const Form=preload("formation.gd")
 const Vehicles=preload("vehicle_rules.gd")
 # Experience is derived from cleared unique waves, the durable source of first wins.
-# This avoids replay rewards or save migration inventing additional experience.
-const XP_PER_WAVE=100
+# Replays grant only coins; old saves retain their rank via proportionally scaled XP.
+const XP_PER_WAVE=150
+const FIRST_WIN_BONUS=6
+const REPEAT_BASE=6
 const RANKS=[
 	{"id":"recruit","ru":"Новобранец","en":"Recruit","xp":0},
-	{"id":"corporal","ru":"Ефрейтор","en":"Corporal","xp":500},
-	{"id":"sergeant","ru":"Сержант","en":"Sergeant","xp":800},
-	{"id":"lieutenant","ru":"Лейтенант","en":"Lieutenant","xp":1200},
-	{"id":"captain","ru":"Капитан","en":"Captain","xp":1600}
+	{"id":"corporal","ru":"Ефрейтор","en":"Corporal","xp":750},
+	{"id":"sergeant","ru":"Сержант","en":"Sergeant","xp":1200},
+	{"id":"lieutenant","ru":"Лейтенант","en":"Lieutenant","xp":1800},
+	{"id":"captain","ru":"Капитан","en":"Captain","xp":2400},
+	{"id":"major","ru":"Майор","en":"Major","xp":3000}
 ]
 const MEDICAL_UNLOCK=6
 const MEDICAL_UPGRADE=10
@@ -21,6 +24,8 @@ var sandbox=false
 var cleared=0
 var coins=0
 var reward=0
+var first_victory=false
+var logistics_dirty=false
 var path="user://frontline.json"
 var levels={}
 var writable=true
@@ -60,6 +65,8 @@ func restore(r):
 	coins=int(r.coins)
 	cleared=0
 	reward=0
+	first_victory=false
+	logistics_dirty=false
 	writable=true
 	deployment=null
 	recovered_deployment=false
@@ -76,7 +83,7 @@ func restore(r):
 		writable=false
 		return
 	cleared=clampi(int(d.cleared),0,r.waves.size())
-	coins=int(d.coins)
+	coins=maxi(0,int(d.coins))
 	if d.schema>=2 and not d.get("levels") is Dictionary:
 		writable=false
 		return
@@ -172,22 +179,29 @@ func save():
 	f.close()
 	return ok and DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))==OK
 
+static func first_win_reward(r,wave):
+	return maxi(1,int(r.first_reward+(wave+1)*r.get("reward_wave_step",0))+FIRST_WIN_BONUS)
+
+static func repeat_win_reward(wave):
+	return REPEAT_BASE+floori(maxi(0,wave)/4.0)
+
 func accept(result,wave,side,r):
 	reward=0
-	if result.winner_side!=side:
-		return true
+	first_victory=false
 	if wave<0 or wave>=r.waves.size() or wave>cleared:
 		return false
+	if result.winner_side!=side:
+		return save() if logistics_dirty else true
 	var old_coins=coins
 	var old_cleared=cleared
-	reward=int(r.repeat_reward) if wave<cleared else int(r.first_reward+(wave+1)*r.get("reward_wave_step",0))
-	if wave==cleared:
-		reward+=medical_bonus()
-	coins+=maxi(0,reward)
+	var first=wave==cleared
+	reward=first_win_reward(r,wave)+medical_bonus() if first else repeat_win_reward(wave)
+	coins+=reward
 	cleared=maxi(cleared,wave+1)
-	if (coins!=old_coins or cleared!=old_cleared) and not save():
+	if (coins!=old_coins or cleared!=old_cleared or logistics_dirty) and not save():
 		coins=old_coins
 		cleared=old_cleared
 		reward=0
 		return false
+	first_victory=first
 	return true
