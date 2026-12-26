@@ -2,6 +2,7 @@ extends RefCounted
 const HQ=preload("../data/headquarters.json")
 const OFFERS=preload("../data/upgrades.json")
 const Form=preload("formation.gd")
+const Vehicles=preload("vehicle_rules.gd")
 
 static func capacity(level):
 	return int(HQ.data.capacity[level-1]) if level>=1 and level<=HQ.data.capacity.size() else 0
@@ -10,11 +11,11 @@ static func quote(profile,r,key):
 	var level=profile.levels.get(key,0)
 	var options=r.classes.get(key,{})
 	var offer=OFFERS.data.get(key,{}).get(str(level+1),{})
-	if level<=0 or offer.is_empty() or not options.has(str(level+1)):
+	if (level<=0 and not Vehicles.eligible(profile,key)) or offer.is_empty() or not options.has(str(level+1)):
 		return {}
 	var cost=offer.get("cost")
 	return {"level":level+1,"cost":cost,"hq":offer.required_hq,"eligible":profile.hq>=offer.required_hq,
-		"affordable":cost!=null and int(cost)>=0 and profile.coins>=int(cost)}
+		"affordable":cost!=null and int(cost)>=0 and profile.coins>=int(cost),"rank_wave":Vehicles.unlock_after(key) if level==0 else 0}
 
 static func apply_debug(c,key,n):
 	if not OS.is_debug_build() or OS.get_name()=="Android":
@@ -29,7 +30,7 @@ static func hq_quote(profile):
 	return {"level":n,"cost":int(cost),"capacity":capacity(n),"affordable":profile.coins>=int(cost)}
 
 static func purchase_hq(c):
-	if c.screen!="development" or c.modal!="":
+	if c.screen not in ["base","development"] or c.modal!="":
 		return false
 	var offer=hq_quote(c.progress)
 	if offer.is_empty() or not offer.affordable:

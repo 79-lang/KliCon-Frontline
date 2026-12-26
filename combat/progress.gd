@@ -3,6 +3,16 @@ const ARMY=preload("../data/army.json")
 const HQ=preload("../data/headquarters.json")
 const Form=preload("formation.gd")
 const Vehicles=preload("vehicle_rules.gd")
+# Experience is derived from cleared unique waves, the durable source of first wins.
+# This avoids replay rewards or save migration inventing additional experience.
+const XP_PER_WAVE=100
+const RANKS=[
+	{"id":"recruit","ru":"Новобранец","en":"Recruit","xp":0},
+	{"id":"corporal","ru":"Ефрейтор","en":"Corporal","xp":500},
+	{"id":"sergeant","ru":"Сержант","en":"Sergeant","xp":800},
+	{"id":"lieutenant","ru":"Лейтенант","en":"Lieutenant","xp":1200},
+	{"id":"captain","ru":"Капитан","en":"Captain","xp":1600}
+]
 var hq=1
 var sandbox=false
 var cleared=0
@@ -14,6 +24,26 @@ var writable=true
 # null = an old profile with no recorded formation; [] = an intentionally empty army.
 var deployment=null
 var recovered_deployment=false
+
+func experience():
+	return maxi(0,cleared)*XP_PER_WAVE
+
+func rank_index():
+	var index=0
+	for i in RANKS.size():
+		if experience()>=RANKS[i].xp:
+			index=i
+	return index
+
+func rank():
+	return RANKS[rank_index()].id
+
+func rank_name(language="ru"):
+	return RANKS[rank_index()].get(language,RANKS[rank_index()].ru)
+
+func next_rank_xp():
+	var index=rank_index()+1
+	return RANKS[index].xp if index<RANKS.size() else 0
 
 func restore(r):
 	hq=int(HQ.data.default_level)
@@ -58,7 +88,6 @@ func restore(r):
 			if r.classes.get(key,{}).has(str(n)):
 				levels[key]=n
 
-	Vehicles.unlock(self,r)
 	if d.has("deployment"):
 		var restored=decode_deployment(d.deployment,r)
 		if restored==null:
@@ -135,15 +164,12 @@ func accept(result,wave,side,r):
 		return false
 	var old_coins=coins
 	var old_cleared=cleared
-	var old_levels=levels.duplicate()
 	reward=int(r.repeat_reward) if wave<cleared else int(r.first_reward+(wave+1)*r.get("reward_wave_step",0))
 	coins+=maxi(0,reward)
 	cleared=maxi(cleared,wave+1)
-	Vehicles.unlock(self,r)
-	if (coins!=old_coins or cleared!=old_cleared or levels!=old_levels) and not save():
+	if (coins!=old_coins or cleared!=old_cleared) and not save():
 		coins=old_coins
 		cleared=old_cleared
-		levels=old_levels
 		reward=0
 		return false
 	return true

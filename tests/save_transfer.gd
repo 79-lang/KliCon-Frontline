@@ -34,6 +34,21 @@ func run():
 	assert(ui.SaveTransfer.payload(ui)==original)
 	ui.click(ui.SaveTransfer.CANCEL.get_center())
 	assert(ui.transfer.pending.is_empty() and FileAccess.get_file_as_string(PATH)==old_file)
+	# Rank eligibility is not ownership. Valid old codes can own a vehicle at
+	# the previous unlock threshold; current codes can remain unowned forever.
+	var eligible=data.duplicate(true)
+	eligible.cleared=8
+	assert(not ui.SaveTransfer.decode(ui,JSON.stringify(eligible)).is_empty())
+	var legacy=data.duplicate(true)
+	legacy.cleared=4
+	legacy.levels.tanks=1
+	legacy.deployment=[{"class_id":"tanks","row":2,"col":4}]
+	assert(not ui.SaveTransfer.decode(ui,JSON.stringify(legacy)).is_empty())
+	var legacy_apc=data.duplicate(true)
+	legacy_apc.cleared=6
+	legacy_apc.levels.apc=1
+	legacy_apc.deployment=[{"class_id":"apc","row":2,"col":4}]
+	assert(not ui.SaveTransfer.decode(ui,JSON.stringify(legacy_apc)).is_empty())
 	var invalid=[]
 	for pair in [["version",99],["schema",2],["coins",-1],["coins",1.5],["hq",0],["cleared",99]]:
 		var bad=data.duplicate(true)

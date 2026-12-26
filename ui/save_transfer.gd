@@ -46,8 +46,10 @@ static func decode(c,raw):
 		if key=="infantry" and n<1:
 			return {}
 		if key in Progress.Vehicles.DATA.data.unlock_after:
-			var available=int(d.cleared)>=Progress.Vehicles.unlock_after(key)
-			if (available and n<1) or (not available and n!=0):
+			# Eligibility no longer implies ownership. Grandfather legitimate
+			# v0.3 purchases/unlocks at the original wave thresholds.
+			var earliest=Progress.Vehicles.legacy_owned_after(key)
+			if n>0 and int(d.cleared)<earliest:
 				return {}
 		if n>0 and not c.r.classes.get(key,{}).has(str(int(n))):
 			return {}
