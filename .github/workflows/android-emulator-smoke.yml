@@ -164,8 +164,7 @@ jobs:
           cat "$RUNNER_TEMP/smoke/pid.txt"
           # Dismiss the OS's normal first-run fullscreen education prompt, if visible.
           for i in 1 2 3; do
-            if timeout 15 adb shell uiautomator dump /sdcard/frontline-window.xml >/dev/null 2>&1; then
-              adb shell cat /sdcard/frontline-window.xml > "$RUNNER_TEMP/smoke/window.xml"
+            if timeout 15 adb shell uiautomator dump /sdcard/frontline-window.xml >/dev/null 2>&1 && adb shell cat /sdcard/frontline-window.xml > "$RUNNER_TEMP/smoke/window.xml" 2>/dev/null && test -s "$RUNNER_TEMP/smoke/window.xml"; then
               coords=$(python -c 'import sys,re,xml.etree.ElementTree as E; r=E.parse(sys.argv[1]); n=next((n for n in r.iter("node") if n.attrib.get("text","").lower()=="got it"),None); b=list(map(int,re.findall(r"\d+",n.attrib["bounds"]))) if n is not None else []; print((b[0]+b[2])//2,(b[1]+b[3])//2) if len(b)==4 else None' "$RUNNER_TEMP/smoke/window.xml")
               if [ -n "$coords" ]; then
                 adb shell input tap $coords
@@ -185,12 +184,12 @@ jobs:
           adb shell run-as "$pkg" cat files/frontline.json.tutorial-v1 | tee "$RUNNER_TEMP/smoke/tutorial-marker.txt"
           adb shell input tap 669 200
           sleep 2
-          adb shell input tap 503 763
+          adb shell input tap 503 676
           sleep 2
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/00-settings-english.png"
           adb shell run-as "$pkg" cat files/frontline-settings.cfg > "$RUNNER_TEMP/smoke/settings-english.cfg"
           grep -F 'language="en"' "$RUNNER_TEMP/smoke/settings-english.cfg"
-          adb shell input tap 216 763
+          adb shell input tap 216 676
           sleep 2
           adb shell run-as "$pkg" cat files/frontline-settings.cfg > "$RUNNER_TEMP/smoke/settings-russian.cfg"
           grep -F 'language="ru"' "$RUNNER_TEMP/smoke/settings-russian.cfg"
@@ -275,6 +274,53 @@ jobs:
             adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-placement-relaunch.json"
             cmp "$RUNNER_TEMP/smoke/profile-placed.json" "$RUNNER_TEMP/smoke/profile-placement-relaunch.json"
             echo "PASS actual Android drag, remove, re-place, and formation persisted after relaunch"
+            # Save-transfer round trip via the actual Android clipboard, requiring consent.
+            adb shell input tap 68 215
+            sleep 2
+            adb shell input tap 669 200
+            sleep 2
+            adb shell input tap 360 841
+            sleep 2
+            adb shell input tap 360 781
+            sleep 3
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/12-save-code-copied.png"
+            adb shell input tap 360 868
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/12-save-code-preview.png"
+            adb shell input tap 218 1105
+            sleep 2
+            adb shell input tap 360 1105
+            sleep 2
+            adb shell input tap 360 952
+            sleep 2
+            adb shell input tap 504 1385
+            sleep 2
+            adb shell input swipe "$tx" "$ty" 80 1000 800
+            sleep 2
+            adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-transfer-removed.json"
+            python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert len(d["deployment"])==2' "$RUNNER_TEMP/smoke/profile-transfer-removed.json"
+            adb shell input tap 68 215
+            sleep 2
+            adb shell input tap 669 200
+            sleep 2
+            adb shell input tap 360 841
+            sleep 2
+            adb shell input tap 360 868
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/12-save-code-restore-preview.png"
+            adb shell input tap 502 1105
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/12-save-code-restored.png"
+            adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-transfer-restored.json"
+            cmp "$RUNNER_TEMP/smoke/profile-placement-relaunch.json" "$RUNNER_TEMP/smoke/profile-transfer-restored.json"
+            adb shell input tap 360 1105
+            sleep 2
+            adb shell input tap 360 952
+            sleep 2
+            adb shell input tap 504 1385
+            sleep 2
+            echo "PASS actual Android clipboard save export, preview, cancel, separate edit and confirmed restore"
+
             adb shell input tap 154 211
             sleep 2
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/12-wave-picker-1-50.png"

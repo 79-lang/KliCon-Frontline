@@ -13,6 +13,8 @@ const Waves=preload("wave_selector.gd")
 const Info=preload("info_window.gd")
 const LocalePrefs=preload("locale.gd")
 const SettingsDialog=preload("settings_dialog.gd")
+const SaveTransfer=preload("save_transfer.gd")
+var transfer=SaveTransfer.new()
 var locale=LocalePrefs.new()
 const Formation=preload("formation_view.gd")
 const Onboarding=preload("onboarding.gd")
@@ -358,6 +360,8 @@ func click(p):
 			Waves.click(self,p)
 		elif modal=="Settings":
 			SettingsDialog.click(self,p)
+		elif modal=="save_transfer":
+			transfer.click(self,p)
 		elif Purchase.active(self):
 			Purchase.click(self,p)
 		elif Info.CLOSE.has_point(p):
@@ -497,6 +501,8 @@ func _draw():
 		Waves.draw_dialog(self)
 	elif modal=="Settings":
 		SettingsDialog.draw_dialog(self)
+	elif modal=="save_transfer":
+		transfer.draw_dialog(self)
 	elif Purchase.active(self):
 		Purchase.draw_dialog(self)
 	elif modal!="":
