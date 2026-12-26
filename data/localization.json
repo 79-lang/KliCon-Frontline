@@ -29,7 +29,7 @@
     "Бойцы: #": "Fighters: #",
     "Бронетехника гарнизона.": "Garrison armored vehicles.",
     "В тестовых волнах участвует пехота.": "The trial waves use infantry.",
-    "В БОЙ": "TO BATTLE",
+    "В БОЙ": "FIGHT",
     "В разработке": "In development",
     "ВИЗУАЛЬНЫЙ ТЕСТ ПЕХОТЫ": "INFANTRY VISUAL TEST",
     "ВОЛНА  #": "WAVE  #",
@@ -167,6 +167,16 @@
     "РАЗВИТИЕ": "DEVELOPMENT",
     "БАЗА": "BASE",
     "ФРОНТ": "FRONTLINE",
-    "МИР": "WORLD"
+    "МИР": "WORLD",
+    "Быстрый транспорт • пока без перевозки.": "Fast transport • carrying troops not implemented yet.",
+    "Уровень I • доступен в Frontline": "Level I • available in Frontline",
+    "Откроется после волны #": "Unlocks after wave #",
+    "ПРОТИВНИК • # HP/боец": "ENEMY • # HP/fighter",
+    "Юниты: #": "Units: #",
+    "Перетащи отряд из левой панели": "Drag a squad from the left panel",
+    "Перетащи отряд на свободную клетку": "Drag a squad to a free cell",
+    "Прототип": "Prototype",
+    "ПОСЛЕ ВОЛНЫ #": "AFTER WAVE #",
+    "ВЫБОР ВОЛНЫ": "SELECT WAVE"
   }
 }
