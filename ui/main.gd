@@ -546,6 +546,13 @@ func draw_setup():
 		label(12,1170,238,"Сюда",30,Color(WHITE,remove_alpha))
 		draw_rect(zone,Color(RED if removing else GOLD,remove_alpha),false,6)
 	var counts=stats()
+	var infantry_count=0
+	var vehicle_count=0
+	for squad in team:
+		if squad.class_id=="infantry":
+			infantry_count+=r.classes.infantry[str(squad.level)].offsets.size()
+		else:
+			vehicle_count+=1
 	strip(1450,290)
 	var note=hint
 	if held and Rect2i(0,0,4,8).has_point(cell(finger)):
@@ -555,7 +562,7 @@ func draw_setup():
 		label(185,198,850,note,34,RED)
 	label(36,1488,1008,deployment_help(),30,BLUE)
 	for i in 3:
-		label(i*360,1542,360,["Отряды: %d/%d"%[counts[0],counts[1]],("Бойцы: %d" if progress.levels.tanks==0 else "Юниты: %d")%counts[2],"Свободно: %d"%counts[3]][i],42)
+		label(i*360,1542,360,["Отряды: %d/%d"%[counts[0],counts[1]],("Бойцы: %d" % infantry_count if vehicle_count==0 else "Пехота %d • Техника %d"%[infantry_count,vehicle_count]),"Свободно: %d"%counts[3]][i],42)
 	if team.is_empty():
 		tile(FIGHT,"РАЗМЕСТИ ОТРЯД",false,false,47)
 	else:
@@ -611,6 +618,10 @@ func draw_battle():
 
 func result_help():
 	if sim.result.winner_side==0:
+		if progress.reward>0 and wave+1==VehicleRules.unlock_after("tanks"):
+			return "НОВЫЙ КЛАСС: ТАНКИ • доступны на Frontline"
+		if progress.reward>0 and wave+1==VehicleRules.unlock_after("apc"):
+			return "НОВЫЙ КЛАСС: БТР • доступны на Frontline"
 		return "Бойцы восстановлены • повтор бесплатный"
 	if team.size()<capacity():
 		return "Добавь отряды: свободно %d • повтор бесплатный"%(capacity()-team.size())

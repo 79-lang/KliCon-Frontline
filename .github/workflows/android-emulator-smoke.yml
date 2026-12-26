@@ -1,8 +1,8 @@
-name: Frontline Android emulator smoke (experimental)
+name: Frontline v0.3 Android emulator smoke
 
 on:
   push:
-    branches: ['overnight/v0.2']
+    branches: ['dev/v0.3']
     paths:
       - '.github/workflows/android-emulator-smoke.yml'
   workflow_dispatch:
@@ -100,7 +100,7 @@ jobs:
           fi
           sed -i '/^export\/android\/android_sdk_path =/d; /^export\/android\/java_sdk_path =/d' "$cfg"
           printf 'export/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" >> "$cfg"
-          sed -i 's|^package/unique_name=.*|package/unique_name="com.klicon.frontline.emulatorsmoke"|; s|^architectures/arm64-v8a=true|architectures/arm64-v8a=false|; /^architectures\/armeabi-v7a=/a architectures/x86_64=true' export_presets.cfg
+          sed -i 's|^package/unique_name=.*|package/unique_name="com.klicon.frontline.v03emulatorsmoke"|; s|^architectures/arm64-v8a=true|architectures/arm64-v8a=false|; /^architectures\/armeabi-v7a=/a architectures/x86_64=true' export_presets.cfg
           key="$RUNNER_TEMP/smoke-debug.jks"
           trap 'rm -f "$key"' EXIT
           keytool -genkeypair -keystore "$key" -storetype JKS -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Android Debug,O=Android,C=US" -noprompt
@@ -111,7 +111,7 @@ jobs:
           aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
           "$aapt" dump badging build/frontline-smoke.apk | tee "$RUNNER_TEMP/smoke-badging.txt"
           grep -F "native-code: 'x86_64'" "$RUNNER_TEMP/smoke-badging.txt"
-          grep -F "name='com.klicon.frontline.emulatorsmoke'" "$RUNNER_TEMP/smoke-badging.txt"
+          grep -F "name='com.klicon.frontline.v03emulatorsmoke'" "$RUNNER_TEMP/smoke-badging.txt"
       - name: Boot Android and execute launch/interaction smoke
         shell: bash
         run: |
@@ -138,7 +138,7 @@ jobs:
           adb shell input keyevent 82
           adb install build/frontline-smoke.apk | tee "$RUNNER_TEMP/smoke/install.txt"
           grep -Fx Success "$RUNNER_TEMP/smoke/install.txt"
-          pkg=com.klicon.frontline.emulatorsmoke
+          pkg=com.klicon.frontline.v03emulatorsmoke
           adb logcat -c
           adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
           # A freshly booted emulator can take longer than 12 seconds to launch Godot.
@@ -176,11 +176,31 @@ jobs:
             sleep 2
           done
           sleep 3
+          adb exec-out screencap -p > "$RUNNER_TEMP/smoke/00-welcome.png"
+          adb shell input tap 503 1040
+          sleep 2
+          adb exec-out screencap -p > "$RUNNER_TEMP/smoke/00-coins-tutorial.png"
+          adb shell input tap 200 1040
+          sleep 2
+          adb shell run-as "$pkg" cat files/frontline.json.tutorial-v1 | tee "$RUNNER_TEMP/smoke/tutorial-marker.txt"
+          adb shell input tap 669 200
+          sleep 2
+          adb shell input tap 503 763
+          sleep 2
+          adb exec-out screencap -p > "$RUNNER_TEMP/smoke/00-settings-english.png"
+          adb shell run-as "$pkg" cat files/frontline-settings.cfg > "$RUNNER_TEMP/smoke/settings-english.cfg"
+          grep -F 'language="en"' "$RUNNER_TEMP/smoke/settings-english.cfg"
+          adb shell input tap 216 763
+          sleep 2
+          adb shell run-as "$pkg" cat files/frontline-settings.cfg > "$RUNNER_TEMP/smoke/settings-russian.cfg"
+          grep -F 'language="ru"' "$RUNNER_TEMP/smoke/settings-russian.cfg"
+          adb shell input tap 360 952
+          sleep 2
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/01-home.png"
           adb shell input tap 504 1385
           sleep 4
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/02-frontline.png"
-          adb shell input tap 360 1375
+          adb shell input tap 360 1257
           sleep 2
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/03-battle.png"
           sleep 16
@@ -198,7 +218,7 @@ jobs:
             fi
             adb shell input tap 360 947
             sleep 3
-            adb shell input tap 360 1375
+            adb shell input tap 360 1257
             sleep 18
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/04-result.png"
           done
@@ -230,7 +250,7 @@ jobs:
             # Coordinates correspond to the fixed 720x1600 immersive emulator view.
             adb shell input tap 504 1385
             sleep 3
-            read -r sx sy tx ty col row < <(python -c 'import json,sys; d=json.load(open(sys.argv[1])); p=d["deployment"]; s=p[0]; occupied={(q["col"],q["row"]) for q in p}; c,r=next((c,r) for r in range(4) for c in range(4) if (c,r) not in occupied); point=lambda c,r:(round((266+(c+.5)*174)*2/3),round(160+(220+(7-r+.5)*174)*2/3)); print(*point(s["col"],s["row"]),*point(c,r),c,r)' "$RUNNER_TEMP/smoke/profile-after-relaunch.json")
+            read -r sx sy tx ty col row < <(python -c 'import json,sys; d=json.load(open(sys.argv[1])); p=d["deployment"]; s=p[0]; occupied={(q["col"],q["row"]) for q in p}; c,r=next((c,r) for r in range(4) for c in range(4) if (c,r) not in occupied); point=lambda c,r:(round((310+(c+.5)*152)*2/3),round(160+(220+(7-r+.5)*152)*2/3)); print(*point(s["col"],s["row"]),*point(c,r),c,r)' "$RUNNER_TEMP/smoke/profile-after-relaunch.json")
             adb shell input swipe "$sx" "$sy" "$tx" "$ty" 800
             sleep 2
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/09-after-move.png"
@@ -241,7 +261,7 @@ jobs:
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/10-after-remove.png"
             adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-removed.json"
             python -c 'import json,sys; a,b=[json.load(open(p)) for p in sys.argv[1:3]]; old=a.pop("deployment"); new=b.pop("deployment"); assert a==b and len(new)==2 and (int(sys.argv[3]),int(sys.argv[4])) not in {(p["col"],p["row"]) for p in new}' "$RUNNER_TEMP/smoke/profile-moved.json" "$RUNNER_TEMP/smoke/profile-removed.json" "$col" "$row"
-            adb shell input swipe 46 1188 "$tx" "$ty" 800
+            adb shell input swipe 46 1075 "$tx" "$ty" 800
             sleep 2
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/11-after-place.png"
             adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-placed.json"
@@ -255,6 +275,16 @@ jobs:
             adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-placement-relaunch.json"
             cmp "$RUNNER_TEMP/smoke/profile-placed.json" "$RUNNER_TEMP/smoke/profile-placement-relaunch.json"
             echo "PASS actual Android drag, remove, re-place, and formation persisted after relaunch"
+            adb shell input tap 154 211
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/12-wave-picker-1-50.png"
+            adb shell input tap 576 1216
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/12-wave-picker-51-100.png"
+            adb shell input tap 640 317
+            sleep 2
+            adb shell run-as "$pkg" cat files/frontline-settings.cfg > "$RUNNER_TEMP/smoke/settings-relaunch.cfg"
+            cmp "$RUNNER_TEMP/smoke/settings-russian.cfg" "$RUNNER_TEMP/smoke/settings-relaunch.cfg"
             # Tap through the actual art decision preview and HQ screen; keep the profile read-only.
             adb shell input tap 68 215
             sleep 2
@@ -298,7 +328,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Frontline-android-emulator-evidence
+          name: Frontline-v03-android-emulator-evidence
           path: |
             ${{ runner.temp }}/smoke/
             ${{ runner.temp }}/smoke-badging.txt

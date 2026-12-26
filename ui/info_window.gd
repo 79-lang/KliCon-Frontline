@@ -16,7 +16,7 @@ static func show_info(c,key):
 		var id=Rail.ORDER.data.order[i]
 		var unlock=Vehicles.unlock_after(id)
 		var available=c.progress.levels.get(id,0)>0
-		var text="Уровень I • доступен в Frontline" if available else ("Откроется после волны %d"%unlock if unlock>0 else "Класс пока недоступен")
+		var text="Уровень I • доступен на Фронте" if available else ("Откроется после волны %d"%unlock if unlock>0 else "Класс пока недоступен")
 		c.label(86,1053,908,text,37,c.GOLD)
 		c.button(CLOSE,"ЗАКРЫТЬ",c.GREEN,c.WHITE,40)
 		return
