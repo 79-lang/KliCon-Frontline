@@ -270,9 +270,18 @@ func stats():
 func slot(i):
 	return Rail.slot(i,setup_growth if screen=="deploy" else 0.0)
 
+func air_slot():
+	return Rect2(20,480,210,220)
+
 func cell(p):
+	if air_slot().has_point(p) and progress.levels.get("aircraft",0)>0:
+		return Form.air_cell(0)
 	var q=(p-SETUP_GRID)/SETUP_CELL
-	return Vector2i(floori(q.x),Form.TOTAL_ROWS-1-floori(q.y))
+	var c=Vector2i(floori(q.x),Form.TOTAL_ROWS-1-floori(q.y))
+	# Locations outside the grid must never alias the special reserve slot.
+	if c.x<0:
+		return Vector2i(-99,-99)
+	return c
 
 func at(c):
 	for i in team.size():
@@ -328,7 +337,13 @@ func touch(id,down,p):
 	queue_redraw()
 
 func issue(c):
-	if not Rect2i(0,0,Form.COLS,Form.ROWS).has_point(c):
+	var air=c==Form.air_cell(0)
+	var is_plane=drag_class=="aircraft"
+	if air and not is_plane:
+		return "Aircraft only" if locale.language=="en" else "Только самолёт"
+	if is_plane and not air:
+		return "Use the air slot" if locale.language=="en" else "Используй авиаслот"
+	if not air and not Rect2i(0,0,Form.COLS,Form.ROWS).has_point(c):
 		return "Выберите клетку своей стороны"
 	if at(c)>=0:
 		return "Клетка занята"
@@ -619,7 +634,19 @@ func draw_setup():
 	for s in foes+team:
 		if held and source>=0 and s==team[source]:
 			continue
-		group(point(s.col+0.5,s.row+0.5),s.level,s.side,s.class_id)
+		if s.class_id!="aircraft":
+			group(point(s.col+0.5,s.row+0.5),s.level,s.side,s.class_id)
+	if progress.levels.get("aircraft",0)>0:
+		var air=air_slot()
+		var air_index=at(Form.air_cell(0))
+		var active_air=held and cell(finger)==Form.air_cell(0)
+		panel(air,INK,(RED if issue(Form.air_cell(0))!="" else GOLD) if active_air else BLUE if air_index>=0 else Color("485d72"))
+		label(air.position.x,air.position.y+35,air.size.x,"AIR SLOT" if locale.language=="en" else "АВИАСЛОТ",29,GOLD)
+		if air_index>=0 and not (held and source==air_index):
+			group(air.get_center()+Vector2(0,12),team[air_index].level,0,"aircraft")
+		else:
+			label(air.position.x,air.position.y+122,air.size.x,"Drag aircraft" if locale.language=="en" else "Перетащи",26,BLUE)
+		label(air.position.x,air.end.y-18,air.size.x,"1 squad slot" if locale.language=="en" else "1 отряд штаба",22,WHITE)
 	Rail.draw(self)
 	if remove_alpha>0:
 		var removing=source>=0 and held and REMOVE_ZONE.has_point(finger)
@@ -643,7 +670,7 @@ func draw_setup():
 			vehicle_count+=1
 	strip(1450+setup_growth,nav_rect().position.y-1450-setup_growth)
 	var note=hint
-	if held and Rect2i(0,0,Form.COLS,Form.TOTAL_ROWS).has_point(cell(finger)):
+	if held and (Rect2i(0,0,Form.COLS,Form.TOTAL_ROWS).has_point(cell(finger)) or cell(finger)==Form.air_cell(0)):
 		note=issue(cell(finger))
 	if note!="":
 		panel(Rect2(185,152,850,64),Color("401e29"),RED)

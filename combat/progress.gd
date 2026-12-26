@@ -102,7 +102,9 @@ func restore(r):
 				return
 			var n=int(d.levels.get(key,fallback))
 			if r.classes.get(key,{}).has(str(n)):
-				levels[key]=n
+				# Keep old v0.3 purchases, but new classes cannot appear early.
+				if key not in ["artillery","helicopters","aircraft"] or cleared>=Vehicles.unlock_after(key):
+					levels[key]=n
 
 	if d.has("deployment"):
 		var restored=decode_deployment(d.deployment,r)
@@ -130,9 +132,14 @@ func decode_deployment(value,r):
 		var y=item.get("row")
 		if typeof(x) not in [TYPE_INT,TYPE_FLOAT] or typeof(y) not in [TYPE_INT,TYPE_FLOAT]:
 			return null
-		if x<0 or x>=Form.COLS or y<0 or y>=Form.ROWS or float(x)!=floorf(float(x)) or float(y)!=floorf(float(y)):
+		if float(x)!=floorf(float(x)) or float(y)!=floorf(float(y)):
 			return null
 		var key=item.class_id
+		if key=="aircraft":
+			if not Form.is_air_cell(int(x),int(y),0):
+				return null
+		elif x<0 or x>=Form.COLS or y<0 or y>=Form.ROWS:
+			return null
 		var level=levels.get(key,0)
 		if level<=0 or not r.classes.get(key,{}).has(str(level)):
 			return null
