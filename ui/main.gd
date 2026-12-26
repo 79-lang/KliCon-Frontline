@@ -69,11 +69,16 @@ func _ready():
 func layout():
 	var box=get_viewport_rect()
 	if OS.get_name()=="Android":
-		var safe=DisplayServer.get_display_safe_area()
-		var factor=box.size/Vector2(DisplayServer.screen_get_size())
-		if safe.has_area():
-			box=Rect2(Vector2(safe.position)*factor,Vector2(safe.size)*factor)
+		box=safe_box(box,Vector2(DisplayServer.screen_get_size()),Rect2(DisplayServer.get_display_safe_area()))
 	fit_box(box)
+
+func safe_box(box,display_size,safe_area):
+	# Convert physical display coordinates into the current canvas viewport.
+	if display_size.x<=0 or display_size.y<=0 or not safe_area.has_area():
+		return box
+	var factor=box.size/display_size
+	var safe=Rect2(box.position+safe_area.position*factor,safe_area.size*factor).intersection(box)
+	return safe if safe.has_area() else box
 
 func fit_box(box):
 	var k=minf(box.size.x/1080,box.size.y/1920)

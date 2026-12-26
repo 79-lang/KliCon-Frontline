@@ -21,7 +21,14 @@ func run():
 	root.add_child(ui)
 	assert(ui.set_level("infantry",2))
 	await process_frame
-	var boxes=[Rect2(0,0,720,1280),Rect2(0,0,1080,2160),Rect2(0,0,1080,2340),Rect2(0,0,1080,2400),Rect2(40,112,1000,2190),Rect2(0,0,1536,2048)]
+	var viewport=Rect2(0,0,540,1200)
+	var display=Vector2(1080,2400)
+	var physical_safe=Rect2(0,96,1080,2208)
+	assert(ui.safe_box(viewport,display,physical_safe)==Rect2(0,48,540,1104))
+	assert(ui.safe_box(viewport,Vector2.ZERO,physical_safe)==viewport)
+	assert(ui.safe_box(viewport,display,Rect2(-10,-10,1100,2420))==viewport)
+	assert(ui.safe_box(viewport,display,Rect2(2000,2000,50,50))==viewport)
+	var boxes=[Rect2(0,0,720,1280),Rect2(0,0,1080,2160),Rect2(0,0,1080,2340),Rect2(0,0,1080,2400),Rect2(40,112,1000,2190),Rect2(0,0,1536,2048),ui.safe_box(viewport,display,physical_safe)]
 	for box in boxes:
 		ui.fit_box(box)
 		assert(box.grow(1).encloses(Rect2(ui.position,Vector2(1080,1920)*ui.scale)))
@@ -65,5 +72,5 @@ func run():
 			assert(Rect2(-83,-83,166,166).encloses(r))
 	assert(ui.Formation.layout(1)[0].get_center()==Vector2.ZERO)
 	assert(ui.Formation.layout(1)[0].size==ui.Formation.layout(2)[1].size)
-	print("PASS viewport touch injection: 6 layouts, all base regions, modal isolation, tabs, removal and placement, preview layout")
+	print("PASS viewport touch injection: 7 layouts and safe-area conversion, all base regions, modal isolation, tabs, removal and placement, preview layout")
 	quit()

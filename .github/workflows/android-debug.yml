@@ -60,17 +60,20 @@ jobs:
           set -euo pipefail
           # A graphical Godot run, not headless mockups.
           command -v xvfb-run
-          export XDG_DATA_HOME="$RUNNER_TEMP/visual-data"
           export LIBGL_ALWAYS_SOFTWARE=1
-          timeout 90 xvfb-run -a -s '-screen 0 1280x2048x24' godot --resolution 405x720 -s tests/capture.gd | tee "$RUNNER_TEMP/capture.log"
-          grep -q '^PASS graphical captures' "$RUNNER_TEMP/capture.log"
-          mkdir -p $RUNNER_TEMP/screenshots
-          cp "$XDG_DATA_HOME/godot/app_userdata/KliCon Frontline/captures/"*.png $RUNNER_TEMP/screenshots/
-          test "$(find $RUNNER_TEMP/screenshots -name '*.png' | wc -l)" -eq 11
+          for resolution in 405x720 360x800; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/visual-data-$resolution"
+            timeout 90 xvfb-run -a -s '-screen 0 1280x2048x24' godot --resolution "$resolution" -s tests/capture.gd | tee "$RUNNER_TEMP/capture-$resolution.log"
+            grep -q '^PASS graphical captures' "$RUNNER_TEMP/capture-$resolution.log"
+            grep -q "^CAPTURE 01_Base $resolution" "$RUNNER_TEMP/capture-$resolution.log"
+            mkdir -p "$RUNNER_TEMP/screenshots/$resolution"
+            cp "$XDG_DATA_HOME/godot/app_userdata/KliCon Frontline/captures/"*.png "$RUNNER_TEMP/screenshots/$resolution/"
+          done
+          test "$(find "$RUNNER_TEMP/screenshots" -name '*.png' | wc -l)" -eq 22
       - uses: actions/upload-artifact@v4
         with:
           name: Frontline-nightly-screenshots
-          path: ${{ runner.temp }}/screenshots/*.png
+          path: ${{ runner.temp }}/screenshots/**/*.png
           if-no-files-found: error
           retention-days: 14
       - name: Configure Android SDK and isolated test package
@@ -105,6 +108,7 @@ jobs:
           aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
           "$aapt" dump badging build/Frontline-nightly-debug.apk | tee "$RUNNER_TEMP/apk-badging.txt"
           grep -F "name='com.klicon.frontline.nightly'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "versionCode='7' versionName='0.2.0-nightly'" "$RUNNER_TEMP/apk-badging.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: Frontline-nightly-debug

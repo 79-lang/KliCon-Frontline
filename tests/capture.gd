@@ -3,6 +3,14 @@ var ui
 func _initialize():
 	run.call_deferred()
 
+func tap(p):
+	for down in [true,false]:
+		var e=InputEventScreenTouch.new()
+		e.index=0
+		e.pressed=down
+		e.position=ui.to_global(p)
+		root.push_input(e,true)
+
 func snap(name):
 	ui.queue_redraw()
 	await process_frame
@@ -25,7 +33,8 @@ func run():
 	ui.set_physics_process(false)
 	ui.seed_rng.seed=175
 	await snap("01_Base")
-	ui.deploy(0)
+	tap(ui.FRONT.get_center())
+	assert(ui.screen=="deploy")
 	await snap("02_Deployment")
 	ui.touch(0,true,ui.point(0.5,1.5))
 	ui.pressed-=200
@@ -52,22 +61,22 @@ func run():
 	assert(ui.sim.result.winner_side==0)
 	await snap("04_Victory")
 	assert(ui.recommended_investment().screen=="upgrades")
-	ui.click(ui.INVEST.get_center())
+	tap(ui.INVEST.get_center())
 	assert(ui.screen=="upgrades")
 	await snap("05_Upgrades")
-	ui.click(ui.Upgrades.card(0).get_center())
+	tap(ui.Upgrades.card(0).get_center())
 	await snap("06_Art_Preview")
-	ui.click(ui.BACK.get_center())
-	ui.click(ui.Upgrades.row_action(0).get_center())
+	tap(ui.BACK.get_center())
+	tap(ui.Upgrades.row_action(0).get_center())
 	await snap("10_Purchase")
-	ui.click(ui.Purchase.CONFIRM.get_center())
+	tap(ui.Purchase.CONFIRM.get_center())
 	assert(ui.progress.levels.infantry==2)
-	ui.click(Vector2(324,1820))
+	tap(Vector2(324,1820))
 	await snap("07_Development")
 	ui.progress.coins=49
 	await snap("08_HQ_Affordable")
-	ui.click(ui.Development.ACTION.get_center())
-	ui.click(ui.Purchase.CONFIRM.get_center())
+	tap(ui.Development.ACTION.get_center())
+	tap(ui.Purchase.CONFIRM.get_center())
 	ui.deploy(2)
 	ui.team=ui.Form.line([1],0)
 	assert(ui.set_level("infantry",1))
