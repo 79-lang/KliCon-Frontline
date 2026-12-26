@@ -704,15 +704,41 @@ func draw_battle():
 		label(i*540,1750,540,["Свои","Противник"][i],41,[BLUE,RED][i])
 		label(i*540,1859,540,str(t.alive[i]),76)
 
+# First-win notifications are derived from the durable cleared counter plus the
+# reward for this battle. A replay, loss or failed save cannot repeat a letter.
+func first_victory():
+	return sim!=null and sim.result.get("winner_side") == 0 and progress.reward>0 and progress.cleared==wave+1
+
+func milestone_class():
+	if not first_victory():
+		return ""
+	for key in ["tanks","apc"]:
+		if wave+1==VehicleRules.unlock_after(key) and progress.levels.get(key,0)==0:
+			return key
+	return ""
+
+func milestone_message():
+	if not first_victory():
+		return []
+	var en=locale.language=="en"
+	var key=milestone_class()
+	if key=="tanks":
+		return ["HEADQUARTERS • New class: Tanks","Buy Tank I in Upgrades to deploy it."] if en else ["ШТАБ • Новый класс: танки","Купи танк I в Улучшениях, чтобы выставить его."]
+	if key=="apc":
+		return ["HEADQUARTERS • New class: APCs","Buy APC I in Upgrades to deploy it."] if en else ["ШТАБ • Новый класс: БТР","Купи БТР I в Улучшениях, чтобы выставить его."]
+	if wave==0:
+		return ["HEADQUARTERS • First victory","The wave selector is now available."] if en else ["ШТАБ • Первая победа","Теперь доступен выбор волн."]
+	var rank=Progress.RANKS[progress.rank_index()]
+	if rank.xp>0 and progress.experience()==rank.xp:
+		var chapter=preload("../combat/campaign.gd").chapter_message(wave)
+		return [("HEADQUARTERS • Promoted: " if en else "ШТАБ • Новое звание: ")+progress.rank_name(locale.language), locale.text(chapter) if chapter!="" else ("New opportunities await on Base." if en else "На базе тебя ждут новые возможности.")]
+	return []
+
 func result_help():
 	if sim.result.winner_side==0:
 		var chapter=preload("../combat/campaign.gd").chapter_message(wave)
-		if progress.reward>0 and chapter!="":
+		if first_victory() and chapter!="":
 			return chapter
-		if progress.reward>0 and wave+1==VehicleRules.unlock_after("tanks"):
-			return "TANKS AVAILABLE IN UPGRADES" if locale.language=="en" else "ТАНКИ ДОСТУПНЫ В УЛУЧШЕНИЯХ"
-		if progress.reward>0 and wave+1==VehicleRules.unlock_after("apc"):
-			return "APCs AVAILABLE IN UPGRADES" if locale.language=="en" else "БТР ДОСТУПНЫ В УЛУЧШЕНИЯХ"
 		return "Бойцы восстановлены • повтор бесплатный"
 	if team.size()<capacity():
 		return "Добавь отряды: свободно %d • повтор бесплатный"%(capacity()-team.size())
@@ -744,6 +770,12 @@ func draw_result():
 	var invest=recommended_investment()
 	if not invest.is_empty():
 		tile(INVEST,invest.label,true,true,39)
-	label(92,1545,896,hint if hint!="" else "Баланс: %d ●"%progress.coins,33,RED if hint!="" else BLUE)
-	label(92,1590,896,result_help(),30,BLUE)
+	var letter=milestone_message()
+	if not letter.is_empty() and hint=="":
+		panel(Rect2(115,1517,850,97),Color("162f42"),Color("547a91"))
+		label(125,1552,830,letter[0],34,GOLD)
+		label(125,1592,830,letter[1], 30,WHITE)
+	else:
+		label(92,1545,896,hint if hint!="" else "Баланс: %d ●"%progress.coins,33,RED if hint!="" else BLUE)
+		label(92,1590,896,result_help(),30,BLUE)
 
