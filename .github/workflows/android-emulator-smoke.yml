@@ -439,7 +439,10 @@ jobs:
                 echo "FAIL: actual wave $wave not cleared during bounded retries"
                 exit 1
               fi
-              sleep 2
+              # Profile is persisted before the result celebration finishes; wait for the
+              # actual result UI on the slower emulator before sending a follow-up tap.
+              sleep 6
+              adb exec-out screencap -p > "$RUNNER_TEMP/smoke/wave-$wave-result.png"
               cp "$RUNNER_TEMP/smoke/campaign-current.json" "$RUNNER_TEMP/smoke/profile-wave-$wave.json"
               if [ "$wave" = 4 ]; then
                 python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["levels"]["tanks"]==0 and d["coins"]==39' "$RUNNER_TEMP/smoke/profile-wave-4.json"
@@ -513,8 +516,12 @@ jobs:
                 adb shell input tap 630 1540
                 sleep 2
               else
-                adb shell input tap 360 847
-                sleep 2
+                # Go via the base and reopen Frontline: current cleared count selects
+                # the next available wave even if a previous result tap was delayed.
+                adb shell input tap 360 1043
+                sleep 3
+                adb shell input tap 630 1540
+                sleep 3
               fi
             done
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/18-wave11-classes.png"
