@@ -27,14 +27,28 @@ jobs:
         run: |
           set -euo pipefail
           if [ ! -e /dev/kvm ]; then
-            echo "KVM unavailable on this runner. Android smoke not run."
+            echo "BLOCKED: KVM unavailable on this runner. Android smoke not run."
             exit 1
           fi
+          ls -l /dev/kvm
           sudo chmod a+rw /dev/kvm
-          test -r /dev/kvm && test -w /dev/kvm
-          test -d "$ANDROID_HOME"
-          command -v sdkmanager
-          command -v adb
+          if ! test -r /dev/kvm || ! test -w /dev/kvm; then
+            echo "BLOCKED: KVM device cannot be accessed on runner."
+            exit 1
+          fi
+          sdkroot="$ANDROID_HOME"
+          if ! test -d "$sdkroot"; then
+            echo "BLOCKED: Android SDK directory is missing."
+            exit 1
+          fi
+          manager=$(find "$sdkroot/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)
+          if ! test -x "$manager"; then
+            echo "BLOCKED: sdkmanager not installed on runner."
+            exit 1
+          fi
+          test -x "$sdkroot/platform-tools/adb"
+          printf '%s\n%s\n' "$(dirname "$manager")" "$sdkroot/platform-tools" >> "$GITHUB_PATH"
+          echo "KVM and Android SDK tools available"
       - name: Install matching Godot and Android export templates
         shell: bash
         run: |
