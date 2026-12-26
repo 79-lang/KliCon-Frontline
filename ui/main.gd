@@ -506,7 +506,7 @@ func draw_setup():
 	if progress.cleared>0:
 		Waves.draw_open(self)
 	label(310,100,730,"Волна %02d"%(wave+1),52,GOLD)
-	label(310,202,608,"ПРОТИВНИК • %d HP/боец"%preload("../combat/campaign.gd").health(wave),30,RED)
+	label(310,202,608,preload("../combat/campaign.gd").enemy_header(r,wave),30,RED)
 	for row in 8:
 		for col in 4:
 			var c=Vector2i(col,row)
@@ -618,6 +618,9 @@ func draw_battle():
 
 func result_help():
 	if sim.result.winner_side==0:
+		var chapter=preload("../combat/campaign.gd").chapter_message(wave)
+		if progress.reward>0 and chapter!="":
+			return chapter
 		if progress.reward>0 and wave+1==VehicleRules.unlock_after("tanks"):
 			return "НОВЫЙ КЛАСС: ТАНКИ • доступны на Frontline"
 		if progress.reward>0 and wave+1==VehicleRules.unlock_after("apc"):

@@ -23,6 +23,8 @@ func run():
 	assert(ui.locale.text("Бойцов в отряде: 1 → 2")=="Fighters per squad: 1 → 2")
 	assert(ui.locale.text("ПЕХОТА    /    УР. 3")=="INFANTRY    /    LV. 3")
 	assert(ui.locale.text("УР. 3 / 10")=="LV. 3 / 10")
+	assert(ui.locale.text("ПЕХ. 120 HP/боец • ТАНК 220 HP/ед. • БТР 145 HP/ед.")=="INF. 120 HP/fig. • TANK 220 HP/unit • APC 145 HP/unit")
+	assert(ui.locale.text("ГЛАВА II • Конвой Союза у границы")=="CHAPTER II • The Union convoy nears the border")
 	assert(ui.progress.coins==progress_before)
 	ui.click(ui.Info.CLOSE.get_center())
 	assert(ui.modal=="")

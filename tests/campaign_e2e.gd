@@ -29,8 +29,8 @@ func fight(ui):
 	attempts+=1
 	return ui.sim.result.winner_side
 
-func add_at(ui,cell):
-	ui.touch(0,true,ui.slot(0).get_center())
+func add_at(ui,cell,slot=0):
+	ui.touch(0,true,ui.slot(slot).get_center())
 	ui.touch(0,false,ui.point(cell.x+0.5,cell.y+0.5))
 
 func remove_at(ui,cell):
@@ -93,27 +93,38 @@ func run():
 			ui.free()
 			ui=open_game()
 			assert(ui.team==saved and ui.progress.coins==balance and ui.progress.cleared==i+1)
-		elif i<11:
+		elif i==11:
+			assert(balance==99 and not ui.campaign_complete())
+			assert(ui.result_help().begins_with("ГЛАВА II"))
+			tap(ui,ui.NEXT.get_center())
+			assert(ui.wave==12 and ui.screen=="deploy")
+			remove_at(ui,Vector2i(0,1))
+			remove_at(ui,Vector2i(3,1))
+			add_at(ui,Vector2i(0,1),1)
+			add_at(ui,Vector2i(3,1),2)
+			assert(ui.team.size()==4 and ui.team[ui.at(Vector2i(0,1))].class_id=="tanks" and ui.team[ui.at(Vector2i(3,1))].class_id=="apc")
+		elif i<15:
 			tap(ui,ui.NEXT.get_center())
 			assert(ui.screen=="deploy" and ui.wave==i+1)
-	assert(ui.campaign_complete() and balance==99)
-	assert(ui.progress.levels.infantry==3 and ui.progress.hq==2 and ui.progress.cleared==12)
+	assert(ui.campaign_complete() and balance==197)
+	assert(ui.result_help().begins_with("КОНВОЙ СПАСЁН"))
+	assert(ui.progress.levels.infantry==3 and ui.progress.hq==2 and ui.progress.cleared==16)
 	tap(ui,ui.AGAIN.get_center())
-	assert(ui.screen=="deploy" and ui.wave==11)
+	assert(ui.screen=="deploy" and ui.wave==15)
 	ui.seed_rng.seed=9881
 	var won_again=false
 	for repeat in 20:
 		won_again=fight(ui)==0
-		assert(ui.progress.coins==99 and ui.progress.reward==0)
+		assert(ui.progress.coins==197 and ui.progress.reward==0)
 		if won_again:
 			break
 		tap(ui,ui.AGAIN.get_center())
 	assert(won_again)
 	ui.free()
 	ui=open_game()
-	assert(ui.progress.cleared==12 and ui.progress.coins==99 and ui.team.size()==4)
+	assert(ui.progress.cleared==16 and ui.progress.coins==197 and ui.team.size()==4)
 	ui.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
 	await process_frame
-	print("PASS full persisted campaign: 12 actual victories, purchases, loss, repeat, 99 coins, %d total battles"%attempts)
+	print("PASS full persisted campaign: 16 actual victories, purchases, loss, repeat, 197 coins, %d total battles"%attempts)
 	quit()
