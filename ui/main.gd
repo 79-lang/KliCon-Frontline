@@ -11,6 +11,8 @@ const Map=preload("base_map.gd")
 const Nav=preload("navigation.gd")
 const Info=preload("info_window.gd")
 const Formation=preload("formation_view.gd")
+const Onboarding=preload("onboarding.gd")
+var onboarding=Onboarding.new()
 const WOODS=preload("../art/forest.png")
 var modal=""
 var focus_key=""
@@ -65,6 +67,11 @@ func _ready():
 	seed_rng.randomize()
 	get_viewport().size_changed.connect(layout)
 	layout()
+	# Test/sandbox profiles opt in explicitly; real player profile starts automatically.
+	onboarding.restore(self,progress.path=="user://frontline.json" and not progress.sandbox)
+
+func replay_tutorial():
+	onboarding.start(self)
 
 func layout():
 	var box=get_viewport_rect()
@@ -168,6 +175,8 @@ func cancel_drag():
 	queue_redraw()
 
 func _input(e):
+	if onboarding.active and e is InputEventKey:
+		return
 	if OS.is_debug_build() and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_F3,KEY_F4] and screen in ["base","deploy","upgrades","development"]:
 		debug_hq(progress.hq+(1 if e.keycode==KEY_F4 else -1))
 		return
@@ -244,7 +253,7 @@ func touch(id,down,p):
 		pointer=id
 		origin=p
 		finger=p
-		if modal!="":
+		if modal!="" or onboarding.active:
 			return
 		focus_key=Nav.hit(p) if screen in ["base","upgrades","development"] else ""
 		if screen=="base" and focus_key=="":
@@ -320,6 +329,9 @@ func commit_formation(proposed):
 	return false
 
 func click(p):
+	if onboarding.active:
+		onboarding.click(self,p)
+		return
 	if modal!="":
 		if Purchase.active(self):
 			Purchase.click(self,p)
@@ -452,6 +464,8 @@ func _draw():
 		Purchase.draw_dialog(self)
 	elif modal!="":
 		Info.show_info(self,modal)
+	if onboarding.active:
+		onboarding.draw(self)
 
 func strip(y,h):
 	draw_rect(Rect2(0,y,1080,h),Color("09182b"))
