@@ -17,7 +17,7 @@ static func integer(n,lo,hi):
 
 static func payload(c):
 	var p=c.progress
-	return {"format":FORMAT,"version":VERSION,"schema":3,"hq":p.hq,"medical":p.medical,"coins":p.coins,"cleared":p.cleared,"levels":p.levels.duplicate(true),"deployment":p.encode_deployment(c.team)}
+	return {"format":FORMAT,"version":VERSION,"schema":3,"hq":p.hq,"medical":p.medical,"logistics":p.logistics.snapshot(),"coins":p.coins,"cleared":p.cleared,"levels":p.levels.duplicate(true),"deployment":p.encode_deployment(c.team)}
 
 func open(c):
 	pending={}
@@ -30,7 +30,7 @@ static func decode(c,raw):
 	if raw.is_empty() or raw.to_utf8_buffer().size()>MAX_BYTES:
 		return {}
 	var d=JSON.parse_string(raw)
-	if not d is Dictionary or d.size()!=(9 if d.has("medical") else 8):
+	if not d is Dictionary or d.size()!=8+int(d.has("medical"))+int(d.has("logistics")):
 		return {}
 	if d.get("format")!=FORMAT or not integer(d.get("version"),VERSION,VERSION) or not integer(d.get("schema"),3,3):
 		return {}
@@ -59,12 +59,15 @@ static func decode(c,raw):
 		levels[key]=int(n)
 	var check=Progress.new()
 	check.hq=int(d.hq)
+	check.logistics.reset(check.hq)
+	if d.has("logistics") and not check.logistics.restore(d.logistics,check.hq):
+		return {}
 	check.levels=levels
 	var team=check.decode_deployment(d.deployment,c.r)
 	if team==null:
 		return {}
 	var placements=check.encode_deployment(team)
-	return {"format":FORMAT,"version":VERSION,"schema":3,"hq":int(d.hq),"medical":int(medical),"coins":int(d.coins),"cleared":int(d.cleared),"levels":levels,"deployment":placements}
+	return {"format":FORMAT,"version":VERSION,"schema":3,"hq":int(d.hq),"medical":int(medical),"logistics":check.logistics.snapshot(),"coins":int(d.coins),"cleared":int(d.cleared),"levels":levels,"deployment":placements}
 
 func preview_text(c,raw):
 	pending=decode(c,raw)
@@ -83,9 +86,10 @@ func commit_pending(c):
 	if not p.writable:
 		status="failed"
 		return false
-	var old={"hq":p.hq,"medical":p.medical,"coins":p.coins,"cleared":p.cleared,"reward":p.reward,"levels":p.levels,"deployment":p.deployment,"recovered":p.recovered_deployment}
+	var old={"hq":p.hq,"medical":p.medical,"logistics":p.logistics.snapshot(),"coins":p.coins,"cleared":p.cleared,"reward":p.reward,"levels":p.levels,"deployment":p.deployment,"recovered":p.recovered_deployment}
 	p.hq=pending.hq
 	p.medical=pending.medical
+	p.logistics.restore(pending.logistics,p.hq)
 	p.coins=pending.coins
 	p.cleared=pending.cleared
 	p.levels=pending.levels.duplicate(true)
@@ -96,6 +100,7 @@ func commit_pending(c):
 	if not p.save():
 		p.hq=old.hq
 		p.medical=old.medical
+		p.logistics.restore(old.logistics,p.hq)
 		p.coins=old.coins
 		p.cleared=old.cleared
 		p.reward=old.reward

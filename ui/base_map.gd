@@ -8,15 +8,17 @@ const AREAS={
  "Settings":[Rect2(925,0,155,125)]
 }
 const MEDICAL_AREA=[Rect2(74,1090,265,185),Rect2(137,982,131,108)]
+const WAREHOUSE_AREA=[Rect2(700,1050,335,300),Rect2(805,930,130,108)]
+const GARAGE_AREA=[Rect2(245,1370,625,288),Rect2(480,1286,130,80)]
 const TEXT={
  "Headquarters":["Штаб","Командный пункт базы."]
 }
 
 static func hit(p,profile=null):
 	if profile!=null:
-		for box in MEDICAL_AREA:
-			if box.has_point(p):
-				return "Medical"
+		for item in [["Medical",MEDICAL_AREA],["Warehouse",WAREHOUSE_AREA],["Garage",GARAGE_AREA]]:
+			for box in item[1]:
+				if box.has_point(p): return item[0]
 	for key in AREAS:
 		for box in AREAS[key]:
 			if box.has_point(p):
@@ -128,11 +130,38 @@ static func draw_medical_badge(c):
 	var p=MEDICAL_AREA[1].get_center()
 	c.draw_circle(p,50,Color("0b172a"))
 	c.draw_arc(p,50,0,TAU,40,c.WHITE,4,true)
-	draw_medical_icon(c,Rect2(p-Vector2(35,35),Vector2(70,70)),Color("86949d") if not c.progress.medical_available() else (c.GOLD if c.progress.medical==0 else c.BLUE))
+	draw_medical_icon(c,Rect2(p-Vector2(35,35),Vector2(70,70)),c.GOLD if c.progress.logistics.wounded>0 else c.BLUE)
 	var badge=Rect2(p+Vector2(-83,53),Vector2(166,40))
 	c.draw_rect(badge,Color("0b172a"))
-	var text=("WAVE %d" if c.locale.language=="en" else "ВОЛНА %d")%c.Progress.MEDICAL_UNLOCK if not c.progress.medical_available() else (("LV. %d" if c.locale.language=="en" else "УР. %d")%c.progress.medical)
-	c.label(badge.position.x,badge.end.y-9,badge.size.x,text,25,Color("a8b5bb") if not c.progress.medical_available() else c.WHITE)
+	var text=("HURT %d" if c.locale.language=="en" else "РАНЕНЫ %d")%c.progress.logistics.wounded
+	c.label(badge.position.x,badge.end.y-9,badge.size.x,text,25,c.WHITE)
+
+static func draw_logistics_badge(c,area,key):
+	var p=area[1].get_center()
+	var logistics=c.progress.logistics
+	var unlocked=key!="Garage" or logistics.has_vehicles(c.progress)
+	var amount=logistics.supplies if key=="Warehouse" else logistics.vehicle_readiness
+	var color=Color("86949d") if not unlocked else (c.BLUE if amount==100 else c.GOLD)
+	c.draw_circle(p,45,Color("0b172a"))
+	c.draw_arc(p,45,0,TAU,40,c.WHITE,4,true)
+	var box=Rect2(p-Vector2(28,28),Vector2(56,56))
+	c.draw_rect(box.grow(-5),color,false,5)
+	if key=="Warehouse":
+		c.draw_line(box.position+Vector2(8,18),box.end-Vector2(8,38),color,4)
+		c.draw_line(box.position+Vector2(28,8),box.end-Vector2(28,8),color,4)
+	else:
+		c.draw_line(box.position+Vector2(11,43),box.position+Vector2(43,11),color,8,true)
+		c.draw_circle(box.position+Vector2(43,11),9,color)
+	var badge=Rect2(p+Vector2(-85,47),Vector2(170,39))
+	c.draw_rect(badge,Color("0b172a"))
+	var text="%d%%"%amount if unlocked else ("VEHICLE" if c.locale.language=="en" else "ТЕХНИКА")
+	c.label(badge.position.x,badge.end.y-8,badge.size.x,text,25,color)
+
+static func draw_readiness(c):
+	var l=c.progress.logistics
+	c.panel(Rect2(25,291,610,108),Color("0b172aea"),Color("485d72"))
+	c.label(32,331,596,("Camp: %d/%d • Ready: %d" if c.locale.language=="en" else "Лагерь: %d/%d • Готовы: %d")%[l.personnel,l.personnel_capacity(c.progress.hq),l.ready_personnel()],33,c.WHITE)
+	c.label(32,375,596,("Field: %d personnel • Supply: %d%%" if c.locale.language=="en" else "На поле: %d чел. • Запасы: %d%%")%[l.squad_personnel(c.team,c.r),l.supplies],29,c.BLUE)
 
 static func draw_base(c,key):
 	c.draw_texture_rect(BACKGROUND,Rect2(0,0,1080,1920),false)
@@ -143,6 +172,9 @@ static func draw_base(c,key):
 	draw_hq_badge(c)
 	draw_medical_growth(c,c.progress.medical)
 	draw_medical_badge(c)
+	draw_logistics_badge(c,WAREHOUSE_AREA,"Warehouse")
+	draw_logistics_badge(c,GARAGE_AREA,"Garage")
+	draw_readiness(c)
 	for rect in [Rect2(293,12,216,94),Rect2(665,12,248,94)]:
 		c.draw_rect(rect,Color("0b172a"))
 	c.label(293,80,216,str(c.progress.coins),49)
@@ -153,8 +185,9 @@ static func draw_base(c,key):
 			var box=Rect2(center-Vector2(49,49),Vector2(98,98))
 			c.draw_rect(box,Color("0b172a"))
 			c.draw_texture_rect(c.Nav.ICONS[name],box,false,c.GOLD)
-	if AREAS.has(key) or key=="Medical":
-		var box=(MEDICAL_AREA if key=="Medical" else AREAS[key]).back().grow(-6)
+	if AREAS.has(key) or key in ["Medical","Warehouse","Garage"]:
+		var areas={"Medical":MEDICAL_AREA,"Warehouse":WAREHOUSE_AREA,"Garage":GARAGE_AREA}
+		var box=areas.get(key,AREAS.get(key,[])).back().grow(-6)
 		c.draw_rect(box,Color("ffcb6338"))
 		for x in [box.position.x,box.end.x]:
 			for y in [box.position.y,box.end.y]:

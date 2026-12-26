@@ -162,6 +162,11 @@ func begin():
 	if not Form.player(team,0,r,capacity(),progress.levels):
 		hint="Перенесите пехоту на поле"
 		return
+	if not progress.logistics.can_deploy(team,r,progress.hq):
+		if not progress.logistics.emergency_prepare(progress,team,r):
+			hint="Недостаточно готовых людей или запасов" if locale.language=="ru" else "Not enough ready personnel or supplies"
+			queue_redraw()
+			return
 	sim=Sim.new()
 	if sim.setup({"mode":"Defense","player_side":0,"teams":[team,foes],"capacity":capacity(),"levels":progress.levels,"seed":seed_rng.randi()},r):
 		clear_view()
@@ -172,7 +177,7 @@ func begin():
 		sim.ended.connect(finished,CONNECT_ONE_SHOT)
 
 func finished(result):
-	if not progress.accept(result,wave,sim.config.player_side,r):
+	if not progress.accept_logistics(result,wave,sim.config.player_side,r,sim,team):
 		hint="Прогресс не сохранён"
 	view.capture(sim)
 	celebration=0.75
@@ -387,7 +392,7 @@ func click(p):
 			transfer.click(self,p)
 		elif Purchase.active(self):
 			Purchase.click(self,p)
-		elif modal in ["Headquarters","Medical"]:
+		elif modal in ["Headquarters","Medical","Warehouse","Garage"]:
 			Info.click(self,p)
 		elif Info.CLOSE.has_point(p):
 			modal=""
@@ -648,9 +653,13 @@ func draw_setup():
 	if note!="":
 		panel(Rect2(185,152,850,64),Color("401e29"),RED)
 		label(185,198,850,note,34,RED)
-	label(36,1488+setup_growth,1008,deployment_help(),30,BLUE)
+	var reserve=progress.logistics.squad_personnel(team,r)
+	var readiness=("На поле %d чел. • Запасы %d%%" if locale.language=="ru" else "Field %d personnel • Supplies %d%%")%[reserve,progress.logistics.supplies]
+	if not team.is_empty() and not progress.logistics.can_deploy(team,r,progress.hq):
+		readiness=("На поле %d чел. • Бесплатная подготовка" if locale.language=="ru" else "Field %d personnel • Free preparation")%reserve
+	label(36,1488+setup_growth,1008,readiness if not team.is_empty() else deployment_help(),30,BLUE)
 	for i in 3:
-		label(i*360,1542+setup_growth,360,["Отряды: %d/%d"%[counts[0],counts[1]],("Бойцы: %d" % infantry_count if vehicle_count==0 else "Пехота %d • Техника %d"%[infantry_count,vehicle_count]),"Свободно: %d"%counts[3]][i],42)
+		label(i*360,1542+setup_growth,360,["Отряды: %d/%d"%[counts[0],counts[1]],("Бойцы: %d" % infantry_count if vehicle_count==0 else "Пехота %d • Техника %d"%[infantry_count,vehicle_count]),("Готовы: %d" if locale.language=="ru" else "Ready: %d")%progress.logistics.ready_personnel()][i],42)
 	if team.is_empty():
 		tile(FIGHT,"РАЗМЕСТИ ОТРЯД",false,false,47)
 	else:

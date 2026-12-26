@@ -1,4 +1,7 @@
 extends RefCounted
+const Logistics=preload("logistics.gd")
+var logistics=Logistics.new()
+var logistics_dirty=false
 const ARMY=preload("../data/army.json")
 const HQ=preload("../data/headquarters.json")
 const Form=preload("formation.gd")
@@ -56,6 +59,8 @@ func next_rank_xp():
 
 func restore(r):
 	hq=int(HQ.data.default_level)
+	logistics.reset(hq)
+	logistics_dirty=false
 	medical=0
 	coins=int(r.coins)
 	cleared=0
@@ -85,6 +90,10 @@ func restore(r):
 			writable=false
 			return
 		hq=int(d.hq)
+	logistics.reset(hq)
+	if d.has("logistics") and not logistics.restore(d.logistics,hq):
+		writable=false
+		return
 	if d.has("medical"):
 		var m=d.medical
 		if typeof(m) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(m)) or m!=floorf(float(m)) or m<0 or m>2 or (m>0 and not medical_available()) or (m==2 and cleared<MEDICAL_UPGRADE):
@@ -163,7 +172,7 @@ func save():
 	var f=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not f:
 		return false
-	var payload={"schema":3,"hq":hq,"medical":medical,"cleared":cleared,"coins":coins,"levels":levels}
+	var payload={"schema":3,"hq":hq,"medical":medical,"logistics":logistics.snapshot(),"cleared":cleared,"coins":coins,"levels":levels}
 	if deployment!=null:
 		payload["deployment"]=deployment
 	f.store_string(JSON.stringify(payload))
@@ -172,10 +181,21 @@ func save():
 	f.close()
 	return ok and DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))==OK
 
+func accept_logistics(result,wave,side,r,sim,team):
+	if wave<0 or wave>=r.waves.size() or wave>cleared or not writable:
+		return false
+	var before=logistics.snapshot()
+	logistics.apply_battle(sim,team,r,side)
+	logistics_dirty=before!=logistics.snapshot()
+	var ok=accept(result,wave,side,r)
+	if not ok: logistics.restore(before,hq)
+	logistics_dirty=false
+	return ok
+
 func accept(result,wave,side,r):
 	reward=0
 	if result.winner_side!=side:
-		return true
+		return save() if logistics_dirty else true
 	if wave<0 or wave>=r.waves.size() or wave>cleared:
 		return false
 	var old_coins=coins
@@ -185,7 +205,7 @@ func accept(result,wave,side,r):
 		reward+=medical_bonus()
 	coins+=maxi(0,reward)
 	cleared=maxi(cleared,wave+1)
-	if (coins!=old_coins or cleared!=old_cleared) and not save():
+	if (coins!=old_coins or cleared!=old_cleared or logistics_dirty) and not save():
 		coins=old_coins
 		cleared=old_cleared
 		reward=0

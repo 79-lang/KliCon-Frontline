@@ -14,7 +14,7 @@ func run():
 	await process_frame
 	assert(ui.Map.AREAS.size()==2 and ui.Map.AREAS.has("Headquarters") and ui.Map.AREAS.has("Settings"))
 	# Unimplemented buildings are scenery, not empty activatable screens or invisible buttons.
-	for p in [Vector2(249,811),Vector2(850,1005),Vector2(550,1304),Vector2(540,860),Vector2(850,1200)]:
+	for p in [Vector2(249,811),Vector2(540,860),Vector2(40,1600)]:
 		assert(ui.Map.hit(p)=="")
 		ui.click(p)
 		assert(ui.modal=="" and ui.screen=="base")

@@ -81,12 +81,16 @@ static func apply_change(c,key,n,cost):
 	var next=c.team.duplicate(true)
 	var p=c.progress
 	var old_hq=p.hq
+	var old_logistics=p.logistics.snapshot()
 	var old_coins=p.coins
 	var old_levels=p.levels.duplicate()
 	if key=="hq":
 		if capacity(n)==0 or next.size()>capacity(n):
 			return false
 		p.hq=n
+		if n<old_hq:
+			p.logistics.personnel=mini(p.logistics.personnel,p.logistics.personnel_capacity(n))
+			p.logistics.wounded=mini(p.logistics.wounded,p.logistics.personnel)
 	else:
 		if not c.r.classes.get(key,{}).has(str(n)):
 			return false
@@ -97,6 +101,7 @@ static func apply_change(c,key,n,cost):
 	p.coins-=cost
 	if not p.save_team(next,c.r):
 		p.hq=old_hq
+		p.logistics.restore(old_logistics,old_hq)
 		p.coins=old_coins
 		p.levels=old_levels
 		return false

@@ -4,12 +4,15 @@ const Vehicles=preload("../combat/vehicle_rules.gd")
 const NOTE=["","Тяжёлая броня для передовой.","Высадка пехоты при 20 HP.","Огонь по дальним целям.","Воздушная поддержка отрядов.","Удары с воздуха по наземным целям."]
 const Map=preload("base_map.gd")
 const CLOSE=Rect2(228,1125,624,126)
+const SERVICE_ACTION=Rect2(228,907,624,78)
 const HQ_ACTION=Rect2(228,1031,624,78)
 const Service=preload("../combat/upgrades.gd")
 
 static func click(c,p):
 	if CLOSE.has_point(p):
 		c.modal=""
+	elif c.modal in ["Headquarters","Medical","Warehouse","Garage"] and SERVICE_ACTION.has_point(p):
+		c.progress.logistics.perform(c.progress,c.modal)
 	elif c.modal=="Headquarters" and HQ_ACTION.has_point(p):
 		var offer=Service.hq_quote(c.progress)
 		if not offer.is_empty() and offer.affordable:
@@ -23,43 +26,71 @@ static func click(c,p):
 static func show_hq(c):
 	c.draw_rect(c.modal_backdrop(),Color("01091490"))
 	c.panel(Rect2(86,532,908,792),Color("0b192dfc"))
-	Map.draw_briefcase(c,Rect2(454,562,172,172),c.GOLD)
-	c.label(86,790,908,"ШТАБ • УРОВЕНЬ %d"%c.progress.hq,50,c.GOLD)
-	c.label(86,860,908,"Доступно отрядов: %d"%c.capacity(),45)
-	c.label(86,916,908,"На поле: %d / %d"%[c.team.size(),c.capacity()],36,c.BLUE)
+	Map.draw_briefcase(c,Rect2(475,552,130,130),c.GOLD)
+	c.label(86,725,908,"ШТАБ • УРОВЕНЬ %d"%c.progress.hq,47,c.GOLD)
+	var l=c.progress.logistics
+	c.label(86,780,908,loc(c,"Лагерь: %d / %d  •  Готовы: %d","Camp: %d / %d  •  Ready: %d")%[l.personnel,l.personnel_capacity(c.progress.hq),l.ready_personnel()],35)
+	c.label(86,831,908,loc(c,"На поле: %d / %d отр. • %d чел.","Field: %d / %d squads • %d personnel")%[c.team.size(),c.capacity(),l.squad_personnel(c.team,c.r)],32,c.BLUE)
+	c.label(86,876,908,loc(c,"Ранены: %d","Wounded: %d")%l.wounded,31,c.BLUE)
+	draw_service(c,"Headquarters")
+
 	var offer=Service.hq_quote(c.progress)
 	if not offer.is_empty():
-		c.label(86,971,908,"Уровень %d  •  Отряды %d → %d"%[offer.level,c.capacity(),offer.capacity],39)
-		c.label(86,1015,908,"Стоимость: %d монет"%offer.cost,31,c.GOLD)
+		c.label(86,1013,908,loc(c,"Отряды %d → %d • Лагерь %d → %d","Squads %d → %d • Camp %d → %d")%[c.capacity(),offer.capacity,l.personnel_capacity(c.progress.hq),l.personnel_capacity(offer.level)],32)
 		c.tile(HQ_ACTION,"ПОВЫСИТЬ ШТАБ  •  %d ●"%offer.cost if offer.affordable else "НЕ ХВАТАЕТ МОНЕТ",offer.affordable,offer.affordable,35)
 	elif Service.hq_unlock_wave(c.progress.hq+1)>c.progress.cleared:
 		var n=c.progress.hq+1
-		c.label(86,971,908,loc(c,"Уровень %d • Отряды %d → %d","Level %d • Squads %d → %d")%[n,c.capacity(),Service.capacity(n)],39)
-		c.label(86,1039,908,loc(c,"Откроется после волны %d","Unlocks after wave %d")%Service.hq_unlock_wave(n),34,c.BLUE)
+		c.label(86,1013,908,loc(c,"Отряды %d → %d • Лагерь %d → %d","Squads %d → %d • Camp %d → %d")%[c.capacity(),Service.capacity(n),l.personnel_capacity(c.progress.hq),l.personnel_capacity(n)],32)
+		c.label(86,1080,908,loc(c,"Волна %d • %s","Wave %d • %s")%[Service.hq_unlock_wave(n),c.Progress.RANKS[{2:1,3:3,4:4}.get(n,0)].get(c.locale.language)],34,c.BLUE)
 	c.button(CLOSE,"ЗАКРЫТЬ",c.GREEN,c.WHITE,40)
 static func loc(c,ru,en):
 	return en if c.locale.language=="en" else ru
 
+static func draw_service(c,key):
+	var offer=c.progress.logistics.quote(c.progress,key)
+	var names={"Headquarters":loc(c,"НАБРАТЬ • %d ЧЕЛ. • БЕСПЛАТНО","RECRUIT • %d • FREE"),"Medical":loc(c,"ВЫЛЕЧИТЬ • %d ЧЕЛ. • БЕСПЛАТНО","HEAL • %d • FREE"),"Warehouse":loc(c,"ПОПОЛНИТЬ • +%d%% • БЕСПЛАТНО","REFILL • +%d%% • FREE"),"Garage":loc(c,"ПОЧИНИТЬ • +%d%% • БЕСПЛАТНО","REPAIR • +%d%% • FREE")}
+	var text=names[key]%offer.amount if offer.amount>0 else loc(c,"ВСЁ ГОТОВО","ALL READY")
+	if not offer.available: text=loc(c,"НУЖНА ТЕХНИКА","VEHICLE REQUIRED")
+	c.tile(SERVICE_ACTION,text,false,offer.available and offer.amount>0,32)
+
+static func show_service(c,key):
+	var l=c.progress.logistics
+	var warehouse=key=="Warehouse"
+	c.draw_rect(c.modal_backdrop(),Color("01091490"))
+	c.panel(Rect2(86,532,908,792),Color("0b192dfc"))
+	var title=loc(c,"СКЛАД","WAREHOUSE") if warehouse else loc(c,"ГАРАЖ","GARAGE")
+	c.label(86,700,908,title,55,c.GOLD)
+	c.label(86,805,908,loc(c,"Запасы: %d%%","Supplies: %d%%")%l.supplies if warehouse else loc(c,"Готовность техники: %d%%","Vehicle readiness: %d%%")%l.vehicle_readiness,42,c.BLUE)
+	c.label(86,865,908,loc(c,"Восстанови запасы перед боем","Refill supplies before a battle") if warehouse else loc(c,"Бесплатное восстановление техники","Free vehicle repair"),34)
+	draw_service(c,key)
+	if not warehouse and not l.has_vehicles(c.progress):
+		c.label(86,1045,908,loc(c,"Откроется после покупки техники","Unlocks when you buy a vehicle"),36,c.BLUE)
+	c.button(CLOSE,"ЗАКРЫТЬ",c.GREEN,c.WHITE,40)
+
 static func show_medical(c):
 	c.draw_rect(c.modal_backdrop(),Color("01091490"))
 	c.panel(Rect2(86,532,908,792),Color("0b192dfc"))
-	Map.draw_medical_icon(c,Rect2(465,560,150,150),c.GOLD if c.progress.medical_available() else Color("86949d"))
-	c.label(86,765,908,loc(c,"МЕДПУНКТ • УРОВЕНЬ %d","MEDICAL • LEVEL %d")%c.progress.medical,46,c.GOLD)
-	c.label(86,835,908,loc(c,"Бесплатное восстановление остаётся","Recovery remains free"),35)
-	c.label(86,890,908,loc(c,"Бонус снабжения: +%d ● за новую волну","Supply grant: +%d ● per new win")%c.progress.medical_bonus(),36,c.BLUE)
+	Map.draw_medical_icon(c,Rect2(475,550,130,130),c.GOLD)
+	c.label(86,725,908,loc(c,"МЕДПУНКТ • УРОВЕНЬ %d","MEDICAL • LEVEL %d")%c.progress.medical,46,c.GOLD)
+	c.label(86,786,908,loc(c,"Ранены: %d • Готовы: %d","Wounded: %d • Ready: %d")%[c.progress.logistics.wounded,c.progress.logistics.ready_personnel()],37)
+	c.label(86,848,908,loc(c,"Бонус снабжения: +%d ● за новую волну","Supply grant: +%d ● per new win")%c.progress.medical_bonus(),34,c.BLUE)
+	draw_service(c,"Medical")
 	var offer=Service.medical_quote(c.progress)
 	if not offer.is_empty():
-		c.label(86,977,908,loc(c,"Уровень %d: бонус +%d ●","Level %d: grant +%d ●")%[offer.level,offer.bonus],39)
+		c.label(86,1013,908,loc(c,"Уровень %d: бонус +%d ●","Level %d: grant +%d ●")%[offer.level,offer.bonus],39)
 		c.tile(HQ_ACTION,(loc(c,"ОТКРЫТЬ • %d ●","UNLOCK • %d ●") if c.progress.medical==0 else loc(c,"УЛУЧШИТЬ • %d ●","UPGRADE • %d ●"))%offer.cost if offer.affordable else loc(c,"НЕ ХВАТАЕТ МОНЕТ","NOT ENOUGH COINS"),offer.affordable,offer.affordable,35)
 	elif not c.progress.medical_available():
-		c.label(86,1006,908,loc(c,"Откроется после волны %d","Unlocks after wave %d")%c.Progress.MEDICAL_UNLOCK,35,c.BLUE)
+		c.label(86,1006,908,loc(c,"Улучшение после волны %d","Upgrade after wave %d")%c.Progress.MEDICAL_UNLOCK,35,c.BLUE)
 	elif c.progress.medical==1:
-		c.label(86,1006,908,loc(c,"Уровень II после волны %d","Level II after wave %d")%c.Progress.MEDICAL_UPGRADE,35,c.BLUE)
+		c.label(86,1006,908,loc(c,"Уровень II: штаб II + волна %d","Level II: HQ II + wave %d")%c.Progress.MEDICAL_UPGRADE,35,c.BLUE)
 	else:
 		c.label(86,1006,908,loc(c,"Максимальный уровень","Maximum level"),35,c.BLUE)
 	c.button(CLOSE,"ЗАКРЫТЬ",c.GREEN,c.WHITE,40)
 
 static func show_info(c,key):
+	if key in ["Warehouse","Garage"]:
+		show_service(c,key)
+		return
 	if key=="Medical":
 		show_medical(c)
 		return
