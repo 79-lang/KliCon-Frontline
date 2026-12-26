@@ -73,6 +73,9 @@ func run():
 	cfg.teams[0]=Lab.line(0,2,4)
 	assert(not Sim.new().setup(cfg,ui.r))
 	assert(not Form.valid(Lab.line(0,1,17),0,ui.r))
+	var now=int(Time.get_unix_time_from_system())
+	ui.progress.logistics.restart_recovery_clocks(now-86400,ui.progress.hq)
+	ui.progress.refresh_logistics(now)
 	ui.begin()
 	assert(ui.screen=="battle" and ui.view.squads.size()==16+enemy.size() and not ui.debug_hq(1))
 	var boxes=[]

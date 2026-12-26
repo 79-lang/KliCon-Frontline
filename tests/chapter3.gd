@@ -36,6 +36,9 @@ func run():
 			ui.seed_rng.seed=seed
 			for service in ["Headquarters","Medical","Warehouse","Garage"]:
 				ui.progress.logistics.perform(ui.progress,service)
+			var now=int(Time.get_unix_time_from_system())
+			ui.progress.logistics.restart_recovery_clocks(now-86400,ui.progress.hq)
+			ui.progress.refresh_logistics(now)
 			ui.begin()
 			ui.sim.update(61)
 			assert(ui.screen=="result")

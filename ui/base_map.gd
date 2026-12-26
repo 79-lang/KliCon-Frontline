@@ -185,7 +185,7 @@ static func draw_readiness(c):
 	var l=c.progress.logistics
 	c.panel(Rect2(25,291,610,108),Color("0b172aea"),Color("485d72"))
 	c.label(32,331,596,("Camp: %d/%d • Ready: %d" if c.locale.language=="en" else "Лагерь: %d/%d • Готовы: %d")%[l.personnel,l.personnel_capacity(c.progress.hq),l.ready_personnel()],33,c.WHITE)
-	c.label(32,375,596,("Field: %d personnel • Supply: %d/%d" if c.locale.language=="en" else "На поле: %d чел. • Запасы: %d/%d")%[l.squad_personnel(c.team,c.r),l.supplies,l.supply_capacity()],29,c.BLUE)
+	c.label(32,375,596,("Field: %d personnel • Ammo: %d/%d" if c.locale.language=="en" else "На поле: %d чел. • Боезапас: %d/%d")%[l.squad_personnel(c.team,c.r),l.supplies,l.supply_capacity()],29,c.BLUE)
 
 static func draw_base(c,key):
 	c.draw_texture_rect(BACKGROUND,Rect2(0,0,1080,1920),false)
@@ -206,7 +206,7 @@ static func draw_base(c,key):
 	for rect in [Rect2(293,12,216,94),Rect2(665,12,248,94)]:
 		c.draw_rect(rect,Color("0b172a"))
 	c.label(293,80,216,str(c.progress.coins),49)
-	c.label(665,80,248,"%d/%d"%[c.team.size(),c.capacity()],49)
+	c.label(665,80,248,"%d/%d"%[c.progress.logistics.personnel,c.progress.logistics.personnel_capacity(c.progress.hq)],49)
 	for name in ["Settings","Currency","Army Capacity"]:
 		if c.Nav.ICONS.has(name):
 			var center=Vector2({"Settings":1002,"Currency":245,"Army Capacity":601}[name],59)

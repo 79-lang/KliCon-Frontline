@@ -15,8 +15,9 @@ static func quote(profile,r,key):
 	if (level<=0 and not Vehicles.eligible(profile,key)) or offer.is_empty() or not options.has(str(level+1)):
 		return {}
 	var cost=offer.get("cost")
-	return {"level":level+1,"cost":cost,"hq":offer.required_hq,"eligible":profile.hq>=offer.required_hq,
-		"affordable":cost!=null and int(cost)>=0 and profile.coins>=int(cost),"rank_wave":Vehicles.unlock_after(key) if level==0 else 0}
+	var rank_wave=int(offer.get("required_wave",0))
+	return {"level":level+1,"cost":cost,"hq":offer.required_hq,"eligible":profile.hq>=offer.required_hq and profile.cleared>=rank_wave,
+		"affordable":cost!=null and int(cost)>=0 and profile.coins>=int(cost),"rank_wave":Vehicles.unlock_after(key) if level==0 else rank_wave}
 
 static func apply_debug(c,key,n):
 	if not OS.is_debug_build() or OS.get_name()=="Android":
@@ -39,7 +40,7 @@ static func medical_quote(profile):
 	if not profile.medical_available() or n>2 or (n==2 and (profile.cleared<Progress.MEDICAL_UPGRADE or profile.hq<2)):
 		return {}
 	var cost=12 if n==1 else 18
-	return {"level":n,"cost":cost,"bonus":n*2,"affordable":profile.coins>=cost}
+	return {"level":n,"cost":cost,"interval":Progress.Logistics.medical_interval(n),"affordable":profile.coins>=cost}
 
 static func purchase_medical(c):
 	if c.screen not in ["base","development"] or c.modal!="" or not c.progress.writable:
@@ -49,11 +50,14 @@ static func purchase_medical(c):
 	if offer.is_empty() or not offer.affordable:
 		return false
 	var old=p.medical
+	var old_time=p.logistics.medical_at
 	var coins=p.coins
 	p.medical=offer.level
+	p.logistics.medical_at=p.logistics.clock() if p.logistics.wounded>0 else 0
 	p.coins-=offer.cost
 	if not p.save_team(c.team,c.r):
 		p.medical=old
+		p.logistics.medical_at=old_time
 		p.coins=coins
 		return false
 	c.hint=""
@@ -92,6 +96,7 @@ static func apply_change(c,key,n,cost):
 		if n<old_hq:
 			p.logistics.personnel=mini(p.logistics.personnel,p.logistics.personnel_capacity(n))
 			p.logistics.wounded=mini(p.logistics.wounded,p.logistics.personnel)
+		p.logistics.recruit_at=p.logistics.clock() if p.logistics.personnel<p.logistics.personnel_capacity(n) else 0
 	else:
 		if not c.r.classes.get(key,{}).has(str(n)):
 			return false

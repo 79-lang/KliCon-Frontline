@@ -1,5 +1,6 @@
 extends RefCounted
 # Read-only game stats, matching the same class body/override as the simulation.
+const Roles=preload("infantry_roles.gd")
 const CLOSE=Rect2(270,1255,540,112)
 const CLASS_NAMES={
 	"infantry":["Пехота","Infantry"],
@@ -15,7 +16,7 @@ static func data(r,squad):
 	var body=r.bodies[level.body]
 	var hp=squad.get("upgrades",{}).get("body",{}).get("hp",body.hp)
 	var count=level.offsets.size()
-	return {"class_id":squad.class_id,"side":squad.side,"level":squad.level,"count":count,"hp":hp,"total_hp":hp*count}
+	return {"class_id":squad.class_id,"side":squad.side,"level":squad.level,"count":count,"hp":hp,"total_hp":hp*count,"spec":level}
 
 static func open(c,cell):
 	if c.screen!="deploy" or c.modal!="" or (not Rect2i(0,0,c.Form.COLS,c.Form.TOTAL_ROWS).has_point(cell) and cell!=c.Form.air_cell(0)):
@@ -54,4 +55,6 @@ static func draw_dialog(c):
 	c.label(120,920,840,(["Бойцов: %d","Fighters: %d"] if info.class_id=="infantry" else ["Машин: %d","Vehicles: %d"])[lang]%info.count,44)
 	c.label(120,1020,840,(["HP одного бойца: %s","HP per fighter: %s"] if info.class_id=="infantry" else ["HP одной машины: %s","HP per vehicle: %s"])[lang]%hp_text(info.hp),44)
 	c.label(120,1120,840,["Общее HP: %s","Total HP: %s"][lang]%hp_text(info.total_hp),48,c.GOLD)
+	if info.class_id=="infantry" and info.spec.has("members"):
+		c.label(120,1200,840,Roles.composition(info.spec,c.locale.language),36,c.BLUE)
 	c.tile(CLOSE,["Закрыть","Close"][lang],true,true,42)

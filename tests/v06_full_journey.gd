@@ -41,6 +41,12 @@ func class_purchase(key):
 	tap(ui.Purchase.CONFIRM.get_center())
 	assert(ui.progress.levels[key]==offer.level and ui.progress.coins==before-offer.cost)
 	return true
+func wait_for_camp(p):
+	# Advance the injected recovery clock, without fabricating currency, wins or stock.
+	var now=int(Time.get_unix_time_from_system())
+	p.logistics.restart_recovery_clocks(now-86400,p.hq)
+	p.refresh_logistics(now)
+
 func manage():
 	if ui.screen=="result": tap(ui.HOME.get_center())
 	assert(ui.screen=="base")
@@ -51,6 +57,7 @@ func manage():
 	service("Medical",ui.Map.MEDICAL_AREA[1].get_center())
 	service("Warehouse",ui.Map.WAREHOUSE_AREA[1].get_center())
 	if p.logistics.has_vehicles(p): service("Garage",ui.Map.GARAGE_AREA[1].get_center())
+	wait_for_camp(p)
 	assert(p.logistics.ready_personnel()==p.logistics.personnel_capacity(p.hq) and p.logistics.supplies==p.logistics.supply_capacity())
 	tap(ui.nav_point("Upgrades"))
 	assert(ui.screen=="upgrades")
@@ -111,7 +118,7 @@ func run():
 			manage()
 			configure_team(false)
 		assert(won)
-		print("FULL v06 wave %02d, HQ %d, coins %d, %d fights"%[i+1,ui.progress.hq,ui.progress.coins,battles])
+		print("FULL v07 wave %02d, HQ %d, coins %d, %d fights"%[i+1,ui.progress.hq,ui.progress.coins,battles])
 		if i<31: manage()
 	assert(ui.campaign_complete() and ui.progress.hq==4 and ui.progress.cleared==32)
 	assert(ui.progress.levels.artillery==1 and ui.progress.levels.helicopters==1 and ui.progress.levels.aircraft==1 and used_new)
@@ -122,5 +129,5 @@ func run():
 	assert(ui.progress.cleared==32 and ui.progress.coins==wallet and ui.progress.logistics.snapshot()==resources)
 	ui.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
-	print("PASS fresh v0.6 journey: 32 actual victories, all six owned, HQ IV, camp services, wallet and logistics persisted")
+	print("PASS fresh v0.7 journey: 32 actual victories, all six owned, HQ IV, camp services, wallet and logistics persisted")
 	quit()

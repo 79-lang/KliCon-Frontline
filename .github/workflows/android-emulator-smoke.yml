@@ -1,8 +1,8 @@
-name: Frontline v0.6 Android emulator smoke
+name: Frontline v0.7 Android emulator smoke
 
 on:
   push:
-    branches: ['dev/v0.6']
+    branches: ['dev/v0.7']
     paths:
       - '.github/workflows/android-emulator-smoke.yml'
   workflow_dispatch:
@@ -100,7 +100,7 @@ jobs:
           fi
           sed -i '/^export\/android\/android_sdk_path =/d; /^export\/android\/java_sdk_path =/d' "$cfg"
           printf 'export/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" >> "$cfg"
-          sed -i 's|^package/unique_name=.*|package/unique_name="com.klicon.frontline.v06emulatorsmoke"|; s|^architectures/arm64-v8a=true|architectures/arm64-v8a=false|; /^architectures\/armeabi-v7a=/a architectures/x86_64=true' export_presets.cfg
+          sed -i 's|^package/unique_name=.*|package/unique_name="com.klicon.frontline.v07emulatorsmoke"|; s|^architectures/arm64-v8a=true|architectures/arm64-v8a=false|; /^architectures\/armeabi-v7a=/a architectures/x86_64=true' export_presets.cfg
           key="$RUNNER_TEMP/smoke-debug.jks"
           trap 'rm -f "$key"' EXIT
           keytool -genkeypair -keystore "$key" -storetype JKS -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Android Debug,O=Android,C=US" -noprompt
@@ -111,7 +111,7 @@ jobs:
           aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
           "$aapt" dump badging build/frontline-smoke.apk | tee "$RUNNER_TEMP/smoke-badging.txt"
           grep -F "native-code: 'x86_64'" "$RUNNER_TEMP/smoke-badging.txt"
-          grep -F "name='com.klicon.frontline.v06emulatorsmoke'" "$RUNNER_TEMP/smoke-badging.txt"
+          grep -F "name='com.klicon.frontline.v07emulatorsmoke'" "$RUNNER_TEMP/smoke-badging.txt"
       - name: Boot Android and execute launch/interaction smoke
         shell: bash
         run: |
@@ -142,7 +142,7 @@ jobs:
           sleep 4
           adb install build/frontline-smoke.apk | tee "$RUNNER_TEMP/smoke/install.txt"
           grep -Fx Success "$RUNNER_TEMP/smoke/install.txt"
-          pkg=com.klicon.frontline.v06emulatorsmoke
+          pkg=com.klicon.frontline.v07emulatorsmoke
           adb logcat -c
           adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
           # A freshly booted emulator can take longer than 12 seconds to launch Godot.
@@ -210,11 +210,19 @@ jobs:
           }
           sleep 10
           snap 01-welcome
-          tutorial_wait base 200 1040
-          snap 02-base
+          # Follow the new officer's actual contextual tutorial, no skip for the first battle.
+          tap 503 1040
+          tap 503 1040
+          snap 02-guide-frontline
           tap 630 1540
-          tutorial_wait deploy 200 900
-          snap 03-frontline
+          tutorial_wait base 630 1540
+          snap 03-frontline-briefing
+          tap 503 900
+          snap 03a-guide-drag
+          adb shell input swipe 46 1192 444 1037 850
+          sleep 2
+          profile_wait 'd["deployment"] is not None and d["deployment"][2]["col"]==2 and d["deployment"][2]["row"]==1' tutorial-placement
+          snap 03b-guide-fight
           tap 360 1375
           profile_wait 'd["cleared"]==1 and d["coins"]==27' first-win
           sleep 2
@@ -224,7 +232,8 @@ jobs:
           profile_wait 'd["cleared"]==1 and d["coins"]==33' repeat-win
           sleep 2
           snap 05-replay-coins
-          tap 360 1128
+          tap 360 1043
+          tap 90 1540
           tutorial_wait upgrades 200 1040
           snap 06-locked-catalog
           tap 600 318
@@ -238,7 +247,8 @@ jobs:
             sleep 2
             snap "wave-$wave-result"
             if [ "$wave" = 3 ]; then
-              tap 360 1128
+              tap 360 1043
+              tap 90 1540
               tap 600 318
               tap 360 935
               profile_wait 'd["cleared"]==3 and d["levels"]["infantry"]==3' infantry-iii
@@ -256,22 +266,21 @@ jobs:
           profile_wait 'd["hq"]==2 and d["cleared"]==5' hq-ii
           tap 353 819
           snap 08-hq-recruit
-          tap 360 791
-          profile_wait 'd["hq"]==2 and d["logistics"]["personnel"]==40' recruited
+          # Recruitment is measured by actual wall-clock time, not a free instant-service button.
+          profile_wait 'd["hq"]==2 and d["logistics"]["personnel"]>30 and d["logistics"]["personnel"]<=40' recruited
           tap 360 952
           tap 580 816
           snap 09-warehouse
-          tap 360 791
-          profile_wait 'd["logistics"]["supplies"]==100' restocked
+          profile_wait 'd["logistics"]["supplies"]==240' restocked
           tap 360 952
           snap 10-camp-after
           adb shell am force-stop "$pkg"
           adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
           sleep 8
-          profile_wait 'd["cleared"]==5 and d["hq"]==2 and d["levels"]["infantry"]==3 and d["logistics"]["personnel"]==40 and d["logistics"]["supplies"]==100' relaunched
-          cmp "$RUNNER_TEMP/smoke/restocked.json" "$RUNNER_TEMP/smoke/relaunched.json"
+          profile_wait 'd["cleared"]==5 and d["hq"]==2 and d["levels"]["infantry"]==3 and d["logistics"]["personnel"]>30 and d["logistics"]["personnel"]<=40 and d["logistics"]["supplies"]==240' relaunched
+          python -c 'import json,sys; a,b=(json.load(open(x)) for x in sys.argv[1:]); assert a["coins"]==b["coins"] and a["cleared"]==b["cleared"] and a["levels"]==b["levels"] and a["hq"]==b["hq"] and a["logistics"]["personnel"]<=b["logistics"]["personnel"]' "$RUNNER_TEMP/smoke/restocked.json" "$RUNNER_TEMP/smoke/relaunched.json"
           snap 11-relaunched
-          echo "PASS Android fresh start, five real wins, replay coins, infantry purchase, HQ II, recruitment, warehouse and persisted profile"
+          echo "PASS Android guided drag, five real wins, replay coins, infantry purchase, HQ II, timed recruitment and stock, persisted profile"
           adb shell pidof "$pkg"
           adb shell dumpsys activity activities > "$RUNNER_TEMP/smoke/activity.txt"
           adb logcat -d -v threadtime > "$RUNNER_TEMP/smoke/logcat.txt"
@@ -284,7 +293,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Frontline-v06-android-emulator-evidence
+          name: Frontline-v07-android-emulator-evidence
           path: |
             ${{ runner.temp }}/smoke/
             ${{ runner.temp }}/smoke-badging.txt

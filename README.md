@@ -91,3 +91,9 @@ See [v0.5 Russian handoff](docs/V05_DEV_RU.md) for owner-tested feedback, curren
 ## v0.6 development
 
 See [v0.6 handoff (Russian)](docs/V06_DEV_RU.md) for the camp reserve, linked facilities, replay economy, six playable classes and 32 authored waves. Independent debug install for a fresh-player test.
+
+**Дизайн:** [общий план игры и подтверждённые решения владельца](docs/GAME_DESIGN_BASELINE_RU.md).
+
+## v0.7 development
+
+[Рабочий дизайн](docs/GAME_DESIGN_BASELINE_RU.md): офицер-наставник, реальные действия в контекстном обучении, общий расходуемый игровой запас, постепенное восстановление лагеря и роли пехоты. Независимый Android-пакет для чистого старта.

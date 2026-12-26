@@ -5,6 +5,7 @@ const INFO_CLOSE=Rect2(228,1125,624,126)
 # Compatibility alias for the single infantry purchase action.
 const ACTION=Rect2(788,193,226,88)
 const INFO_PREFIX="upgrade_info_"
+const Roles=preload("infantry_roles.gd")
 
 static func card(i):
 	return Rect2(48,180+126*i,984,114)
@@ -29,7 +30,7 @@ static func click(c,p):
 		if not visible(c,key) or not card(i).has_point(p):
 			continue
 		var offer=Service.quote(c.progress,c.r,key)
-		if row_action(i).has_point(p) and not is_locked(c,key) and not offer.is_empty() and offer.cost!=null:
+		if row_action(i).has_point(p) and not is_locked(c,key) and not offer.is_empty() and offer.cost!=null and offer.eligible:
 			c.Purchase.request(c,key)
 		else:
 			c.hint=""
@@ -84,15 +85,23 @@ static func draw_info(c):
 	elif not now.is_empty():
 		c.label(98,582,884,"Уровень %d"%level,42)
 		c.label(98,643,884,count_label%now.count,39)
-		c.label(98,705,884,"HP единицы: %d • Урон единицы: %d"%[now.hp,now.damage],38)
-		c.label(98,763,884,"Общее HP: %d"%now.total_hp,38,c.BLUE)
+		c.label(98,705,884,"HP единицы: %d • Урон единицы: %d"%[now.hp,now.damage] if key!="infantry" or level<3 else ("HP: %d • Regular damage: %d" if c.locale.language=="en" else "HP: %d • Урон стрелка: %d")%[now.hp,now.damage],38)
+		c.label(98,763,884,Roles.composition(c.r.classes.infantry[str(level)],c.locale.language) if key=="infantry" and level>=3 else "Общее HP: %d"%now.total_hp,38,c.BLUE)
 		if not after.is_empty():
 			c.draw_line(Vector2(142,799),Vector2(938,799),Color("435e78"),3)
 			c.label(98,853,884,"СЛЕДУЮЩИЙ УРОВЕНЬ %d"%offer.level,41,c.GOLD)
 			var format="Бойцов: %d → %d" if key=="infantry" else "Машин: %d → %d"
 			c.label(98,913,884,format%[now.count,after.count],37)
-			c.label(98,970,884,"HP: %d → %d • Урон: %d → %d"%[now.hp,after.hp,now.damage,after.damage],35)
+			c.label(98,970,884,Roles.composition(c.r.classes.infantry[str(offer.level)],c.locale.language) if key=="infantry" and offer.level>=3 else "HP: %d → %d • Урон: %d → %d"%[now.hp,after.hp,now.damage,after.damage],35)
 			c.label(98,1027,884,"Общее HP: %d → %d (+%d)"%[now.total_hp,after.total_hp,after.total_hp-now.total_hp],36,c.BLUE)
+	if key=="infantry" and level>=2:
+		var next_level=int(offer.level) if not offer.is_empty() else level
+		var msg="Support acts more often; specialist vs armor" if c.locale.language=="en" else "Пулемётчик чаще действует; гранатомётчик против брони"
+		if next_level<4:
+			msg="Support acts more often" if c.locale.language=="en" else "Пулемётчик действует чаще"
+		if not offer.is_empty() and not offer.eligible:
+			msg=("Requires HQ %d • wave %d" if c.locale.language=="en" else "Требуется штаб %d • волна %d")%[offer.hq,offer.rank_wave]
+		c.label(98,1080,884,msg,29,c.BLUE)
 	if key=="apc" and not is_locked(c,key):
 		var next_level=int(offer.level) if not offer.is_empty() else level
 		var passenger_text="Высадка при 20 HP: %d → %d бойцов"%[level,next_level] if not offer.is_empty() else "Высадка при 20 HP: %d бойцов"%level
@@ -135,6 +144,9 @@ static func draw_screen(c):
 		if not offer.is_empty() and offer.cost!=null:
 			var enabled=offer.eligible and offer.affordable
 			var title="КУПИТЬ %d ●"%offer.cost if not owned else "↑ %d ●"%offer.cost
-			c.tile(row_action(i),title if offer.eligible else "ШТАБ %d"%offer.hq,enabled,enabled,32 if offer.eligible else 28)
+			var gate_text="ШТАБ %d"%offer.hq
+			if c.progress.cleared<offer.get("rank_wave",0) and c.progress.hq>=offer.hq:
+				gate_text=("WAVE %d" if c.locale.language=="en" else "ВОЛНА %d")%offer.rank_wave
+			c.tile(row_action(i),title if offer.eligible else gate_text,enabled,enabled,32 if offer.eligible else 28)
 	if c.hint!="":
 		c.label(40,1710,1000,c.hint,32,c.RED)

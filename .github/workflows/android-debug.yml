@@ -1,8 +1,8 @@
-name: Frontline Android v0.6 dev
+name: Frontline Android v0.7 dev
 
 on:
   push:
-    branches: ['dev/v0.6']
+    branches: ['dev/v0.7']
     paths-ignore:
       - README.md
       - AGENTS.md
@@ -51,7 +51,7 @@ jobs:
           # Godot 4.8 requires the Android texture import target even in Compatibility mode.
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' project.godot
           godot --headless --import
-          for test in economy logistics new_classes v06_full_journey campaign_v06 apc_disembark battle_labels milestones upgrade_catalog ranks base_facilities upgrade_ui check views base living army red_se hq progress_loop campaign chapter3 deployment_save campaign_e2e vehicles campaign_layouts onboarding localization vehicle_growth save_transfer; do
+          for test in infantry_roles shared_ammo economy logistics new_classes v06_full_journey campaign_v06 apc_disembark battle_labels milestones upgrade_catalog ranks base_facilities upgrade_ui check views base living army red_se hq progress_loop campaign chapter3 deployment_save campaign_e2e vehicles campaign_layouts onboarding localization vehicle_growth save_transfer; do
             timeout 60 godot --headless -s tests/$test.gd | tee "$RUNNER_TEMP/$test.log"
             grep -q '^PASS' "$RUNNER_TEMP/$test.log"
           done
@@ -70,10 +70,10 @@ jobs:
             mkdir -p "$RUNNER_TEMP/screenshots/$resolution"
             cp "$XDG_DATA_HOME/godot/app_userdata/KliCon Frontline/captures/"*.png "$RUNNER_TEMP/screenshots/$resolution/"
           done
-          test "$(find "$RUNNER_TEMP/screenshots" -name '*.png' | wc -l)" -eq 88
+          test "$(find "$RUNNER_TEMP/screenshots" -name '*.png' | wc -l)" -eq 96
       - uses: actions/upload-artifact@v4
         with:
-          name: Frontline-v06-screenshots
+          name: Frontline-v07-screenshots
           path: ${{ runner.temp }}/screenshots/**/*.png
           if-no-files-found: error
           retention-days: 14
@@ -89,8 +89,8 @@ jobs:
           sed -i '/^export\/android\/android_sdk_path =/d; /^export\/android\/java_sdk_path =/d' "$cfg"
           printf 'export/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" >> "$cfg"
           # Temporary CI-only change: allow the debug app to coexist with the release.
-          sed -i 's|^package/unique_name=.*|package/unique_name="com.klicon.frontline.v06"|; s|^package/name=.*|package/name="KliCon Frontline v0.6"|' export_presets.cfg
-          grep -Fx 'package/unique_name="com.klicon.frontline.v06"' export_presets.cfg
+          sed -i 's|^package/unique_name=.*|package/unique_name="com.klicon.frontline.v07"|; s|^package/name=.*|package/name="KliCon Frontline v0.7"|' export_presets.cfg
+          grep -Fx 'package/unique_name="com.klicon.frontline.v07"' export_presets.cfg
           test -d "$ANDROID_HOME/build-tools"
       - name: Export and verify debug APK
         shell: bash
@@ -102,24 +102,24 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$key"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
-          godot --headless --export-debug Android build/Frontline-v06-debug.apk
-          test -s build/Frontline-v06-debug.apk
+          godot --headless --export-debug Android build/Frontline-v07-debug.apk
+          test -s build/Frontline-v07-debug.apk
           signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
-          "$signer" verify --verbose --print-certs build/Frontline-v06-debug.apk
+          "$signer" verify --verbose --print-certs build/Frontline-v07-debug.apk
           aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
-          "$aapt" dump badging build/Frontline-v06-debug.apk | tee "$RUNNER_TEMP/apk-badging.txt"
-          grep -F "name='com.klicon.frontline.v06'" "$RUNNER_TEMP/apk-badging.txt"
-          grep -F "versionCode='11' versionName='0.6.0-dev'" "$RUNNER_TEMP/apk-badging.txt"
+          "$aapt" dump badging build/Frontline-v07-debug.apk | tee "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "name='com.klicon.frontline.v07'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "versionCode='12' versionName='0.7.0-dev'" "$RUNNER_TEMP/apk-badging.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: Frontline-v06-debug
-          path: build/Frontline-v06-debug.apk
+          name: Frontline-v07-debug
+          path: build/Frontline-v07-debug.apk
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Frontline-v06-test-logs
+          name: Frontline-v07-test-logs
           path: |
             ${{ runner.temp }}/*.log
             ${{ runner.temp }}/apk-badging.txt

@@ -51,11 +51,12 @@ static func draw_dialog(c):
 		var old=1 if key in ["warehouse","garage"] else (c.progress.medical if key=="medical" else (c.progress.hq if key=="hq" else c.progress.levels[key]))
 		c.label(95,755,890,"Открыть уровень %d"%offer.level if old==0 else "Уровень %d → %d"%[old,offer.level],51,c.GOLD)
 		if key=="warehouse":
-			c.label(95,844,890,"Supply capacity: 100 → 125" if c.locale.language=="en" else "Ёмкость склада: 100 → 125",41)
+			c.label(95,844,890,("Capacity: %d → %d" if c.locale.language=="en" else "Ёмкость: %d → %d")%[c.progress.logistics.SUPPLY_CAPACITY[0],c.progress.logistics.SUPPLY_CAPACITY[1]],41)
+			c.label(95,895,890,("+%d → +%d / %d sec" if c.locale.language=="en" else "+%d → +%d / %d сек.")%[c.progress.logistics.SUPPLY_BATCH[0],c.progress.logistics.SUPPLY_BATCH[1],c.progress.logistics.SUPPLY_INTERVAL],34)
 		elif key=="garage":
 			c.label(95,844,890,"Readiness loss −25%" if c.locale.language=="en" else "Потеря готовности −25%",41)
 		elif key=="medical":
-			c.label(95,844,890,("Supply grant: +%d → +%d ●" if c.locale.language=="en" else "Бонус снабжения: +%d → +%d ●")%[c.progress.medical_bonus(),offer.bonus],41)
+			c.label(95,844,890,("Healing: %d → %d sec/person" if c.locale.language=="en" else "Лечение: %d → %d сек./чел.")%[c.progress.logistics.medical_interval(c.progress.medical),offer.interval],41)
 		elif key in ["hq","infantry"]:
 			var before=c.capacity() if key=="hq" else c.r.classes.infantry[str(old)].offsets.size()
 			var after=offer.capacity if key=="hq" else c.r.classes.infantry[str(offer.level)].offsets.size()
