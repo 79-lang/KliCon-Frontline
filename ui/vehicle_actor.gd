@@ -17,7 +17,11 @@ var age=0.0
 static func pixel(c,p,k,box,tint):
 	c.draw_rect(Rect2(p+box.position*k,box.size*k),tint)
 
-static func draw_unit(c,pos,key,team,size,unit_level=1):
+static func draw_unit(c,pos,key,team,size,unit_level=1,face_team=true):
+	# Preview points toward the opposing half; actual battle has its own rotation.
+	if team==1 and face_team:
+		c.draw_set_transform(pos,PI)
+		pos=Vector2.ZERO
 	var hi=Color("85d8fc") if team==0 else Color("ffb09a")
 	var mid=Color("4387b5") if team==0 else Color("c46a58")
 	var low=Color("244864") if team==0 else Color("703c39")
@@ -83,10 +87,14 @@ static func draw_unit(c,pos,key,team,size,unit_level=1):
 		pixel(c,pos,k,Rect2(2,-2,2,2),gleam)
 		pixel(c,pos,k,Rect2(-2,5,4,1),hi)
 
+	if team==1 and face_team:
+		c.draw_set_transform(Vector2.ZERO)
+
 func setup(f,p):
 	class_id=f.class_id
 	level=f.level
 	side=f.side
+	facing=Vector2.UP if side==0 else Vector2.DOWN
 	previous=p
 	current=p
 	position=p
@@ -133,4 +141,4 @@ func render(alpha,delta):
 	queue_redraw()
 
 func _draw():
-	draw_unit(self,Vector2.ZERO,class_id,side,0.85,level)
+	draw_unit(self,Vector2.ZERO,class_id,side,0.85,level,false)

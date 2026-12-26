@@ -9,21 +9,33 @@ var cursor=0
 var elapsed=0.0
 var interval=0.05
 var final=false
+var language="ru"
+var class_ordinals={}
+var next_ordinals={}
 
 func setup(sim,projection):
 	project=projection
 	interval=sim.rules.dt
-	for f in sim.fighters:
+	var parent=get_parent()
+	if parent!=null and "locale" in parent:
+		language=parent.locale.language
+	ensure_actors(sim)
+	add_child(fx)
+	capture(sim)
+
+# Disembarked groups can appear after initial setup. Fighter IDs are append-only.
+func ensure_actors(sim):
+	while actors.size()<sim.fighters.size():
+		var f=sim.fighters[actors.size()]
 		var actor=Actor.new() if f.class_id=="infantry" else VehicleActor.new()
 		add_child(actor)
 		actor.setup(f,project.call(f.x,f.y))
 		actors.append(actor)
-	add_child(fx)
-	capture(sim)
 
 func capture(sim):
 	if final:
 		return
+	ensure_actors(sim)
 	elapsed=sim.accumulated
 	final=not sim.result.is_empty()
 	var fired={}
@@ -47,7 +59,11 @@ func capture(sim):
 	for f in sim.fighters:
 		var key=Vector2i(f.side,f.squad_id)
 		if not squads.has(key):
-			squads[key]={"side":f.side,"max":0.0,"hp":0.0,"count":0,"total":0}
+			var class_key="%d:%s"%[f.side,f.class_id]
+			if not class_ordinals.has(key):
+				next_ordinals[class_key]=next_ordinals.get(class_key,0)+1
+				class_ordinals[key]=next_ordinals[class_key]
+			squads[key]={"side":f.side,"class_id":f.class_id,"ordinal":class_ordinals[key],"max":0.0,"hp":0.0,"count":0,"total":0}
 		var g=squads[key]
 		g.max+=f.body.hp
 		g.hp+=f.hp
@@ -78,17 +94,24 @@ func _draw():
 		draw_rect(box,Color("344f69"),false,2)
 		var font=ThemeDB.fallback_font
 		var compact=sizes[side]>7
-		var text="%d/%d"%[g.count,g.total]
-		if not compact:
-			text="№%d    "%rows[side]+text
+		var title=squad_title(g.class_id,g.ordinal,language)
 		var width=box.size.x-8
-		draw_string(font,box.position+Vector2(4,minf(55,box.size.y*0.42)),text,HORIZONTAL_ALIGNMENT_CENTER,width,27 if compact else 33,color)
+		var title_size=mini(27 if compact else 33,int(box.size.y*0.27))
+		while title_size>12 and font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,title_size).x>width:
+			title_size-=1
+		draw_string(font,box.position+Vector2(4,minf(55,box.size.y*0.30)),title,HORIZONTAL_ALIGNMENT_CENTER,width,title_size,color)
+		var count_text="%d/%d"%[g.count,g.total]
+		draw_string(font,box.position+Vector2(4,box.size.y*0.46),count_text,HORIZONTAL_ALIGNMENT_CENTER,width,mini(22 if compact else 28,int(box.size.y*0.18)),color)
 		var bar=Rect2(box.position+Vector2(9,box.size.y*0.50),Vector2(box.size.x-18,clampf(box.size.y*0.07,4,10)))
 		draw_rect(bar,Color("314259"))
 		bar.size.x*=g.hp/g.max
 		draw_rect(bar,color)
 		var value="%d/%d"%[ceili(g.hp),g.max]
-		draw_string(font,box.position+Vector2(4,box.size.y*0.89),value if compact else value+" HP",HORIZONTAL_ALIGNMENT_CENTER,width,19 if compact else 27,Color.WHITE)
+		draw_string(font,box.position+Vector2(4,box.size.y*0.89),value if compact else value+" HP",HORIZONTAL_ALIGNMENT_CENTER,width,mini(19 if compact else 27,int(box.size.y*0.26)),Color.WHITE)
+
+static func squad_title(key,ordinal,lang="ru"):
+	var names={"infantry":"Infantry","tanks":"Tank","apc":"APC"} if lang=="en" else {"infantry":"Пехота","tanks":"Танк","apc":"БТР"}
+	return "%s (%d)"%[names.get(key,key.capitalize()),ordinal]
 
 static func group_box(side,index,count):
 	var cols=2 if count>7 else 1
