@@ -371,7 +371,9 @@ func click(p):
 		onboarding.click(self,p)
 		return
 	if modal!="":
-		if modal=="unit_inspection":
+		if Upgrades.info_active(self):
+			Upgrades.click_info(self,p)
+		elif modal=="unit_inspection":
 			Inspection.click(self,p)
 		elif modal=="wave_picker":
 			Waves.click(self,p)
@@ -514,7 +516,9 @@ func _draw():
 			draw_result()
 	if screen in ["base","upgrades","development","deploy"]:
 		Nav.draw_bar(self,{"base":"Base","upgrades":"Upgrades","development":"Development","deploy":"Frontline"}[screen],focus_key,nav_offset())
-	if modal=="unit_inspection":
+	if Upgrades.info_active(self):
+		Upgrades.draw_info(self)
+	elif modal=="unit_inspection":
 		Inspection.draw_dialog(self)
 	elif modal=="wave_picker":
 		Waves.draw_dialog(self)

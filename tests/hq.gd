@@ -21,7 +21,7 @@ func run():
 	assert(ui.screen=="upgrades")
 	await process_frame
 	ui.click(ui.Upgrades.card(0).get_center())
-	assert(ui.screen=="art_preview")
+	assert(ui.screen=="upgrades" and ui.modal=="upgrade_info_infantry")
 	assert(ui.ArtPreview.B.get_size()==Vector2(96,96))
 	for size in [55.3,41.216]:
 		var boxes=ui.ArtPreview.formation_rects(Vector2.ZERO,size)
@@ -29,11 +29,10 @@ func run():
 		for box in boxes:
 			assert(Rect2(-87,-87,174,174).encloses(box))
 	await process_frame
-	ui.click(ui.BACK.get_center())
-	assert(ui.screen=="upgrades")
+	ui.click(ui.Upgrades.INFO_CLOSE.get_center())
+	assert(ui.screen=="upgrades" and ui.modal=="")
 	ui.click(ui.Upgrades.card(3).get_center())
-	assert(ui.modal=="Артиллерия")
-	ui.click(ui.Info.CLOSE.get_center())
+	assert(ui.modal=="")
 	ui.click(ui.Upgrades.ACTION.get_center())
 	ui.click(ui.Purchase.CONFIRM.get_center())
 	assert(ui.progress.levels.infantry==2 and ui.progress.coins==152)
