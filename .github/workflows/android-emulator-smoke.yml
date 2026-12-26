@@ -222,7 +222,7 @@ jobs:
           python -c 'import json,sys; assert json.load(open(sys.argv[1]))=={"base":True,"deploy":True}' "$RUNNER_TEMP/smoke/tutorial-deploy.json"
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/02-frontline.png"
           # Actual short taps open enemy/ally read-only cards, then close.
-          adb shell input tap 231 504
+          adb shell input tap 444 504
           sleep 2
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/02-enemy-details.png"
           adb shell input tap 360 1034
