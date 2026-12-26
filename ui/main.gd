@@ -373,7 +373,7 @@ func click(p):
 				deploy(wave+1)
 
 func recommended_investment():
-	if screen!="result" or celebration>0 or sim.result.winner_side!=0:
+	if screen!="result" or celebration>0:
 		return {}
 	var infantry=Service.quote(progress,r,"infantry")
 	if not infantry.is_empty() and infantry.eligible and infantry.affordable:
@@ -574,6 +574,15 @@ func draw_battle():
 		label(i*360,1750,360,["Свои","Противник","Выстрелы"][i],41,[BLUE,RED,WHITE][i])
 		label(i*360,1859,360,str([t.alive[0],t.alive[1],t.shots][i]),76)
 
+func result_help():
+	if sim.result.winner_side==0:
+		return "Бойцы восстановлены • повтор бесплатный"
+	if team.size()<capacity():
+		return "Добавь отряды: свободно %d • повтор бесплатный"%(capacity()-team.size())
+	if not recommended_investment().is_empty():
+		return "Доступно улучшение • повтор бесплатный"
+	return "Измени строй и попробуй снова • повтор бесплатный"
+
 func draw_result():
 	draw_rect(Rect2(0,0,1080,1920),Color("020811d9"))
 	panel(Rect2(92,220,896,1410),Color("09182b"))
@@ -598,4 +607,5 @@ func draw_result():
 	var invest=recommended_investment()
 	if not invest.is_empty():
 		tile(INVEST,invest.label,true,true,39)
-	label(92,1555,896,hint if hint!="" else "Баланс: %d ●   •   Армия восстановлена"%progress.coins,33,RED if hint!="" else BLUE)
+	label(92,1545,896,hint if hint!="" else "Баланс: %d ●"%progress.coins,33,RED if hint!="" else BLUE)
+	label(92,1590,896,result_help(),30,BLUE)
