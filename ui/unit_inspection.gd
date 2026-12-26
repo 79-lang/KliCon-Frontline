@@ -33,6 +33,11 @@ static func click(c,p):
 		c.modal=""
 		c.inspected={}
 
+static func hp_text(value):
+	if float(value)==floorf(float(value)):
+		return str(int(value))
+	return "%.2f"%float(value)
+
 static func draw_dialog(c):
 	var info=c.inspected
 	if info.is_empty():
@@ -46,7 +51,7 @@ static func draw_dialog(c):
 	c.label(100,685,880,names[lang],68,c.WHITE)
 	c.draw_line(Vector2(160,725),Vector2(920,725),Color("485d72"),3)
 	c.label(120,820,840,["Уровень: %d","Level: %d"][lang]%info.level,44)
-	c.label(120,920,840,["Фигуры: %d","Figures: %d"][lang]%info.count,44)
-	c.label(120,1020,840,["HP одной фигуры: %s","HP per figure: %s"][lang]%str(info.hp),44)
-	c.label(120,1120,840,["Общее HP: %s","Total HP: %s"][lang]%str(info.total_hp),48,c.GOLD)
+	c.label(120,920,840,(["Бойцов: %d","Fighters: %d"] if info.class_id=="infantry" else ["Машин: %d","Vehicles: %d"])[lang]%info.count,44)
+	c.label(120,1020,840,(["HP одного бойца: %s","HP per fighter: %s"] if info.class_id=="infantry" else ["HP одной машины: %s","HP per vehicle: %s"])[lang]%hp_text(info.hp),44)
+	c.label(120,1120,840,["Общее HP: %s","Total HP: %s"][lang]%hp_text(info.total_hp),48,c.GOLD)
 	c.tile(CLOSE,["Закрыть","Close"][lang],true,true,42)

@@ -216,6 +216,18 @@ jobs:
           adb shell input tap 504 1385
           sleep 4
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/02-frontline.png"
+          # Actual short taps open enemy/ally read-only cards, then close.
+          adb shell input tap 235 481
+          sleep 2
+          adb exec-out screencap -p > "$RUNNER_TEMP/smoke/02-enemy-details.png"
+          adb shell input tap 360 1034
+          sleep 2
+          adb shell input tap 235 1061
+          sleep 2
+          adb exec-out screencap -p > "$RUNNER_TEMP/smoke/02-ally-details.png"
+          adb shell input tap 360 1034
+          sleep 2
+
           adb shell input tap 360 1375
           sleep 2
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/03-battle.png"
@@ -443,6 +455,12 @@ jobs:
             adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-mixed-vehicles.json"
             python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["cleared"]==6 and len(d["deployment"])==3 and {s["class_id"] for s in d["deployment"]}=={"infantry","tanks","apc"}' "$RUNNER_TEMP/smoke/profile-mixed-vehicles.json"
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/19-mixed-army.png"
+            adb shell input tap "$x1" "$y1"
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/19-tank-details.png"
+            adb shell input tap 360 1034
+            sleep 2
+
             adb shell input tap 360 1375
             sleep 2
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/20-mixed-battle.png"
