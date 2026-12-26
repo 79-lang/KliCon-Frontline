@@ -17,7 +17,7 @@ func _initialize():
 		for j in foes.size():
 			assert(foes[j].level==expected[j].level)
 			assert(foes[j].upgrades.body.hp==Campaign.health(i))
-			assert(Campaign.health(i) in [80,90,95])
+			assert(Campaign.health(i) in [80,100,110,120])
 			cells.append(Vector2i(foes[j].col,foes[j].row))
 		if i>0:
 			assert(cells!=previous)

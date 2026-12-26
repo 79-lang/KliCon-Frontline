@@ -1,8 +1,9 @@
 {
   "tiers": {
     "light": 80,
-    "standard": 90,
-    "reinforced": 95
+    "standard": 100,
+    "reinforced": 110,
+    "elite": 120
   },
   "waves": [
     {
@@ -184,7 +185,7 @@
       ]
     },
     {
-      "tier": "reinforced",
+      "tier": "elite",
       "cells": [
         [
           0,
@@ -205,7 +206,7 @@
       ]
     },
     {
-      "tier": "reinforced",
+      "tier": "elite",
       "cells": [
         [
           0,
