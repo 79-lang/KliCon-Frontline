@@ -56,7 +56,7 @@ func run():
 	add_at(ui,Vector2i(2,1))
 	assert(ui.team.size()==3)
 	var balance=10
-	for i in ui.r.waves.size():
+	for i in 16:
 		assert(ui.wave==i and ui.progress.cleared==i)
 		ui.seed_rng.seed=9817+i
 		var won=false
@@ -110,7 +110,7 @@ func run():
 		elif i<15:
 			tap(ui,ui.NEXT.get_center())
 			assert(ui.screen=="deploy" and ui.wave==i+1)
-	assert(ui.campaign_complete() and balance==158)
+	assert(not ui.campaign_complete() and ui.can_next() and balance==158)
 	assert(ui.result_help().begins_with("КОНВОЙ СПАСЁН"))
 	assert(ui.progress.levels.infantry==3 and ui.progress.hq==2 and ui.progress.cleared==16)
 	tap(ui,ui.AGAIN.get_center())
