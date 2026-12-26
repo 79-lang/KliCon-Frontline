@@ -17,7 +17,7 @@ The GitHub repository is the single source for code and assets. The untouched v0
 
 ## Current milestone: v0.2 mobile vertical slice / Art Direction
 
-The owner approved temporary focus on visual quality instead of adding many new systems. Prioritize a working small slice ahead of mass content production. Art Direction candidates from UI/UX and Game Artist are distinct packs; both propose detailed pixel art at 96×96, but neither has yet been verified on the game screen. Compare one exact candidate at existing screen size before replacing the production pipeline. Preserve the current battle/deployment scale until tested. Original fictional assets; no copying game assets from other games.
+The owner approved temporary focus on visual quality instead of adding many new systems. Prioritize a working small slice ahead of mass content production. Art Direction candidates from UI/UX and Game Artist are distinct packs; both propose detailed pixel art at 96×96. The UI/UX Detailed B sample is available as a static side-by-side in-game comparison and has been rendered at 405×720 and 360×800. It is not owner-approved for production. Confirm on the actual phone before replacing the production pipeline. Preserve the current battle/deployment scale until tested. Original fictional assets; no copying game assets from other games.
 
 ### Overnight priorities (26 December)
 1. Maintain reproducible Android debug export with the same engine; verify all test files and APK signature.
@@ -25,9 +25,13 @@ The owner approved temporary focus on visual quality instead of adding many new 
 3. Test one infantry art sample in-context, not ten equipment levels or full army sprite production. Do not label static art as animated or phone-tested.
 4. Record known limitations and exact decisions in repository documentation; leave unfinished mechanics explicitly out of scope.
 
+## Current handoff
+
+See `docs/NIGHTLY_DEV_HANDOFF_RU.md` for the verified prototype scope and unresolved decisions. See `docs/NIGHTLY_PHONE_TEST_RU.md` for phone acceptance. The current 12-wave experiment uses infantry I–III and HQ I–II; no additional classes are playable. Do not mislabel provisional balance as an approved final design.
+
 ## Verification and delivery
 
-- Run `godot --headless --import`, then `godot --headless -s tests/<name>.gd` for `check`, `views`, `base`, `living`, `army`, `red_se`, `hq`. Add targeted tests for any changed behavior.
+- Run `godot --headless --import`, then `godot --headless -s tests/<name>.gd` for `check`, `views`, `base`, `living`, `army`, `red_se`, `hq`, `progress_loop`, `campaign`, `deployment_save`, `campaign_e2e`. Add targeted tests for any changed behavior.
 - Check `.github/workflows/android-debug.yml` for the actual tested Android setup. CI temporarily sets ETC2/ASTC import and uses an isolated nightly package ID so stable installs are not replaced. Signing keys must not be committed. Debug builds are not production releases.
 - Never claim a successful build until the Actions workflow is green and the APK artifact exists. Never claim manual phone testing without real evidence.
 - Write narrow, reviewable commits. Include exact file paths, test results (pass/fail/not run), and remaining user-facing limitations when handing off.
