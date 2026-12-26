@@ -70,7 +70,7 @@ jobs:
             mkdir -p "$RUNNER_TEMP/screenshots/$resolution"
             cp "$XDG_DATA_HOME/godot/app_userdata/KliCon Frontline/captures/"*.png "$RUNNER_TEMP/screenshots/$resolution/"
           done
-          test "$(find "$RUNNER_TEMP/screenshots" -name '*.png' | wc -l)" -eq 52
+          test "$(find "$RUNNER_TEMP/screenshots" -name '*.png' | wc -l)" -eq 62
       - uses: actions/upload-artifact@v4
         with:
           name: Frontline-v04-screenshots
