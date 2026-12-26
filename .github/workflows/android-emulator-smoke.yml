@@ -237,6 +237,36 @@ jobs:
             adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-placement-relaunch.json"
             cmp "$RUNNER_TEMP/smoke/profile-placed.json" "$RUNNER_TEMP/smoke/profile-placement-relaunch.json"
             echo "PASS actual Android drag, remove, re-place, and formation persisted after relaunch"
+            # Tap through the actual art decision preview and HQ screen; keep the profile read-only.
+            adb shell input tap 68 215
+            sleep 2
+            adb shell input tap 72 1385
+            sleep 2
+            adb shell input tap 215 318
+            sleep 3
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/13-art-preview-20x9.png"
+            adb shell input tap 68 215
+            sleep 2
+            adb shell input tap 216 1385
+            sleep 3
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/14-development-20x9.png"
+            adb shell input tap 360 1385
+            sleep 2
+            adb shell wm size 720x1280
+            sleep 5
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/15-base-16x9.png"
+            adb shell input tap 72 1225
+            sleep 2
+            adb shell input tap 215 158
+            sleep 3
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/16-art-preview-16x9.png"
+            adb shell input tap 68 55
+            sleep 2
+            adb shell input tap 360 1225
+            sleep 2
+            adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-after-visual-check.json"
+            cmp "$RUNNER_TEMP/smoke/profile-placed.json" "$RUNNER_TEMP/smoke/profile-after-visual-check.json"
+            echo "Captured Android art preview and HQ screens, verified no profile change; visually inspect both aspect ratios."
           fi
           adb shell pidof "$pkg"
           adb shell dumpsys activity activities > "$RUNNER_TEMP/smoke/activity.txt"
