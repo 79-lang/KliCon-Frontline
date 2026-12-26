@@ -11,25 +11,71 @@ var last_hp=0.0
 var flash=0.0
 var age=0.0
 
+# Block silhouettes use a small shared grid rather than a realistic vehicle image.
+# Sprite-like hard edges intentionally match the infantry's nearest-filtered art.
+static func pixel(c,p,k,box,tint):
+	c.draw_rect(Rect2(p+box.position*k,box.size*k),tint)
+
 static func draw_unit(c,pos,key,team,size):
-	var tint=Color("65bbef") if team==0 else Color("ed8273")
-	var dim=Color("1c2a3a")
-	var w=Vector2(80,48)*size
-	c.draw_rect(Rect2(pos-w/2,w),dim)
-	c.draw_rect(Rect2(pos-w/2,w),tint,false,3*size)
+	var hi=Color("85d8fc") if team==0 else Color("ffb09a")
+	var mid=Color("4387b5") if team==0 else Color("c46a58")
+	var low=Color("244864") if team==0 else Color("703c39")
+	var dark=Color("101d2c")
+	var edge=Color("304356")
+	var gleam=Color("bbd3da")
+	var k=3.6*size
+	# Shared ground shadow, contained inside the deployment cell.
+	pixel(c,pos,k,Rect2(-10,-6,20,14),Color(0.02,0.04,0.07,0.50))
 	if key=="tanks":
-		for sign_x in [-1,1]:
-			c.draw_rect(Rect2(pos+Vector2(sign_x*31-7,-23)*size,Vector2(14,46)*size),Color("0c1620"))
-		c.draw_rect(Rect2(pos-Vector2(19,15)*size,Vector2(38,30)*size),tint)
-		c.draw_rect(Rect2(pos-Vector2(5,26)*size,Vector2(10,20)*size),tint)
+		# Broad, short silhouette with dark modular side blocks.
+		for sx in [-1,1]:
+			var x=-11 if sx<0 else 7
+			pixel(c,pos,k,Rect2(x,-6,4,12),dark)
+			pixel(c,pos,k,Rect2(x+1,-7,2,14),edge)
+			for y in [-5,-2,1,4]:
+				pixel(c,pos,k,Rect2(x,y,4,1),Color("47586a"))
+		# Offset layers and two cut corners imply a bevel.
+		pixel(c,pos,k,Rect2(-7,-7,14,14),dark)
+		pixel(c,pos,k,Rect2(-6,-6,12,12),low)
+		pixel(c,pos,k,Rect2(-5,-7,10,12),mid)
+		pixel(c,pos,k,Rect2(-5,-6,10,1),hi)
+		pixel(c,pos,k,Rect2(-6,4,12,1),edge)
+		# Raised central badge / turret silhouette.
+		pixel(c,pos,k,Rect2(-5,-3,10,8),dark)
+		pixel(c,pos,k,Rect2(-4,-4,8,7),low)
+		pixel(c,pos,k,Rect2(-3,-4,6,6),mid)
+		pixel(c,pos,k,Rect2(-3,-4,6,1),hi)
+		pixel(c,pos,k,Rect2(-1,-8,2,5),dark)
+		pixel(c,pos,k,Rect2(-1,-8,1,4),hi)
+		pixel(c,pos,k,Rect2(2,0,2,2),edge)
+		pixel(c,pos,k,Rect2(2,0,1,1),gleam)
+		pixel(c,pos,k,Rect2(-6,5,3,1),hi)
+		pixel(c,pos,k,Rect2(3,5,3,1),hi)
 	else:
-		for sign_x in [-1,1]:
-			for y in [-17,0,17]:
-				c.draw_circle(pos+Vector2(sign_x*32,y)*size,6*size,Color("0c1620"))
-		c.draw_rect(Rect2(pos-Vector2(24,18)*size,Vector2(48,36)*size),tint)
-		c.draw_rect(Rect2(pos-Vector2(16,13)*size,Vector2(32,9)*size),dim)
-		c.draw_line(pos-Vector2(17,-4)*size,pos+Vector2(17,4)*size,dim,2*size)
-		
+		# Taller transport silhouette with six squared side blocks,
+		# distinct from the tank even at preview size.
+		for sx in [-1,1]:
+			var x=-8 if sx<0 else 5
+			for y in [-6,-1,4]:
+				pixel(c,pos,k,Rect2(x,y,3,3),dark)
+				pixel(c,pos,k,Rect2(x+1,y+1,1,1),edge)
+		pixel(c,pos,k,Rect2(-5,-8,10,16),dark)
+		pixel(c,pos,k,Rect2(-6,-6,12,13),low)
+		pixel(c,pos,k,Rect2(-4,-8,8,2),mid)
+		pixel(c,pos,k,Rect2(-5,-6,10,10),mid)
+		pixel(c,pos,k,Rect2(-4,-7,8,1),hi)
+		# Cabin and centered deck hatch use a different visual language
+		# from the tank's raised center.
+		pixel(c,pos,k,Rect2(-4,-5,8,3),dark)
+		pixel(c,pos,k,Rect2(-3,-5,6,1),gleam)
+		pixel(c,pos,k,Rect2(-4,-1,8,5),low)
+		pixel(c,pos,k,Rect2(-3,0,6,3),mid)
+		pixel(c,pos,k,Rect2(-3,0,6,1),hi)
+		pixel(c,pos,k,Rect2(-2,2,4,1),edge)
+		pixel(c,pos,k,Rect2(-4,5,8,2),dark)
+		pixel(c,pos,k,Rect2(-4,5,2,1),hi)
+		pixel(c,pos,k,Rect2(2,5,2,1),hi)
+
 func setup(f,p):
 	class_id=f.class_id
 	side=f.side
