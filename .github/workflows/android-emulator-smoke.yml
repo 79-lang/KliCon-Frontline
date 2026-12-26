@@ -184,6 +184,11 @@ jobs:
             sleep 18
             adb exec-out screencap -p > "$RUNNER_TEMP/smoke/04-result.png"
           done
+          if [ ! -f "$RUNNER_TEMP/smoke/profile-before-purchase.json" ]; then
+            adb logcat -d -v threadtime > "$RUNNER_TEMP/smoke/logcat.txt"
+            echo "FAIL: actual first victory was not observed"
+            exit 1
+          fi
           if [ -f "$RUNNER_TEMP/smoke/profile-before-purchase.json" ]; then
             adb shell input tap 360 1128
             sleep 3
@@ -203,6 +208,35 @@ jobs:
             adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-after-relaunch.json"
             cmp "$RUNNER_TEMP/smoke/profile-after-purchase.json" "$RUNNER_TEMP/smoke/profile-after-relaunch.json"
             echo "PASS actual Android first victory, confirmed purchase, and persisted profile after relaunch"
+            # Real touch swipes: move an existing squad, remove it, place a new one.
+            # Coordinates correspond to the fixed 720x1600 immersive emulator view.
+            adb shell input tap 504 1385
+            sleep 3
+            read -r sx sy tx ty col row < <(python -c 'import json,sys; d=json.load(open(sys.argv[1])); p=d["deployment"]; s=p[0]; occupied={(q["col"],q["row"]) for q in p}; c,r=next((c,r) for r in range(4) for c in range(4) if (c,r) not in occupied); point=lambda c,r:(round((266+(c+.5)*174)*2/3),round(160+(220+(7-r+.5)*174)*2/3)); print(*point(s["col"],s["row"]),*point(c,r),c,r)' "$RUNNER_TEMP/smoke/profile-after-relaunch.json")
+            adb shell input swipe "$sx" "$sy" "$tx" "$ty" 800
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/09-after-move.png"
+            adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-moved.json"
+            python -c 'import json,sys; a,b=[json.load(open(p)) for p in sys.argv[1:3]]; old=a.pop("deployment"); new=b.pop("deployment"); assert a==b and len(old)==len(new)==3; assert {(p["col"],p["row"]) for p in new}==({(p["col"],p["row"]) for p in old[1:]}|{(int(sys.argv[3]),int(sys.argv[4]))})' "$RUNNER_TEMP/smoke/profile-after-relaunch.json" "$RUNNER_TEMP/smoke/profile-moved.json" "$col" "$row"
+            adb shell input swipe "$tx" "$ty" 80 1000 800
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/10-after-remove.png"
+            adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-removed.json"
+            python -c 'import json,sys; a,b=[json.load(open(p)) for p in sys.argv[1:3]]; old=a.pop("deployment"); new=b.pop("deployment"); assert a==b and len(new)==2 and (int(sys.argv[3]),int(sys.argv[4])) not in {(p["col"],p["row"]) for p in new}' "$RUNNER_TEMP/smoke/profile-moved.json" "$RUNNER_TEMP/smoke/profile-removed.json" "$col" "$row"
+            adb shell input swipe 46 1188 "$tx" "$ty" 800
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/11-after-place.png"
+            adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-placed.json"
+            cmp "$RUNNER_TEMP/smoke/profile-moved.json" "$RUNNER_TEMP/smoke/profile-placed.json"
+            adb shell am force-stop "$pkg"
+            adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
+            sleep 12
+            adb shell input tap 504 1385
+            sleep 3
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/12-placement-relaunch.png"
+            adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-placement-relaunch.json"
+            cmp "$RUNNER_TEMP/smoke/profile-placed.json" "$RUNNER_TEMP/smoke/profile-placement-relaunch.json"
+            echo "PASS actual Android drag, remove, re-place, and formation persisted after relaunch"
           fi
           adb shell pidof "$pkg"
           adb shell dumpsys activity activities > "$RUNNER_TEMP/smoke/activity.txt"
