@@ -381,6 +381,8 @@ func click(p):
 			transfer.click(self,p)
 		elif Purchase.active(self):
 			Purchase.click(self,p)
+		elif modal=="Headquarters":
+			Info.click(self,p)
 		elif Info.CLOSE.has_point(p):
 			modal=""
 		queue_redraw()

@@ -4,7 +4,35 @@ const Vehicles=preload("../combat/vehicle_rules.gd")
 const NOTE=["","Тяжёлая броня для передовой.","Быстрый транспорт • пока без перевозки.","Огонь по дальним целям.","Воздушная поддержка отрядов.","Удары с воздуха по наземным целям."]
 const Map=preload("base_map.gd")
 const CLOSE=Rect2(228,1125,624,126)
+const HQ_ACTION=Rect2(228,1031,624,78)
+const Service=preload("../combat/upgrades.gd")
+
+static func click(c,p):
+	if CLOSE.has_point(p):
+		c.modal=""
+	elif c.modal=="Headquarters" and HQ_ACTION.has_point(p):
+		var offer=Service.hq_quote(c.progress)
+		if not offer.is_empty() and offer.affordable:
+			c.Purchase.request(c,"hq")
+	c.queue_redraw()
+
+static func show_hq(c):
+	c.draw_rect(c.modal_backdrop(),Color("01091490"))
+	c.panel(Rect2(86,532,908,792),Color("0b192dfc"))
+	Map.draw_briefcase(c,Rect2(454,562,172,172),c.GOLD)
+	c.label(86,790,908,"ШТАБ • УРОВЕНЬ %d"%c.progress.hq,50,c.GOLD)
+	c.label(86,860,908,"Доступно отрядов: %d"%c.capacity(),45)
+	c.label(86,916,908,"На поле: %d / %d"%[c.team.size(),c.capacity()],36,c.BLUE)
+	var offer=Service.hq_quote(c.progress)
+	if not offer.is_empty():
+		c.label(86,971,908,"Уровень %d  •  Отряды %d → %d"%[offer.level,c.capacity(),offer.capacity],39)
+		c.label(86,1015,908,"Стоимость: %d монет"%offer.cost,31,c.GOLD)
+		c.tile(HQ_ACTION,"ПОВЫСИТЬ ШТАБ  •  %d ●"%offer.cost if offer.affordable else "НЕ ХВАТАЕТ МОНЕТ",offer.affordable,offer.affordable,35)
+	c.button(CLOSE,"ЗАКРЫТЬ",c.GREEN,c.WHITE,40)
 static func show_info(c,key):
+	if key=="Headquarters":
+		show_hq(c)
+		return
 	var info=Map.TEXT.get(key,[key,"Раздел пока недоступен."])
 	c.draw_rect(c.modal_backdrop(),Color("01091490"))
 	c.panel(Rect2(86,647,908,667),Color("0b192dfc"))
