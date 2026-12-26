@@ -555,9 +555,10 @@ func draw_rank_hud():
 	var next_threshold=progress.next_rank_xp()
 	var label_text=progress.rank_name(locale.language)
 	panel(Rect2(25,142,430,136),Color("0b172aea"),Color("485d72"))
-	label(34,190,412,label_text,36,GOLD)
+	preload("rank_badge.gd").draw(self,Rect2(43,151,70,70),progress.rank_index(),GOLD)
+	label(115,190,322,label_text,36,GOLD)
 	var xp_text=("%d / %d XP"%[experience,next_threshold]) if next_threshold>0 else ("%d XP"%experience)
-	label(34,230,412,xp_text,28,WHITE)
+	label(115,230,322,xp_text,28,WHITE)
 	var track=Rect2(46,245,388,12)
 	draw_rect(track,Color("344f69"))
 	var previous=Progress.RANKS[progress.rank_index()].xp

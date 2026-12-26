@@ -96,6 +96,7 @@ static func draw_hq_badge(c):
 	edge.append(edge[0])
 	c.draw_polyline(edge,c.WHITE,4,true)
 	draw_briefcase(c,Rect2(p-Vector2(37,40),Vector2(74,74)),c.GOLD)
+	preload("rank_badge.gd").draw(c,Rect2(p+Vector2(39,-53),Vector2(62,62)),c.progress.rank_index(),c.GOLD)
 
 static func draw_medical_icon(c,box,tint):
 	var p=box.position

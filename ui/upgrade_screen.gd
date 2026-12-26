@@ -65,6 +65,8 @@ static func draw_info(c):
 	c.label(98,440,884,"ИНФОРМАЦИЯ",42,c.BLUE)
 	c.label(98,515,884,Rail.NAMES[i],58,c.GOLD)
 	var count_label="Бойцов в отряде: %d" if key=="infantry" else "Машин в отряде: %d"
+	if key in ["helicopters","aircraft"]:
+		count_label="Aircraft in squad: %d" if c.locale.language=="en" else "Летательных аппаратов: %d"
 	if is_locked(c,key):
 		var grey=Color("91a0ad")
 		Rail.icon(c,Vector2(540,677),i,grey,160)
