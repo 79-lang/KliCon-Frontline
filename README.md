@@ -30,7 +30,9 @@
 >
 > - Bottom navigation marks affordable Infantry and HQ upgrades with a small arrow, and Frontline shows the upcoming wave number (checkmark when all 12 waves are cleared). These indicators have no effect on input, purchase, or combat. Assertions check initial, affordable, and purchased states. [22 actual screenshots](https://github.com/79-lang/KliCon-Frontline/actions/runs/51884584736/artifacts/17887436731) and all eleven regression suites passed. The SVG launcher icon is retained, but the initial boot screen is now plain navy because Godot only accepts PNG as a boot-splash image.
 >
-> **Next:** keep owner approval as the gate for broader art or new classes; validate the final nightly APK and prepare the phone-test handoff.
+> - **Latest Android emulator verification (07:06 Yerevan):** the same final gameplay code, with a separate x86_64 test package, passed real Android 15 touch interactions: first victory, confirmed Infantry II purchase, force-stop/relaunch, drag an existing squad to an empty cell, remove it, re-place it from the rail, and relaunch with the identical new placement. Wallet, level, HQ, and cleared wave stayed unchanged during the formation edits. [12 actual Android screenshots and genuine saved profiles](https://github.com/79-lang/KliCon-Frontline/actions/runs/51887461545/artifacts/17888721455). No physical ARM64 phone test yet.
+>
+> **Next:** owner tests the attached ARM64 phone APK and approves art direction before broader art or new classes.
 
 # KliCon Frontline · 0.1.5 · Animated Combat & Army Management
 
