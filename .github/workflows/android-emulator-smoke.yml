@@ -70,6 +70,7 @@ jobs:
           unzip -jo Godot_v4.8-stable_export_templates.tpz 'templates/android_*.apk' -d "$dir"
           godot --version
           test -f "$dir/android_debug.apk"
+          rm -f "$RUNNER_TEMP/Godot_v4.8-stable_linux.x86_64.zip" "$RUNNER_TEMP/Godot_v4.8-stable_export_templates.tpz" "$RUNNER_TEMP/Godot_v4.8-stable_linux.x86_64"
       - name: Install emulator and API 35 system image
         shell: bash
         run: |
@@ -77,6 +78,11 @@ jobs:
           image='system-images;android-35;google_apis;x86_64'
           sdkmanager --install emulator "$image"
           printf 'no\n' | avdmanager create avd --force --name frontline-smoke --path "$ANDROID_AVD_HOME/frontline-smoke.avd" --package "$image"
+          # This throwaway app needs much less than the default 6 GiB userdata disk.
+          cfg="$ANDROID_AVD_HOME/frontline-smoke.avd/config.ini"
+          sed -i '/^disk.dataPartition.size=/d' "$cfg"
+          printf 'disk.dataPartition.size=2048M\n' >> "$cfg"
+          df -h "$ANDROID_AVD_HOME"
           ls -la "$ANDROID_AVD_HOME"
           "$ANDROID_HOME/emulator/emulator" -list-avds | tee "$RUNNER_TEMP/avds.txt"
           grep -Fx frontline-smoke "$RUNNER_TEMP/avds.txt"
@@ -111,7 +117,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/smoke"
-          "$ANDROID_HOME/emulator/emulator" -avd frontline-smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on >"$RUNNER_TEMP/smoke/emulator.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd frontline-smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -partition-size 2048 -accel on >"$RUNNER_TEMP/smoke/emulator.log" 2>&1 &
           emu=$!
           trap 'adb emu kill >/dev/null 2>&1 || true; kill "$emu" 2>/dev/null || true' EXIT
           if ! timeout 90 adb wait-for-device; then
