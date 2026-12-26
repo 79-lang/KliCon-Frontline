@@ -141,9 +141,27 @@ jobs:
           pkg=com.klicon.frontline.emulatorsmoke
           adb logcat -c
           adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
-          sleep 12
-          adb shell pidof "$pkg" | tee "$RUNNER_TEMP/smoke/pid.txt"
-          test -s "$RUNNER_TEMP/smoke/pid.txt"
+          # A freshly booted emulator can take longer than 12 seconds to launch Godot.
+          started=false
+          for i in $(seq 1 12); do
+            sleep 5
+            if adb shell pidof "$pkg" > "$RUNNER_TEMP/smoke/pid.txt" && test -s "$RUNNER_TEMP/smoke/pid.txt"; then
+              started=true
+              break
+            fi
+            if [ "$i" = 4 ]; then
+              adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 || true
+            fi
+          done
+          if [ "$started" != true ]; then
+            adb logcat -d -v threadtime > "$RUNNER_TEMP/smoke/logcat.txt"
+            adb shell dumpsys activity activities > "$RUNNER_TEMP/smoke/activity.txt"
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/launch-failure.png"
+            echo "FAIL: app process not started before timeout"
+            exit 1
+          fi
+          sleep 8
+          cat "$RUNNER_TEMP/smoke/pid.txt"
           # Dismiss the OS's normal first-run fullscreen education prompt, if visible.
           for i in 1 2 3; do
             if timeout 15 adb shell uiautomator dump /sdcard/frontline-window.xml >/dev/null 2>&1; then
