@@ -1,6 +1,6 @@
 > **Nightly v0.2 — experimental Android branch.** The stable v0.1.5 README below is retained for comparison; its descriptions of reset, class rail, and upgrade layout are superseded in this branch.
 >
-> **Last verified gameplay build (26 Dec 2026, 04:02 Yerevan):** [download NIGHTLY APK ZIP](https://github.com/79-lang/KliCon-Frontline/actions/runs/51867966101/artifacts/17880925617), commit `6403e2c7cf073d2488042095598a40b818a0d665`. Eleven regression suites passed (including 960 seeded campaign battles and a complete real-outcome campaign), eleven rendered 405×720 captures succeeded, and APK signature verified. A physical Android test is still needed.
+> **Last verified gameplay build (26 Dec 2026, 04:33 Yerevan):** [download NIGHTLY APK ZIP](https://github.com/79-lang/KliCon-Frontline/actions/runs/51871336798/artifacts/17882020697), commit `cda10f108abdb3aecc11ac600e33f1b5dd7c17ae`. Eleven regression suites passed (including 960 seeded campaign battles and a complete real-outcome campaign), 22 graphical captures succeeded, and APK signature and version (0.2.0-nightly / code 7) verified. A physical Android test is still needed.
 >
 > - Upgrades now shows six horizontal class rows, icons, level segments, coin total and locked states on a single screen. Prices continue to be preliminary.
 > - Frontline uses a bottom-up two-column layout and only shows playable classes; the reset button has been removed; existing placement and drag-to-remove still work.
@@ -24,7 +24,9 @@
 >
 > - The full 12-wave progression was run through actual Godot battle results, touch input, confirmed purchases and file reloads, not injected fake victories: one initial deliberate loss, 12 first clears, one repeat victory; 14 battles total. Final wallet 99 coins, infantry III, HQ II, four deployed squads, all 12 waves saved after relaunch. That is one deterministic tested route, not a guarantee of any individual player's outcomes. Results now explain how to recover from a loss and can offer an already affordable upgrade without changing rewards or combat stats.
 >
-> **Next:** render and inspect the UI at a taller modern phone aspect ratio, exercise safe-area/input handling, and prepare the mobile acceptance checklist. Preserve the verified playable loop.
+> - [22 graphical captures in two resolutions](https://github.com/79-lang/KliCon-Frontline/actions/runs/51871336798/artifacts/17882085535) at 405×720 and 360×800, with real touch-event navigation. Both retain the 1080×1920 design and keep controls inside the screen; the taller aspect ratio intentionally has upper/lower margins rather than stretching the board. Art preview, purchase confirmation, results and bottom navigation were visually inspected. Android safe-area conversion is bounded to the viewport and checked in a seventh layout, including invalid area fallbacks. The installed package reports version 0.2.0-nightly / 7, separate from the baseline app. No physical Android or emulator execution is claimed.
+>
+> **Next:** strengthen the build handoff and install evidence (APK verification, mobile acceptance checklist and a clean source snapshot link). Consider a targeted visual improvement only if it doesn't compromise the tested vertical slice or replace unapproved art.
 
 # KliCon Frontline · 0.1.5 · Animated Combat & Army Management
 
