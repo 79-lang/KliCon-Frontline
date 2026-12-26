@@ -136,6 +136,10 @@ jobs:
           adb shell wm size 720x1600
           adb shell wm density 320
           adb shell input keyevent 82
+          # The fresh test emulator can raise its unrelated Google setup ANR.
+          # Stop only that known setup process in the disposable VM, never the game.
+          adb shell am force-stop com.google.android.googlesdksetup || true
+          sleep 4
           adb install build/frontline-smoke.apk | tee "$RUNNER_TEMP/smoke/install.txt"
           grep -Fx Success "$RUNNER_TEMP/smoke/install.txt"
           pkg=com.klicon.frontline.v03emulatorsmoke
@@ -162,26 +166,39 @@ jobs:
           fi
           sleep 8
           cat "$RUNNER_TEMP/smoke/pid.txt"
-          # Dismiss the OS's normal first-run fullscreen education prompt, if visible.
-          for i in 1 2 3; do
+          # Handle only known system overlays in the throwaway emulator.
+          for i in $(seq 1 8); do
             if timeout 15 adb shell uiautomator dump /sdcard/frontline-window.xml >/dev/null 2>&1 && adb shell cat /sdcard/frontline-window.xml > "$RUNNER_TEMP/smoke/window.xml" 2>/dev/null && test -s "$RUNNER_TEMP/smoke/window.xml"; then
-              coords=$(python -c 'import sys,re,xml.etree.ElementTree as E; r=E.parse(sys.argv[1]); n=next((n for n in r.iter("node") if n.attrib.get("text","").lower()=="got it"),None); b=list(map(int,re.findall(r"\d+",n.attrib["bounds"]))) if n is not None else []; print((b[0]+b[2])//2,(b[1]+b[3])//2) if len(b)==4 else None' "$RUNNER_TEMP/smoke/window.xml")
+              coords=$(python -c 'import sys,re,xml.etree.ElementTree as E; r=E.parse(sys.argv[1]); ns=list(r.iter("node")); known=any("googlesdksetup" in n.attrib.get("text","") for n in ns); target="close app" if known else "got it"; n=next((n for n in ns if n.attrib.get("text","").lower()==target),None); b=list(map(int,re.findall(r"\d+",n.attrib["bounds"]))) if n is not None else []; print((b[0]+b[2])//2,(b[1]+b[3])//2) if len(b)==4 else None' "$RUNNER_TEMP/smoke/window.xml" || true)
               if [ -n "$coords" ]; then
                 adb shell input tap $coords
-                echo "Dismissed full-screen education prompt"
+                echo "Dismissed known emulator system overlay"
+              elif adb shell dumpsys window | grep -F 'mCurrentFocus' | grep -F "$pkg"; then
                 break
               fi
             fi
-            sleep 2
+            sleep 3
           done
-          sleep 3
+          sleep 8
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/00-welcome.png"
           adb shell input tap 503 1040
           sleep 2
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/00-coins-tutorial.png"
-          adb shell input tap 200 1040
-          sleep 2
-          adb shell run-as "$pkg" cat files/frontline.json.tutorial-v1 | tee "$RUNNER_TEMP/smoke/tutorial-marker.txt"
+          tutorial_done=false
+          for attempt in 1 2 3 4; do
+            adb shell input tap 200 1040
+            sleep 3
+            if adb shell run-as "$pkg" cat files/frontline.json.tutorial-v1 > "$RUNNER_TEMP/smoke/tutorial-marker.txt" 2>/dev/null && grep -Fx 1 "$RUNNER_TEMP/smoke/tutorial-marker.txt"; then
+              tutorial_done=true
+              break
+            fi
+          done
+          if [ "$tutorial_done" != true ]; then
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/tutorial-failure.png"
+            adb logcat -d -v threadtime > "$RUNNER_TEMP/smoke/logcat.txt"
+            echo "FAIL: actual UI did not complete tutorial"
+            exit 1
+          fi
           adb shell input tap 669 200
           sleep 2
           adb shell input tap 503 676
