@@ -3,8 +3,8 @@ const ORDER=preload("../data/army.json")
 static var ICONS=preload("art_catalog.gd").icons()
 const NAMES=["Пехота","Танки","БТР","Артиллерия","Вертолёты","Самолёты"]
 
-static func slot(i):
-	return Rect2(9+(i%2)*124,1312-floori(i/2.0)*130,120,120)
+static func slot(i,offset=0.0):
+	return Rect2(9+(i%2)*124,1312+offset-floori(i/2.0)*130,120,120)
 
 static func visible_class(c,i):
 	var id=ORDER.data.order[i]
@@ -24,7 +24,7 @@ static func draw(c):
 		if not visible_class(c,i):
 			continue
 		var id=ORDER.data.order[i]
-		var p=slot(i).get_center()
+		var p=c.slot(i).get_center()
 		var mode=state(c,i)
 		var locked=mode=="Locked"
 		var disabled=mode=="Unavailable"

@@ -38,7 +38,7 @@ func run():
 	assert(ui.held and ui.remove_alpha>0 and ui.remove_alpha<1)
 	ui._physics_process(0.07)
 	assert(ui.remove_alpha==1)
-	ui.touch(0,false,Vector2(110,1190))
+	ui.touch(0,false,ui.REMOVE_ZONE.get_center())
 	ui._physics_process(0.14)
 	assert(ui.remove_alpha==0 and ui.team.size()==2)
 	var removed=ui.team.duplicate(true)
@@ -68,7 +68,7 @@ func run():
 		var s=ui.team[0]
 		ui.touch(0,true,ui.point(s.col+0.5,s.row+0.5))
 		ui.pressed-=200
-		ui.touch(0,false,Vector2(110,1190))
+		ui.touch(0,false,ui.REMOVE_ZONE.get_center())
 	ui.free()
 	ui=open_game()
 	assert(ui.team.is_empty())

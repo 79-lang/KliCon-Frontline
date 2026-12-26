@@ -81,7 +81,7 @@ func run():
 	assert(ui.team.size()==3)
 	ui.touch(0,true,p)
 	ui.pressed-=200
-	ui.touch(0,false,Vector2(123,1188))
+	ui.touch(0,false,ui.REMOVE_ZONE.get_center())
 	assert(ui.team.size()==2)
 	ui.touch(0,true,ui.slot(0).get_center())
 	ui.touch(0,false,p)

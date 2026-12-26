@@ -90,7 +90,7 @@ func draw(c):
 	var lang=language(c)
 	var page=PAGES[stage][lang]
 	# Dim background without intercepting drawing; input is isolated in Main.
-	c.draw_rect(Rect2(0,0,1080,1920),Color("01091485"))
+	c.draw_rect(c.modal_backdrop(),Color("01091485"))
 	var focus=Rect2()
 	match stage:
 		1: focus=Rect2(190,8,322,108)

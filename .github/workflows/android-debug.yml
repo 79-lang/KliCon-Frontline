@@ -51,7 +51,7 @@ jobs:
           # Godot 4.8 requires the Android texture import target even in Compatibility mode.
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' project.godot
           godot --headless --import
-          for test in check views base living army red_se hq progress_loop campaign deployment_save campaign_e2e vehicles campaign_layouts onboarding localization; do
+          for test in check views base living army red_se hq progress_loop campaign deployment_save campaign_e2e vehicles campaign_layouts onboarding localization vehicle_growth; do
             timeout 60 godot --headless -s tests/$test.gd | tee "$RUNNER_TEMP/$test.log"
             grep -q '^PASS' "$RUNNER_TEMP/$test.log"
           done
@@ -70,7 +70,7 @@ jobs:
             mkdir -p "$RUNNER_TEMP/screenshots/$resolution"
             cp "$XDG_DATA_HOME/godot/app_userdata/KliCon Frontline/captures/"*.png "$RUNNER_TEMP/screenshots/$resolution/"
           done
-          test "$(find "$RUNNER_TEMP/screenshots" -name '*.png' | wc -l)" -ge 22
+          test "$(find "$RUNNER_TEMP/screenshots" -name '*.png' | wc -l)" -eq 44
       - uses: actions/upload-artifact@v4
         with:
           name: Frontline-v03-screenshots

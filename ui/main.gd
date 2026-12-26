@@ -36,12 +36,14 @@ const RED=Color("ff9079")
 const GREEN=Color("126653")
 const GRID=Vector2(266,220)
 const CELL=174
-const SETUP_GRID=Vector2(310,220)
-const SETUP_CELL=152
-const REMOVE_ZONE=Rect2(0,828,266,608)
+var SETUP_GRID=Vector2(310,220)
+var SETUP_CELL=152.0
+var REMOVE_ZONE=Rect2(0,828,266,608)
+var setup_growth=0.0
+var setup_nav_shift=0.0
 const REMOVE_FADE_SECONDS=0.14
 const BACK=Rect2(36,32,132,100)
-const FIGHT=Rect2(48,1582,984,128)
+var FIGHT=Rect2(48,1582,984,128)
 const AGAIN=Rect2(180,1120,720,120)
 const NEXT=Rect2(180,970,720,120)
 const HOME=Rect2(180,1270,720,110)
@@ -102,7 +104,27 @@ func fit_box(box):
 	var k=minf(box.size.x/1080,box.size.y/1920)
 	scale=Vector2.ONE*k
 	position=box.get_center()-Vector2(540,960)*k
+	# The original 9:16 canvas is centred, but tall safe areas offer extra space below it.
+	# Spend up to 176 local pixels on eight larger cells; use the safe bottom for navigation.
+	setup_nav_shift=floorf(maxf(0.0,(box.end.y-position.y)/maxf(k,0.001)-1920.0))
+	setup_growth=minf(176.0,setup_nav_shift)
+	SETUP_CELL=152.0+setup_growth/8.0
+	SETUP_GRID=Vector2(310.0-setup_growth/4.0,220.0)
+	REMOVE_ZONE=Rect2(0,828+setup_growth/2,266,608+setup_growth/2)
+	FIGHT=Rect2(48,1582+setup_growth,984,128)
+	if pointer!=-1:
+		cancel_drag()
 	queue_redraw()
+
+func nav_offset():
+	return setup_nav_shift if screen=="deploy" else 0.0
+
+func nav_rect():
+	return Rect2(Nav.BAR.position+Vector2(0,nav_offset()),Nav.BAR.size)
+
+func modal_backdrop():
+	# Dialogs stay on the original canvas; the backdrop also covers the moved nav.
+	return Rect2(0,0,1080,1920+nav_offset())
 
 func clear_view():
 	if is_instance_valid(view):
@@ -232,7 +254,7 @@ func stats():
 	return [team.size(),capacity(),Form.cost(team,r),capacity()-team.size()]
 
 func slot(i):
-	return Rail.slot(i)
+	return Rail.slot(i,setup_growth if screen=="deploy" else 0.0)
 
 func cell(p):
 	var q=(p-SETUP_GRID)/SETUP_CELL
@@ -253,7 +275,7 @@ func touch(id,down,p):
 		finger=p
 		if modal!="" or onboarding.active:
 			return
-		focus_key=Nav.hit(p) if screen in ["base","upgrades","development","deploy"] else ""
+		focus_key=Nav.hit(p,nav_offset()) if screen in ["base","upgrades","development","deploy"] else ""
 		if screen=="base" and focus_key=="":
 			focus_key=Map.hit(p)
 		if screen=="deploy":
@@ -343,7 +365,7 @@ func click(p):
 		queue_redraw()
 		return
 	if screen in ["base","upgrades","development","deploy"]:
-		var action=Nav.hit(p)
+		var action=Nav.hit(p,nav_offset())
 		if action!="":
 			hint=""
 			if action=="Upgrades":
@@ -436,7 +458,7 @@ func lock(p):
 
 func group(pos,level,side,key="infantry"):
 	if key!="infantry":
-		VehicleActor.draw_unit(self,pos,key,side,1.0)
+		VehicleActor.draw_unit(self,pos,key,side,1.0,level)
 		return
 	var n=r.classes.infantry[str(level)].offsets.size()
 	var tex=View.Actor.BANKS[side].get_frame_texture("Idle",0)
@@ -470,7 +492,7 @@ func _draw():
 		if screen=="result" and celebration<=0:
 			draw_result()
 	if screen in ["base","upgrades","development","deploy"]:
-		Nav.draw_bar(self,{"base":"Base","upgrades":"Upgrades","development":"Development","deploy":"Frontline"}[screen],focus_key)
+		Nav.draw_bar(self,{"base":"Base","upgrades":"Upgrades","development":"Development","deploy":"Frontline"}[screen],focus_key,nav_offset())
 	if modal=="wave_picker":
 		Waves.draw_dialog(self)
 	elif modal=="Settings":
@@ -546,10 +568,10 @@ func draw_setup():
 		draw_rect(REMOVE_ZONE,backing)
 		var tint=Color.WHITE if removing else Color("c8c8c8")
 		tint.a=remove_alpha
-		var zone=Rect2(12,828,238,608)
+		var zone=Rect2(12,REMOVE_ZONE.position.y,238,REMOVE_ZONE.size.y)
 		draw_texture_rect(preload("res://art/living/deployment/RemoveZone.png"),zone,false,tint)
-		label(12,1120,238,"СНЯТЬ",42,Color(WHITE,remove_alpha))
-		label(12,1170,238,"Сюда",30,Color(WHITE,remove_alpha))
+		label(12,REMOVE_ZONE.get_center().y-12,238,"СНЯТЬ",42,Color(WHITE,remove_alpha))
+		label(12,REMOVE_ZONE.get_center().y+38,238,"Сюда",30,Color(WHITE,remove_alpha))
 		draw_rect(zone,Color(RED if removing else GOLD,remove_alpha),false,6)
 	var counts=stats()
 	var infantry_count=0
@@ -559,21 +581,21 @@ func draw_setup():
 			infantry_count+=r.classes.infantry[str(squad.level)].offsets.size()
 		else:
 			vehicle_count+=1
-	strip(1450,290)
+	strip(1450+setup_growth,nav_rect().position.y-1450-setup_growth)
 	var note=hint
 	if held and Rect2i(0,0,4,8).has_point(cell(finger)):
 		note=issue(cell(finger))
 	if note!="":
 		panel(Rect2(185,152,850,64),Color("401e29"),RED)
 		label(185,198,850,note,34,RED)
-	label(36,1488,1008,deployment_help(),30,BLUE)
+	label(36,1488+setup_growth,1008,deployment_help(),30,BLUE)
 	for i in 3:
-		label(i*360,1542,360,["Отряды: %d/%d"%[counts[0],counts[1]],("Бойцы: %d" % infantry_count if vehicle_count==0 else "Пехота %d • Техника %d"%[infantry_count,vehicle_count]),"Свободно: %d"%counts[3]][i],42)
+		label(i*360,1542+setup_growth,360,["Отряды: %d/%d"%[counts[0],counts[1]],("Бойцы: %d" % infantry_count if vehicle_count==0 else "Пехота %d • Техника %d"%[infantry_count,vehicle_count]),"Свободно: %d"%counts[3]][i],42)
 	if team.is_empty():
 		tile(FIGHT,"РАЗМЕСТИ ОТРЯД",false,false,47)
 	else:
 		draw_texture_rect(preload("res://art/living/deployment/GoldAction.png"),FIGHT,false)
-		label(48,1668,984,"В БОЙ",58,INK)
+		label(48,1668+setup_growth,984,"В БОЙ",58,INK)
 	if held and drag and (source>=0 or finger.distance_to(origin)>=15):
 		group(finger-Vector2(0,108),drag,0,drag_class)
 
