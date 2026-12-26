@@ -141,7 +141,8 @@ static func draw_logistics_badge(c,area,key):
 	var logistics=c.progress.logistics
 	var unlocked=key!="Garage" or logistics.has_vehicles(c.progress)
 	var amount=logistics.supplies if key=="Warehouse" else logistics.vehicle_readiness
-	var color=Color("86949d") if not unlocked else (c.BLUE if amount==100 else c.GOLD)
+	var maximum=logistics.supply_capacity() if key=="Warehouse" else 100
+	var color=Color("86949d") if not unlocked else (c.BLUE if amount==maximum else c.GOLD)
 	c.draw_circle(p,45,Color("0b172a"))
 	c.draw_arc(p,45,0,TAU,40,c.WHITE,4,true)
 	var box=Rect2(p-Vector2(28,28),Vector2(56,56))
@@ -154,14 +155,29 @@ static func draw_logistics_badge(c,area,key):
 		c.draw_circle(box.position+Vector2(43,11),9,color)
 	var badge=Rect2(p+Vector2(-85,47),Vector2(170,39))
 	c.draw_rect(badge,Color("0b172a"))
-	var text="%d%%"%amount if unlocked else ("VEHICLE" if c.locale.language=="en" else "ТЕХНИКА")
+	var text=("%d/%d"%[amount,maximum] if key=="Warehouse" else "%d%%"%amount) if unlocked else ("VEHICLE" if c.locale.language=="en" else "ТЕХНИКА")
 	c.label(badge.position.x,badge.end.y-8,badge.size.x,text,25,color)
+
+static func draw_logistics_growth(c):
+	var l=c.progress.logistics
+	# Small original storage crates and workshop awning details.
+	if l.warehouse_level>=2:
+		for pos in [Vector2(740,1266),Vector2(776,1279)]:
+			var box=Rect2(pos,Vector2(35,30))
+			c.draw_rect(box,Color("ad8458"))
+			c.draw_rect(box,Color("493c31"),false,3)
+			c.draw_line(box.position+Vector2(5,3),box.end-Vector2(4,3),Color("594737"),4)
+	if l.garage_level>=2:
+		var box=Rect2(828,1448,45,36)
+		c.draw_rect(box,Color("7196a0"))
+		c.draw_rect(box,Color("394d50"),false,3)
+		c.draw_line(box.position+Vector2(22,3),box.end-Vector2(23,3),Color("c5d2ce"),3)
 
 static func draw_readiness(c):
 	var l=c.progress.logistics
 	c.panel(Rect2(25,291,610,108),Color("0b172aea"),Color("485d72"))
 	c.label(32,331,596,("Camp: %d/%d • Ready: %d" if c.locale.language=="en" else "Лагерь: %d/%d • Готовы: %d")%[l.personnel,l.personnel_capacity(c.progress.hq),l.ready_personnel()],33,c.WHITE)
-	c.label(32,375,596,("Field: %d personnel • Supply: %d%%" if c.locale.language=="en" else "На поле: %d чел. • Запасы: %d%%")%[l.squad_personnel(c.team,c.r),l.supplies],29,c.BLUE)
+	c.label(32,375,596,("Field: %d personnel • Supply: %d/%d" if c.locale.language=="en" else "На поле: %d чел. • Запасы: %d/%d")%[l.squad_personnel(c.team,c.r),l.supplies,l.supply_capacity()],29,c.BLUE)
 
 static func draw_base(c,key):
 	c.draw_texture_rect(BACKGROUND,Rect2(0,0,1080,1920),false)
@@ -171,6 +187,7 @@ static func draw_base(c,key):
 	c.draw_texture_rect_region(HUD,region,region)
 	draw_hq_badge(c)
 	draw_medical_growth(c,c.progress.medical)
+	draw_logistics_growth(c)
 	draw_medical_badge(c)
 	draw_logistics_badge(c,WAREHOUSE_AREA,"Warehouse")
 	draw_logistics_badge(c,GARAGE_AREA,"Garage")

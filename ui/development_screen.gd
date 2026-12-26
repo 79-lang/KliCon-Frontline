@@ -41,8 +41,8 @@ static func draw_screen(c):
 	for card in [WAREHOUSE_CARD,GARAGE_CARD]:
 		c.panel(card,Color("09182b"),Color("435e78"))
 		var warehouse=card==WAREHOUSE_CARD
-		c.label(card.position.x,card.position.y+65,card.size.x,("WAREHOUSE" if c.locale.language=="en" else "СКЛАД") if warehouse else ("GARAGE" if c.locale.language=="en" else "ГАРАЖ"),37,c.GOLD)
-		c.label(card.position.x,card.position.y+122,card.size.x,"%d%% ›"%(l.supplies if warehouse else l.vehicle_readiness) if warehouse or l.has_vehicles(c.progress) else ("VEHICLE REQUIRED ›" if c.locale.language=="en" else "НУЖНА ТЕХНИКА ›"),31,c.BLUE)
+		c.label(card.position.x,card.position.y+65,card.size.x,("WAREHOUSE %d" if c.locale.language=="en" else "СКЛАД %d")%l.warehouse_level if warehouse else ("GARAGE %d" if c.locale.language=="en" else "ГАРАЖ %d")%l.garage_level,37,c.GOLD)
+		c.label(card.position.x,card.position.y+122,card.size.x,("%d/%d ›"%[l.supplies,l.supply_capacity()] if warehouse else "%d%% ›"%l.vehicle_readiness) if warehouse or l.has_vehicles(c.progress) else ("VEHICLE REQUIRED ›" if c.locale.language=="en" else "НУЖНА ТЕХНИКА ›"),31,c.BLUE)
 	c.panel(Rect2(48,538,984,630),Color("0d2037"),Color("435e78"))
 	c.label(48,600,984,"ШТАБ • УРОВЕНЬ %d"%c.progress.hq,58,c.GOLD)
 	c.label(48,662,984,"Доступно отрядов: %d"%c.capacity(),48,c.WHITE)

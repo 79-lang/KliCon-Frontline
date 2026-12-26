@@ -6,9 +6,16 @@ var personnel=30 # Includes wounded personnel.
 var wounded=0
 var supplies=100
 var vehicle_readiness=100
+var warehouse_level=1
+var garage_level=1
+const WAREHOUSE_WAVE=8
+const GARAGE_WAVE=12
 
 static func personnel_capacity(hq):
 	return 30+10*maxi(0,int(hq)-1)
+
+func supply_capacity():
+	return MAX_READINESS+25*(warehouse_level-1)
 
 func ready_personnel():
 	return personnel-wounded
@@ -38,20 +45,30 @@ static func integer(n,lo,hi):
 	return typeof(n) in [TYPE_INT,TYPE_FLOAT] and is_finite(float(n)) and n==floorf(float(n)) and n>=lo and n<=hi
 
 func snapshot():
-	return {"personnel":personnel,"wounded":wounded,"supplies":supplies,"vehicle_readiness":vehicle_readiness}
+	return {"personnel":personnel,"wounded":wounded,"supplies":supplies,"vehicle_readiness":vehicle_readiness,"warehouse_level":warehouse_level,"garage_level":garage_level}
 
 func restore(value,hq):
-	if not value is Dictionary or value.size()!=4 or not integer(value.get("personnel"),0,personnel_capacity(hq)):
+	if not value is Dictionary or value.size() not in [4,6] or not integer(value.get("personnel"),0,personnel_capacity(hq)):
 		return false
-	if not integer(value.get("wounded"),0,value.personnel) or not integer(value.get("supplies"),0,MAX_READINESS) or not integer(value.get("vehicle_readiness"),0,MAX_READINESS):
+	var wl=value.get("warehouse_level",1)
+	var gl=value.get("garage_level",1)
+	if value.size()==6 and (not value.has("warehouse_level") or not value.has("garage_level")):
+		return false
+	if not integer(wl,1,2) or not integer(gl,1,2):
+		return false
+	if not integer(value.get("wounded"),0,value.personnel) or not integer(value.get("supplies"),0,MAX_READINESS+25*(int(wl)-1)) or not integer(value.get("vehicle_readiness"),0,MAX_READINESS):
 		return false
 	personnel=int(value.personnel)
 	wounded=int(value.wounded)
 	supplies=int(value.supplies)
 	vehicle_readiness=int(value.vehicle_readiness)
+	warehouse_level=int(wl)
+	garage_level=int(gl)
 	return true
 
 func reset(hq):
+	warehouse_level=1
+	garage_level=1
 	personnel=personnel_capacity(hq)
 	wounded=0
 	supplies=MAX_READINESS
@@ -86,7 +103,7 @@ func apply_battle(sim,team,r,side):
 	var used=mini(25,3+ceili(float(sim.spent[side])*0.5))
 	supplies=maxi(0,supplies-used)
 	if vehicles>0:
-		vehicle_readiness=maxi(0,vehicle_readiness-ceili(40.0*damage/vehicles))
+		vehicle_readiness=maxi(0,vehicle_readiness-ceili((40.0 if garage_level==1 else 30.0)*damage/vehicles))
 
 # Service actions are always free. Paid HQ/medical upgrades are separate;
 # players never pay mandatory resources to replay or to escape a depleted camp.
@@ -94,7 +111,7 @@ func quote(profile,facility):
 	match facility:
 		"Headquarters": return {"amount":personnel_capacity(profile.hq)-personnel,"available":true}
 		"Medical": return {"amount":wounded,"available":true}
-		"Warehouse": return {"amount":MAX_READINESS-supplies,"available":true}
+		"Warehouse": return {"amount":supply_capacity()-supplies,"available":true}
 		"Garage": return {"amount":MAX_READINESS-vehicle_readiness,"available":has_vehicles(profile)}
 	return {"amount":0,"available":false}
 
@@ -106,10 +123,40 @@ func perform(profile,facility):
 	match facility:
 		"Headquarters": personnel=personnel_capacity(profile.hq)
 		"Medical": wounded=0
-		"Warehouse": supplies=MAX_READINESS
+		"Warehouse": supplies=supply_capacity()
 		"Garage": vehicle_readiness=MAX_READINESS
 	if not profile.save():
 		restore(old,profile.hq)
+		return false
+	return true
+
+func upgrade_quote(profile,key):
+	var warehouse=key=="warehouse"
+	if key not in ["warehouse","garage"]:
+		return {}
+	var old=warehouse_level if warehouse else garage_level
+	if old>=2:
+		return {}
+	var after=WAREHOUSE_WAVE if warehouse else GARAGE_WAVE
+	var cost=25 if warehouse else 35
+	return {"level":2,"cost":cost,"wave":after,"hq":2,
+		"eligible":profile.hq>=2 and profile.cleared>=after and (warehouse or has_vehicles(profile)),
+		"affordable":profile.coins>=cost}
+
+func purchase_upgrade(profile,key):
+	var offer=upgrade_quote(profile,key)
+	if not profile.writable or offer.is_empty() or not offer.eligible or not offer.affordable:
+		return false
+	var old=snapshot()
+	var prior=profile.coins
+	if key=="warehouse":
+		warehouse_level=2
+	else:
+		garage_level=2
+	profile.coins-=offer.cost
+	if not profile.save():
+		restore(old,profile.hq)
+		profile.coins=prior
 		return false
 	return true
 

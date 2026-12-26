@@ -654,7 +654,7 @@ func draw_setup():
 		panel(Rect2(185,152,850,64),Color("401e29"),RED)
 		label(185,198,850,note,34,RED)
 	var reserve=progress.logistics.squad_personnel(team,r)
-	var readiness=("На поле %d чел. • Запасы %d%%" if locale.language=="ru" else "Field %d personnel • Supplies %d%%")%[reserve,progress.logistics.supplies]
+	var readiness=("На поле %d чел. • Запасы %d/%d" if locale.language=="ru" else "Field %d personnel • Supplies %d/%d")%[reserve,progress.logistics.supplies,progress.logistics.supply_capacity()]
 	if not team.is_empty() and not progress.logistics.can_deploy(team,r,progress.hq):
 		readiness=("На поле %d чел. • Бесплатная подготовка" if locale.language=="ru" else "Field %d personnel • Free preparation")%reserve
 	label(36,1488+setup_growth,1008,readiness if not team.is_empty() else deployment_help(),30,BLUE)

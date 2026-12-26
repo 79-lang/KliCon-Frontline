@@ -93,6 +93,54 @@ func run():
 	l.reset(1)
 	l.apply_battle(mock,[transport],c.r,0)
 	assert(l.personnel==29 and l.wounded==2 and l.vehicle_readiness==60 and l.supplies==95)
+	# Both paid facility upgrades require HQ II and campaign progress.
+	c.clear_view()
+	c.screen="base"
+	c.modal=""
+	p.coins=100
+	p.cleared=12
+	assert(not l.upgrade_quote(p,"warehouse").eligible)
+	assert(not l.purchase_upgrade(p,"warehouse"))
+	assert(c.debug_hq(2))
+	p.cleared=7
+	assert(not l.upgrade_quote(p,"warehouse").eligible)
+	p.cleared=8
+	assert(l.upgrade_quote(p,"warehouse").eligible)
+	c.click(c.Map.WAREHOUSE_AREA[1].get_center())
+	c.click(c.Info.HQ_ACTION.get_center())
+	assert(c.modal=="purchase_warehouse")
+	c.click(c.Purchase.CANCEL.get_center())
+	assert(l.warehouse_level==1 and p.coins==100)
+	c.click(c.Map.WAREHOUSE_AREA[1].get_center())
+	c.click(c.Info.HQ_ACTION.get_center())
+	c.click(c.Purchase.CONFIRM.get_center())
+	assert(l.warehouse_level==2 and l.supply_capacity()==125 and p.coins==75)
+	c.click(c.Map.WAREHOUSE_AREA[1].get_center())
+	c.click(c.Info.SERVICE_ACTION.get_center())
+	assert(l.supplies==125 and p.coins==75)
+	c.click(c.Info.CLOSE.get_center())
+	assert(not l.upgrade_quote(p,"garage").eligible)
+	p.cleared=12
+	c.click(c.Map.GARAGE_AREA[1].get_center())
+	c.click(c.Info.HQ_ACTION.get_center())
+	assert(c.modal=="purchase_garage")
+	c.click(c.Purchase.CONFIRM.get_center())
+	assert(l.garage_level==2 and p.coins==40)
+	l.vehicle_readiness=100
+	l.apply_battle(mock,[transport],c.r,0)
+	assert(l.vehicle_readiness==70)
+	assert(l.upgrade_quote(p,"garage").is_empty())
+	# Both upgraded fields survive a reload and transfer. Earlier four-key
+	# snapshots still decode to basic facility levels.
+	assert(p.save())
+	restored.restore(c.r)
+	assert(restored.logistics.snapshot()==l.snapshot())
+	code=c.SaveTransfer.payload(c)
+	assert(c.SaveTransfer.decode(c,JSON.stringify(code)).logistics.garage_level==2)
+	code.logistics.erase("garage_level")
+	code.logistics.erase("warehouse_level")
+	code.logistics.supplies=100
+	assert(c.SaveTransfer.decode(c,JSON.stringify(code)).logistics.warehouse_level==1)
 	c.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
 	print("PASS actual logistics services, 30-person camp/3 slots, battle persistence, zero-coin emergency, legacy transfer, invalid save and rollback")
