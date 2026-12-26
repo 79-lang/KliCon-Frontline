@@ -149,6 +149,7 @@ func deploy(i):
 	screen="deploy"
 	sim=null
 	hint="Расстановка восстановлена по умолчанию" if progress.recovered_deployment else ""
+	onboarding.maybe_start(self,"deploy")
 	queue_redraw()
 
 func campaign_foes(i):
@@ -400,6 +401,7 @@ func click(p):
 					deploy(mini(progress.cleared,r.waves.size()-1))
 			else:
 				modal=action
+			onboarding.maybe_start(self,screen)
 			queue_redraw()
 			return
 	match screen:
@@ -412,6 +414,8 @@ func click(p):
 				screen="upgrades"
 		"base":
 			modal=Map.hit(p)
+			if modal=="Headquarters":
+				onboarding.maybe_start(self,"facility")
 			queue_redraw()
 		"deploy":
 			if BACK.has_point(p):
@@ -427,6 +431,7 @@ func click(p):
 				clear_view()
 				screen=invest.screen
 				hint=""
+				onboarding.maybe_start(self,screen)
 				queue_redraw()
 			elif AGAIN.has_point(p):
 				deploy(wave)
