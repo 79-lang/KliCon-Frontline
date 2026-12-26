@@ -4,7 +4,7 @@ const Form=preload("../combat/formation.gd")
 const Rules=preload("../data/rules.json")
 
 func _initialize():
-	var r=Rules.data
+	var r=preload("../combat/vehicle_rules.gd").merge(Rules.data)
 	var previous=[]
 	assert(Campaign.CampaignData.data.waves.size()==r.waves.size())
 	for i in r.waves.size():
@@ -12,15 +12,22 @@ func _initialize():
 		var foes=Campaign.enemies(r,i)
 		assert(Form.valid(foes,1,r))
 		assert(foes==Campaign.enemies(r,i)) # not rerolled when replaying
-		assert(Form.cost(foes,r)==Form.cost(expected,r))
+		if i<12:
+			assert(Form.cost(foes,r)==Form.cost(expected,r))
+		else:
+			assert(foes.size()>=4 and foes.any(func(s):return s.class_id!="infantry"))
 		var cells=[]
 		for j in foes.size():
-			assert(foes[j].level==expected[j].level)
-			assert(foes[j].upgrades.body.hp==Campaign.health(i))
+			if i<12:
+				assert(foes[j].level==expected[j].level)
+			if foes[j].class_id=="infantry":
+				assert(foes[j].upgrades.body.hp==Campaign.health(i))
+			else:
+				assert(not foes[j].has("upgrades"))
 			assert(Campaign.health(i) in [80,100,110,120])
 			cells.append(Vector2i(foes[j].col,foes[j].row))
 		if i>0:
 			assert(cells!=previous)
 		previous=cells
-	print("PASS authored campaign layouts: deterministic, valid, distinct, visible tier HP, original 12 levels and squad counts")
+	print("PASS authored campaign layouts: deterministic, valid, distinct, visible tier HP, original 12 and mixed chapter 13–16")
 	quit()

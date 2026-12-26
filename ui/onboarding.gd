@@ -3,7 +3,7 @@ extends RefCounted
 const NEXT=Rect2(530,1260,450,120)
 const SKIP=Rect2(100,1260,400,120)
 const PAGES=[
-	{"ru":["Добро пожаловать!","Ты руководишь небольшим гарнизоном.","Начни с нескольких отрядов и развивай базу.","Здесь история начинается с первой волны."],"en":["Welcome!","You lead a small garrison.","Start with a few squads and develop your base.","Your story starts with the first wave."]},
+	{"ru":["Добро пожаловать!","Твой гарнизон охраняет дорогу через каньон.","Развивай базу и открой путь конвою.","Начни с первой волны."],"en":["Welcome!","Your garrison guards the canyon road.","Develop your base and open the convoy route.","Start with the first wave."]},
 	{"ru":["Монеты","Число рядом с золотым значком — баланс.","Победы над новыми волнами дают монеты.","На них можно улучшать войска и штаб."],"en":["Coins","The number next to the gold icon is your balance.","New wave victories earn coins.","Spend them to improve troops and headquarters."]},
 	{"ru":["Вместимость армии","Число рядом со шлемом — отряды / лимит.","Штаб определяет лимит отрядов,","а каждый отряд может включать несколько бойцов."],"en":["Army capacity","The helmet shows squads / capacity.","Headquarters sets your squad capacity.","A squad may contain several fighters."]},
 	{"ru":["Навигация","Нижняя панель ведёт в основные разделы.","Улучшения — войска; развитие — штаб.","Фронт открывает поле и волны."],"en":["Navigation","The bottom bar opens the main sections.","Upgrades improves troops; Development improves HQ.","Frontline opens the field and waves."]},

@@ -129,5 +129,8 @@ func run():
 		await snap("17_Vehicle_Battle")
 	else:
 		assert(false,"mixed vehicle battle ended before screenshot")
+	# Chapter II mixed opposing roster; visual only sandbox projection.
+	ui.deploy(15)
+	await snap("19_Mixed_Opponents")
 	print("PASS graphical captures")
 	quit()

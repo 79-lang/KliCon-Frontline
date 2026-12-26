@@ -184,6 +184,15 @@
     "НОВЫЙ КЛАСС: БТР • доступны на Frontline": "NEW CLASS: APC • available in Frontline",
     "Пехота # • Техника #": "Infantry # • Vehicles #",
     "Танки открываются после 4-й волны.": "Tanks unlock after wave 4.",
-    "Уровень I • доступен на Фронте": "Level I • available in Frontline"
+    "Уровень I • доступен на Фронте": "Level I • available in Frontline",
+    "ПЕХ. # HP/боец • ТАНК # HP/ед. • БТР # HP/ед.": "INF. # HP/fig. • TANK # HP/unit • APC # HP/unit",
+    "ПЕХ. # HP/боец • ТАНК # HP/ед.": "INF. # HP/fig. • TANK # HP/unit",
+    "ПЕХ. # HP/боец • БТР # HP/ед.": "INF. # HP/fig. • APC # HP/unit",
+    "ГЛАВА II • Конвой Союза у границы": "CHAPTER II • The Union convoy nears the border",
+    "КОНВОЙ СПАСЁН • Продолжение следует": "CONVOY SAVED • To be continued",
+    "ПЕХ. # HP/боец": "INF. # HP/fighter",
+    "ТАНК # HP/ед.": "TANK # HP/unit",
+    "БТР # HP/ед.": "APC # HP/unit",
+    "ТАНК # HP/ед. • БТР # HP/ед.": "TANK # HP/unit • APC # HP/unit"
   }
 }

@@ -82,7 +82,11 @@
       3,
       3,
       3
-    ]
+    ],
+    [],
+    [],
+    [],
+    []
   ],
   "first_reward": 10,
   "reward_wave_step": 1,

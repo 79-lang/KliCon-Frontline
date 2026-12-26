@@ -225,6 +225,128 @@
           6
         ]
       ]
+    },
+    {
+      "tier": "standard",
+      "units": [
+        {
+          "class_id": "infantry",
+          "level": 3,
+          "col": 0,
+          "row": 6
+        },
+        {
+          "class_id": "infantry",
+          "level": 3,
+          "col": 2,
+          "row": 5
+        },
+        {
+          "class_id": "infantry",
+          "level": 3,
+          "col": 3,
+          "row": 7
+        },
+        {
+          "class_id": "apc",
+          "level": 1,
+          "col": 1,
+          "row": 6
+        }
+      ]
+    },
+    {
+      "tier": "standard",
+      "units": [
+        {
+          "class_id": "infantry",
+          "level": 2,
+          "col": 0,
+          "row": 5
+        },
+        {
+          "class_id": "infantry",
+          "level": 3,
+          "col": 1,
+          "row": 7
+        },
+        {
+          "class_id": "infantry",
+          "level": 3,
+          "col": 3,
+          "row": 6
+        },
+        {
+          "class_id": "tanks",
+          "level": 1,
+          "col": 2,
+          "row": 5
+        }
+      ]
+    },
+    {
+      "tier": "elite",
+      "units": [
+        {
+          "class_id": "infantry",
+          "level": 3,
+          "col": 0,
+          "row": 7
+        },
+        {
+          "class_id": "infantry",
+          "level": 3,
+          "col": 3,
+          "row": 6
+        },
+        {
+          "class_id": "tanks",
+          "level": 1,
+          "col": 1,
+          "row": 5
+        },
+        {
+          "class_id": "apc",
+          "level": 1,
+          "col": 2,
+          "row": 7
+        }
+      ]
+    },
+    {
+      "tier": "reinforced",
+      "units": [
+        {
+          "class_id": "infantry",
+          "level": 2,
+          "col": 0,
+          "row": 6
+        },
+        {
+          "class_id": "infantry",
+          "level": 3,
+          "col": 1,
+          "row": 7
+        },
+        {
+          "class_id": "infantry",
+          "level": 2,
+          "col": 3,
+          "row": 5
+        },
+        {
+          "class_id": "tanks",
+          "level": 1,
+          "col": 2,
+          "row": 4
+        },
+        {
+          "class_id": "apc",
+          "level": 1,
+          "col": 3,
+          "row": 7
+        }
+      ]
     }
   ]
 }
