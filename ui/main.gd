@@ -204,6 +204,15 @@ func finished(result):
 	screen="result"
 	queue_redraw()
 
+var logistics_refresh_elapsed=0.0
+func _process(delta):
+	if screen=="battle" or modal=="save_transfer": return
+	logistics_refresh_elapsed+=delta
+	if logistics_refresh_elapsed<1.0: return
+	logistics_refresh_elapsed=fmod(logistics_refresh_elapsed,1.0)
+	if progress.refresh_logistics() or modal in ["Headquarters","Medical","Warehouse"]:
+		queue_redraw()
+
 func _physics_process(delta):
 	if screen=="battle":
 		var before=sim.tick

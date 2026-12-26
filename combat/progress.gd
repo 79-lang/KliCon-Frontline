@@ -38,8 +38,14 @@ var recovered_deployment=false
 func medical_available():
 	return cleared>=MEDICAL_UNLOCK
 
-func medical_bonus():
-	return medical*2
+func refresh_logistics(now=-1):
+	if not writable: return false
+	var old=logistics.snapshot()
+	if not logistics.recover(medical,hq,now): return false
+	if not save():
+		logistics.restore(old,hq)
+		return false
+	return true
 
 func experience():
 	return maxi(0,cleared)*XP_PER_WAVE
@@ -131,6 +137,7 @@ func restore(r):
 			deployment=encode_deployment(restored)
 	if d.schema<3:
 		save()
+	refresh_logistics()
 
 func encode_deployment(team):
 	var placements=[]
@@ -207,6 +214,7 @@ func accept_logistics(result,wave,side,r,sim,team):
 		return false
 	var before=logistics.snapshot()
 	logistics.apply_battle(sim,team,r,side)
+	logistics.restart_recovery_clocks(-1,hq)
 	logistics_dirty=before!=logistics.snapshot()
 	var ok=accept(result,wave,side,r)
 	if not ok: logistics.restore(before,hq)
@@ -223,7 +231,7 @@ func accept(result,wave,side,r):
 	var old_coins=coins
 	var old_cleared=cleared
 	var first=wave==cleared
-	reward=first_win_reward(r,wave)+medical_bonus() if first else repeat_win_reward(wave)
+	reward=first_win_reward(r,wave) if first else repeat_win_reward(wave)
 	coins+=reward
 	cleared=maxi(cleared,wave+1)
 	if (coins!=old_coins or cleared!=old_cleared or logistics_dirty) and not save():

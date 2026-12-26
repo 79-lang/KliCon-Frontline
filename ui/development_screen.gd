@@ -63,6 +63,6 @@ static func draw_screen(c):
 	c.panel(MEDICAL_CARD,Color("0d2037"),Color("435e78"))
 	Map.draw_medical_icon(c,Rect2(100,1255,144,144),c.GOLD)
 	c.label(265,1295,710,("MEDICAL • LEVEL %d" if c.locale.language=="en" else "МЕДПУНКТ • УРОВЕНЬ %d")%c.progress.medical,42,c.GOLD)
-	c.label(265,1360,710,("Wounded: %d • free care" if c.locale.language=="en" else "Ранены: %d • лечение бесплатно")%l.wounded,37,c.BLUE)
+	c.label(265,1360,710,("Wounded: %d • 1/%ds" if c.locale.language=="en" else "Ранены: %d • 1/%d сек.")%[l.wounded,l.medical_interval(c.progress.medical)],37,c.BLUE)
 	c.label(265,1425,710,"DETAILS ›" if c.locale.language=="en" else "ПОДРОБНЕЕ ›",36)
 	if c.hint!="": c.label(40,1705,1000,c.hint,32,c.RED)
