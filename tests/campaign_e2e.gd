@@ -47,7 +47,7 @@ func run():
 	remove_at(ui,Vector2i(1,1))
 	remove_at(ui,Vector2i(2,1))
 	assert(ui.team.size()==1)
-	ui.seed_rng.seed=175
+	ui.seed_rng.seed=179
 	assert(fight(ui)!=0)
 	assert(ui.progress.coins==10 and ui.progress.cleared==0 and ui.progress.reward==0)
 	assert(ui.result_help().begins_with("Добавь отряды"))

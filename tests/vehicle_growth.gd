@@ -63,7 +63,7 @@ func run():
 	assert(ui.Nav.badge(ui,"Upgrades")=="")
 	ui.locale.language="en"
 	assert(ui.locale.text("ТАНКИ")=="TANKS" and ui.locale.text("ПОЗЖЕ")=="LATER")
-	assert(ui.locale.text("HP: 220 → 255 • Урон: 36 → 42")=="HP: 220 → 255 • Damage: 36 → 42")
+	assert(ui.locale.text("HP: 340 → 390 • Урон: 48 → 57")=="HP: 340 → 390 • Damage: 48 → 57")
 	var after=ui.team.duplicate(true)
 	ui.free()
 	ui=open_game()
@@ -74,7 +74,7 @@ func run():
 	for unit in ui.sim.fighters:
 		if unit.side==0 and unit.class_id in ["tanks","apc"]:
 			assert(unit.level==2 and ui.view.actors[unit.id].level==2)
-			assert(unit.body.hp==(255 if unit.class_id=="tanks" else 172))
+			assert(unit.body.hp==(390 if unit.class_id=="tanks" else 240))
 	ui.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
 	await process_frame

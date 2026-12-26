@@ -11,6 +11,9 @@ func _initialize():
 	for i in r.waves.size():
 		var expected=Form.line(r.waves[i],1)
 		var foes=Campaign.enemies(r,i)
+		if i<3:
+			assert(foes.size()==[1,2,1][i])
+			assert(foes.all(func(s):return s.class_id=="infantry" and s.level==[1,1,2][i]))
 		assert(Form.valid(foes,1,r))
 		assert(foes==Campaign.enemies(r,i)) # not rerolled when replaying
 		if i<12:
