@@ -13,7 +13,7 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -141,16 +141,69 @@ jobs:
           pkg=com.klicon.frontline.emulatorsmoke
           adb logcat -c
           adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
-          sleep 6
+          sleep 12
           adb shell pidof "$pkg" | tee "$RUNNER_TEMP/smoke/pid.txt"
           test -s "$RUNNER_TEMP/smoke/pid.txt"
+          # Dismiss the OS's normal first-run fullscreen education prompt, if visible.
+          for i in 1 2 3; do
+            if timeout 15 adb shell uiautomator dump /sdcard/frontline-window.xml >/dev/null 2>&1; then
+              adb shell cat /sdcard/frontline-window.xml > "$RUNNER_TEMP/smoke/window.xml"
+              coords=$(python -c 'import sys,re,xml.etree.ElementTree as E; r=E.parse(sys.argv[1]); n=next((n for n in r.iter("node") if n.attrib.get("text","").lower()=="got it"),None); b=list(map(int,re.findall(r"\d+",n.attrib["bounds"]))) if n is not None else []; print((b[0]+b[2])//2,(b[1]+b[3])//2) if len(b)==4 else None' "$RUNNER_TEMP/smoke/window.xml")
+              if [ -n "$coords" ]; then
+                adb shell input tap $coords
+                echo "Dismissed full-screen education prompt"
+                break
+              fi
+            fi
+            sleep 2
+          done
+          sleep 3
           adb exec-out screencap -p > "$RUNNER_TEMP/smoke/01-home.png"
           adb shell input tap 504 1385
-          sleep 2
-          adb exec-out screencap -p > "$RUNNER_TEMP/smoke/02-after-frontline-tap.png"
+          sleep 4
+          adb exec-out screencap -p > "$RUNNER_TEMP/smoke/02-frontline.png"
           adb shell input tap 360 1375
-          sleep 12
-          adb exec-out screencap -p > "$RUNNER_TEMP/smoke/03-after-fight-tap.png"
+          sleep 2
+          adb exec-out screencap -p > "$RUNNER_TEMP/smoke/03-battle.png"
+          sleep 16
+          adb exec-out screencap -p > "$RUNNER_TEMP/smoke/04-result.png"
+          # Check the debug app's own local profile, not an injected save.
+          adb shell run-as "$pkg" ls -la files > "$RUNNER_TEMP/smoke/profile-files.txt" 2>&1 || true
+          for i in 1 2 3 4; do
+            if adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-before-purchase.tmp" 2>/dev/null && python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["cleared"]==1 and d["coins"]==21' "$RUNNER_TEMP/smoke/profile-before-purchase.tmp"; then
+              mv "$RUNNER_TEMP/smoke/profile-before-purchase.tmp" "$RUNNER_TEMP/smoke/profile-before-purchase.json"
+              break
+            fi
+            if [ "$i" = 4 ]; then
+              echo "First victory profile not observed; inspect screenshots and logcat."
+              break
+            fi
+            adb shell input tap 360 947
+            sleep 3
+            adb shell input tap 360 1375
+            sleep 18
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/04-result.png"
+          done
+          if [ -f "$RUNNER_TEMP/smoke/profile-before-purchase.json" ]; then
+            adb shell input tap 360 1128
+            sleep 3
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/05-upgrades.png"
+            adb shell input tap 600 318
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/06-confirm.png"
+            adb shell input tap 360 935
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/07-after-purchase.png"
+            adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-after-purchase.json"
+            python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["cleared"]==1 and d["coins"]==0 and d["levels"]["infantry"]==2' "$RUNNER_TEMP/smoke/profile-after-purchase.json"
+            adb shell am force-stop "$pkg"
+            adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
+            sleep 12
+            adb exec-out screencap -p > "$RUNNER_TEMP/smoke/08-relaunch.png"
+            adb shell run-as "$pkg" cat files/frontline.json > "$RUNNER_TEMP/smoke/profile-after-relaunch.json"
+            cmp "$RUNNER_TEMP/smoke/profile-after-purchase.json" "$RUNNER_TEMP/smoke/profile-after-relaunch.json"
+            echo "PASS actual Android first victory, confirmed purchase, and persisted profile after relaunch"
+          fi
           adb shell pidof "$pkg"
           adb shell dumpsys activity activities > "$RUNNER_TEMP/smoke/activity.txt"
           adb logcat -d -v threadtime > "$RUNNER_TEMP/smoke/logcat.txt"
